@@ -24,25 +24,46 @@ namespace AirflowPrototype
     {
         [SerializeField] private AirflowMovementSettings settings;
 
+#if UNITY_EDITOR
+        private Action<float,float> developerChanged;
+        private bool developerUnlimited;
+        public bool DeveloperUnlimited
+        {
+            get => developerUnlimited;
+            set { if(developerUnlimited==value)return;developerUnlimited=value;developerChanged?.Invoke(Current,Max); }
+        }
+#else
+        private bool DeveloperUnlimited => false;
+#endif
         private AirPowerState _state;
         private AirPowerState State => _state ?? (_state = new AirPowerState());
 
         public void ReconcileCapacity()
         { if(settings!=null)State.ReconcileCapacity(settings.maxAirPower,settings.dashRestartFraction); }
-        public float Current { get { ReconcileCapacity();return State.Current; } }
+        public float Current { get { if (DeveloperUnlimited) return Max; ReconcileCapacity();return State.Current; } }
         public float Max => settings != null ? settings.maxAirPower : 0f;
         public float Normalized => Max > 0f ? Mathf.Clamp01(Current / Max) : 0f;
-        public bool IsDepletedLocked => State.IsDepletedLocked;
+        public bool IsDepletedLocked => !DeveloperUnlimited && State.IsDepletedLocked;
 
         public bool CanStartDash =>
             settings != null &&
-            !State.IsDepletedLocked &&
+            !IsDepletedLocked &&
             Current > 0.001f;
 
         public event Action<float, float> Changed
         {
-            add { State.Changed += value; }
-            remove { State.Changed -= value; }
+            add {
+                State.Changed += value;
+#if UNITY_EDITOR
+                developerChanged += value;
+#endif
+            }
+            remove {
+                State.Changed -= value;
+#if UNITY_EDITOR
+                developerChanged -= value;
+#endif
+            }
         }
 
         public event Action Depleted
@@ -72,7 +93,7 @@ namespace AirflowPrototype
 
         private void Update()
         {
-            if (settings == null)
+            if (settings == null || DeveloperUnlimited)
                 return;
 
             State.Tick(
@@ -87,7 +108,7 @@ namespace AirflowPrototype
 
         public bool Spend(float amount)
         {
-            if (settings == null || amount <= 0f)
+            if (DeveloperUnlimited || settings == null || amount <= 0f)
                 return true;
 
             ReconcileCapacity();
@@ -107,6 +128,7 @@ namespace AirflowPrototype
             if (!settings || reward == null || !(amount > 0) || float.IsInfinity(amount) || reward.Delivered) return;
             if (RewardDeliveryBlocked) throw new InvalidOperationException("Reward delivery is waiting for save recovery.");
             reward.Claim();
+            if(DeveloperUnlimited){RewardProbe.End(RewardProbe.Phase.Main);return;}
             float excess = State.RestoreReward(amount, settings.maxAirPower, settings.dashRestartFraction);
             RewardProbe.End(RewardProbe.Phase.Main);
             if (excess > 0) RewardOverflow?.Invoke(reward.Source, excess);
@@ -114,7 +136,7 @@ namespace AirflowPrototype
 
         public void Restore(float amount)
         {
-            if (settings == null || amount <= 0f)
+            if (DeveloperUnlimited || settings == null || amount <= 0f)
                 return;
 
             State.Restore(amount, settings.maxAirPower, settings.dashRestartFraction);
@@ -122,6 +144,7 @@ namespace AirflowPrototype
 
         public void Refill()
         {
+            if(DeveloperUnlimited)return;
             if (settings == null)
                 return;
 

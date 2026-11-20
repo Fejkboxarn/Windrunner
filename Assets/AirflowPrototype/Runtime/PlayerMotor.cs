@@ -12,6 +12,10 @@ namespace AirflowPrototype
         [SerializeField] private AirflowMovementSettings settings;
 
         private PlayerMotorSimulation _simulation;
+#if UNITY_EDITOR
+        // Temporary developer flight executes here, before the ordinary simulation, through the same displacement owner.
+        public System.Func<float,bool> DeveloperStep { get; set; }
+#endif
         // Optional per-player influence, sampled after steering/gravity and before the single motor Move.
         public System.Func<Vector3, bool, float, Vector3> MovementInfluence { get; set; }
         public PlayerInputReader Input => input != null ? input : (input = GetComponent<PlayerInputReader>());
@@ -56,7 +60,11 @@ namespace AirflowPrototype
 
         public float VerticalSpeed =>
             Velocity.y;
-        public bool IsGrounded => Simulation.Grounded;
+        public bool IsGrounded =>
+#if UNITY_EDITOR
+            DeveloperStep == null &&
+#endif
+            Simulation.Grounded;
         public bool IsDashActive => Simulation.DashActive;
 
         public bool HasRewardSpeedBoost => FlowState.HasRewardSpeedBoost;
@@ -245,6 +253,9 @@ namespace AirflowPrototype
                 return;
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
+#if UNITY_EDITOR
+            if (DeveloperStep?.Invoke(dt) == true) return;
+#endif
 
             Vector3 desiredDirection = GetCameraRelativeMove(input.Move);
             Vector3 frameVelocity = Simulation.BeginFrame(desiredDirection,

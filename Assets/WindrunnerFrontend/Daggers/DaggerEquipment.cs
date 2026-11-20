@@ -13,7 +13,12 @@ namespace Windrunner.Daggers
         public DaggerPair Equipped=>Catalog.Find(progression.EquippedDagger);
         public event Action<DaggerPair> EquippedChanged, Activated;
         public event Action<float> ReserveChanged;
-        public float Stored(DaggerPair pair) => pair ? progression.StoredDaggerReserve(pair.id) : 0;
+        #if UNITY_EDITOR
+        public bool DeveloperUnlimitedReserve { get; set; }
+#else
+        private bool DeveloperUnlimitedReserve => false;
+#endif
+        public float Stored(DaggerPair pair) => pair && DeveloperUnlimitedReserve && pair.active is SecondWind wind ? wind.capacity : pair ? progression.StoredDaggerReserve(pair.id) : 0;
         public void Listen(bool enabled)
         {
             if (!power) return;
@@ -24,6 +29,7 @@ namespace Windrunner.Daggers
         bool DeliveryBlocked() => progression.IsDisposed || progression.ReserveWriteError != null;
         void Collect(AirPowerRewardSource source, float excess)
         {
+            if(DeveloperUnlimitedReserve)return;
             RewardProbe.Begin(RewardProbe.Phase.OverflowRules);
             var pair = Equipped;
             if (!pair || !(pair.active is SecondWind wind) || (wind.eligibleSources & source) == 0) return;
@@ -78,7 +84,7 @@ namespace Windrunner.Daggers
         public void ReconcileEquippedCapacity()
         {
             var pair = Equipped;
-            if (pair && pair.active is SecondWind wind && Stored(pair) > wind.capacity)
+            if (!DeveloperUnlimitedReserve && pair && pair.active is SecondWind wind && Stored(pair) > wind.capacity)
             {
                 Synchronize();
                 ReserveChanged?.Invoke(0);
@@ -98,7 +104,7 @@ namespace Windrunner.Daggers
             float stored = Stored(pair);
             if (pair.active is SecondWind wind) stored = UnityEngine.Mathf.Min(stored, wind.capacity);
             if (pair.active.Unavailable(power, stored) != null) return false;
-            progression.SetDaggerReserve(pair.id, 0);
+            if(!DeveloperUnlimitedReserve)progression.SetDaggerReserve(pair.id, 0);
             lastActivation = pressFrame;
             pair.active.Execute(power, stored);
             ReserveChanged?.Invoke(-stored);

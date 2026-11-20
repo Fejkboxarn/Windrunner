@@ -536,6 +536,15 @@ namespace AirflowPrototype
             SnapToDesiredPosition();
         }
 
+#if UNITY_EDITOR
+        public void DeveloperAlignView(Quaternion orientation)
+        {
+            ResetAfterTeleport(orientation.eulerAngles.y);
+            _pitch=Mathf.Clamp(Mathf.DeltaAngle(0,orientation.eulerAngles.x),-80,80);
+            SnapToDesiredPosition();
+        }
+#endif
+
         private void SnapToDesiredPosition()
         {
             if (target == null ||

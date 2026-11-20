@@ -25,12 +25,22 @@ namespace Windrunner.Frontend
         public PlayerOrbitCamera orbit;
         public bool IsTitle => gameObject.scene.path==TitleScene;
         public string WorldId {get;private set;}
-        public bool CanCopy => WorldId!=null && Progression!=null && !Busy && !retiredSlot;
+        public bool CanCopy => !DeveloperSession && WorldId!=null && Progression!=null && !Busy && !retiredSlot;
         public bool Busy {get;private set;}
         public string SlotId {get;private set;}
         public string Error {get;private set;}
         public PlaythroughSlots Slots {get;private set;}
         public ProgressionService Progression {get;private set;}
+        #if UNITY_EDITOR
+        public bool DeveloperSession { get; private set; }
+        public void MarkDeveloperSession()
+        {
+            if(SlotId!=null || Busy)throw new InvalidOperationException("Developer overrides require direct Scene Play without a saved playthrough.");
+            DeveloperSession=true;
+        }
+#else
+        private bool DeveloperSession => false;
+#endif
         private IProgressionStore store;
         private float nextSave;
         private double retryAt;
@@ -253,6 +263,7 @@ namespace Windrunner.Frontend
         }
         public void NewGame(string label,string replace=null,bool confirmed=false,ProgressionState import=null)
         {
+            if(DeveloperSession)throw new InvalidOperationException("Developer testing cannot create or overwrite saves. Stop Play Mode first.");
             EnsureDestination(ZoneScene);
             var candidate=new MemoryProgressionStore();
             if(import!=null)candidate.Commit(import);

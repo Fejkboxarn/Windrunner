@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace AirflowPrototype
 {
-    public enum PlayerMovementPhase { Locomotion, SlingPath, SlingImpact, SlingHold, Swimming }
+    public enum PlayerMovementPhase { Locomotion, SlingPath, SlingImpact, SlingHold, Swimming, DeveloperFlight }
 
     /// <summary>
     /// The only CharacterController.Move boundary for player movement. Requests
@@ -30,7 +30,13 @@ namespace AirflowPrototype
             LastPhase = phase;
             StepsThisFrame++;
             Vector3 before = Controller.transform.position;
-            var flags = Controller.Move(displacement);
+            CollisionFlags flags;
+#if UNITY_EDITOR
+            if (phase == PlayerMovementPhase.DeveloperFlight && !Controller.enabled)
+            { Controller.transform.position += displacement; flags = CollisionFlags.None; }
+            else
+#endif
+                flags = Controller.Move(displacement);
             ResolvedDisplacement += Controller.transform.position - before;
             return flags;
         }
