@@ -112,6 +112,7 @@ Material:
     - _CastShadows: 0
     - _Color_MIxing: 0
     - _Conjuration: 1
+    - _Conjuration_Softness: 0.05
     - _ConservativeDepthOffsetEnable: 0
     - _Cull: 2
     - _CullMode: 2
@@ -122,6 +123,7 @@ Material:
     - _DoubleSidedNormalMode: 2
     - _DstBlend: 10
     - _DstBlend2: 10
+    - _DstBlendAlpha: 10
     - _EnableBlendModePreserveSpecularLighting: 0
     - _EnableFogOnTransparent: 1
     - _ExcludeFromTUAndAA: 0
@@ -137,6 +139,7 @@ Material:
     - _RenderQueueType: 3
     - _Solo_alpha: 0
     - _SrcBlend: 5
+    - _SrcBlendAlpha: 1
     - _StencilRef: 0
     - _StencilRefDepth: 1
     - _StencilRefDistortionVec: 4

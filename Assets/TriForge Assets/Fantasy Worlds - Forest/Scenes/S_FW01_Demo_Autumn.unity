@@ -1226,100 +1226,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 039b86b69018c2143af506f93945d9d3, type: 3}
---- !u!1 &23464989
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 23464992}
-  - component: {fileID: 23464991}
-  - component: {fileID: 23464993}
-  m_Layer: 0
-  m_Name: Terrain
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 2147483647
-  m_IsActive: 1
---- !u!218 &23464991
-Terrain:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 23464989}
-  m_Enabled: 1
-  serializedVersion: 6
-  m_TerrainData: {fileID: 15600000, guid: 85f7f1e374b40da4b828d58129242cac, type: 2}
-  m_TreeDistance: 5000
-  m_TreeBillboardDistance: 50
-  m_TreeCrossFadeLength: 5
-  m_TreeMaximumFullLODCount: 50
-  m_DetailObjectDistance: 40
-  m_DetailObjectDensity: 1
-  m_HeightmapPixelError: 12
-  m_SplatMapDistance: 500
-  m_HeightmapMinimumLODSimplification: 0
-  m_HeightmapMaximumLOD: 0
-  m_ShadowCastingMode: 2
-  m_DrawHeightmap: 1
-  m_DrawInstanced: 1
-  m_DrawTreesAndFoliage: 1
-  m_StaticShadowCaster: 0
-  m_IgnoreQualitySettings: 0
-  m_ReflectionProbeUsage: 1
-  m_MaterialTemplate: {fileID: 2100000, guid: 9d1ba968399ad63469875703c579dc49, type: 2}
-  m_BakeLightProbesForTrees: 1
-  m_PreserveTreePrototypeLayers: 0
-  m_DeringLightProbesForTrees: 1
-  m_ReceiveGI: 2
-  m_ScaleInLightmap: 0.0256
-  m_LightmapParameters: {fileID: 15203, guid: 0000000000000000f000000000000000, type: 0}
-  m_GroupingID: 0
-  m_RenderingLayerMask: 1
-  m_AllowAutoConnect: 1
-  m_EnableHeightmapRayTracing: 0
-  m_EnableTreesAndDetailsRayTracing: 0
-  m_EnableHeightmapLODFrustumCulling: 1
-  m_TreeMotionVectorModeOverride: 3
---- !u!4 &23464992
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 23464989}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -80, y: 0, z: -89}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!154 &23464993
-TerrainCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 23464989}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 2
-  m_TerrainData: {fileID: 15600000, guid: 85f7f1e374b40da4b828d58129242cac, type: 2}
-  m_EnableTreeColliders: 1
 --- !u!1001 &24131530
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -62404,9 +62310,7 @@ TextMesh:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1149210294}
-  m_Text: "Lastly, if you like the assets, please consider leaving a review\non the
-    Asset Store! It helps me grow, expand the asset packs as well as \ncreate new
-    ones. "
+  m_Text: "Lastly, if you like the assets, please consider leaving a review\non the Asset Store! It helps me grow, expand the asset packs as well as \ncreate new ones. "
   m_OffsetZ: 0
   m_CharacterSize: 0.15
   m_LineSpacing: 1
@@ -76068,17 +75972,7 @@ TextMesh:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1391468970}
-  m_Text: "Thank you for purchasing the asset pack!\nHere are some instructions and
-    recommended settings for your project\nto achieve the same visuals as in the
-    screenshots and video:\n\nIf you're your project uses BIRP or HDRP, import the
-    respective conversion pack\nfound in Fantasy Worlds - Forest folder.\n\nIn your
-    URP Settings (by default it's URP-HighFidelity in the Settings folder)\n\n1.
-    Enable Depth Texture and Opaque Texture \n2. Switch the Grading Mode to High
-    Dynamic Range\n\nTo control the wind use the TriForge Foliage Controller.\n\nFor
-    best performance, we recommend Deferred render path.\n\nIf you have any questions
-    or need support with the assets you can reach out to\nsupport@triforge.eu\nFor
-    support requests remember to include your Unity version\nand render pipeline
-    to speed up the process."
+  m_Text: "Thank you for purchasing the asset pack!\nHere are some instructions and recommended settings for your project\nto achieve the same visuals as in the screenshots and video:\n\nIf you're your project uses BIRP or HDRP, import the respective conversion pack\nfound in Fantasy Worlds - Forest folder.\n\nIn your URP Settings (by default it's URP-HighFidelity in the Settings folder)\n\n1. Enable Depth Texture and Opaque Texture \n2. Switch the Grading Mode to High Dynamic Range\n\nTo control the wind use the TriForge Foliage Controller.\n\nFor best performance, we recommend Deferred render path.\n\nIf you have any questions or need support with the assets you can reach out to\nsupport@triforge.eu\nFor support requests remember to include your Unity version\nand render pipeline to speed up the process."
   m_OffsetZ: 0
   m_CharacterSize: 0.15
   m_LineSpacing: 1
@@ -117672,6 +117566,63 @@ Transform:
   - {fileID: 961827311}
   m_Father: {fileID: 1290369193}
   m_LocalEulerAnglesHint: {x: 0, y: 74.542, z: 0}
+--- !u!1001 &6062483034890728319
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 5038892322124585157, guid: 56a25ae10b5a33845ace9e1af0fd1069, type: 3}
+      propertyPath: m_Name
+      value: Terrain
+      objectReference: {fileID: 0}
+    - target: {fileID: 8063715058164261142, guid: 56a25ae10b5a33845ace9e1af0fd1069, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -80
+      objectReference: {fileID: 0}
+    - target: {fileID: 8063715058164261142, guid: 56a25ae10b5a33845ace9e1af0fd1069, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8063715058164261142, guid: 56a25ae10b5a33845ace9e1af0fd1069, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -89
+      objectReference: {fileID: 0}
+    - target: {fileID: 8063715058164261142, guid: 56a25ae10b5a33845ace9e1af0fd1069, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8063715058164261142, guid: 56a25ae10b5a33845ace9e1af0fd1069, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8063715058164261142, guid: 56a25ae10b5a33845ace9e1af0fd1069, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8063715058164261142, guid: 56a25ae10b5a33845ace9e1af0fd1069, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8063715058164261142, guid: 56a25ae10b5a33845ace9e1af0fd1069, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8063715058164261142, guid: 56a25ae10b5a33845ace9e1af0fd1069, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8063715058164261142, guid: 56a25ae10b5a33845ace9e1af0fd1069, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 56a25ae10b5a33845ace9e1af0fd1069, type: 3}
 --- !u!1001 &7507485054826112246
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -117741,7 +117692,7 @@ SceneRoots:
   - {fileID: 2125171594}
   - {fileID: 1771052541}
   - {fileID: 807941049}
-  - {fileID: 23464992}
+  - {fileID: 6062483034890728319}
   - {fileID: 906346533}
   - {fileID: 1493315781}
   - {fileID: 1112790896}

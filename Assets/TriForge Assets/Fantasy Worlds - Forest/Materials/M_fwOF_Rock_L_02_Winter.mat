@@ -117,7 +117,7 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _TopLayerBaseColor:
-        m_Texture: {fileID: 2800000, guid: 980715c7f96a7e6438c034c785e78cc0, type: 3}
+        m_Texture: {fileID: 2800000, guid: 221cd8f8ab9a472d87fccd5a8a4963b7, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _TopLayerMask:
@@ -213,14 +213,15 @@ Material:
     - _ZWrite: 1
     - __dirty: 0
     m_Colors:
-    - _AOColor: {r: 0.745283, g: 0.6980645, b: 0.66372377, a: 0}
+    - _AOColor: {r: 1, g: 1, b: 1, a: 0}
     - _Color: {r: 1, g: 1, b: 1, a: 1}
-    - _Color1: {r: 0.7292079, g: 0.8980392, b: 0.85836184, a: 1}
-    - _Color2: {r: 0.23921569, g: 0.19607843, b: 0.15294118, a: 1}
+    - _Color1: {r: 1, g: 1, b: 1, a: 1}
+    - _Color2: {r: 0.41509432, g: 0.2770559, b: 0.13901745, a: 1}
     - _DamageColor: {r: 0.7207546, g: 0.7207546, b: 0.7207546, a: 1}
     - _EdgeColor: {r: 0.93962264, g: 0.93962264, b: 0.93962264, a: 1}
     - _EdgeColor1: {r: 0.8773585, g: 0.8773585, b: 0.8773585, a: 0}
     - _EdgeSmoothness: {r: 0, g: 0, b: 0, a: 0}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
-    - _TopLayerColor: {r: 0.64559996, g: 0.78138095, b: 0.807, a: 1}
+    - _TopLayerColor: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
+  m_AllowLocking: 1
