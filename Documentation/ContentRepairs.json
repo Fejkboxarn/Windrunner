@@ -72,6 +72,30 @@
       "baseline_sha256": "3bbfa7ef07784bcf42649e49cf79963fc83c6854b677a2f8da5d0870c4e9318c",
       "reason": " Suntemple repair checkpoint preserves pre-existing local import configuration: Post Processing 3.5.4 / Terrain Tools 5.3.3 and PPv2 platform defines. Present before repair; no render pipeline or input backend change.",
       "approved_sha256": "3a5cf98ef993d9a2b185c01075069137e2dc2cc010f6ee3b13e534fb65244736"
+    },
+    {
+      "path": "Assets/Settings/PC_RPAsset.asset",
+      "baseline_sha256": "2b99310a25acff86040187dae4c72df3a2f049828ff64c40b203964f7659e9a6",
+      "approved_sha256": "322888987319fef1e3ddee081be59a9b64f075f4c4d19890654f23d6fc473bf2",
+      "reason": "Preserve pre-existing user commit 1b164547: MSAA 2x, volume/profile selection, global PC pipeline assignment and camera-relative light/shadow culling. Byte-identical throughout TriForge shader repair; no pipeline feature disabled or render configuration edited by this task."
+    },
+    {
+      "path": "Assets/Settings/SampleSceneProfile.asset",
+      "baseline_sha256": "a8677d4bac051d24caa11cd622e39f968155ee277bfce132274f1de225692fe9",
+      "approved_sha256": "cc071e84f9f24e3617f24a2069153ec6244679c12331ce81f7f13e7fda0fa361",
+      "reason": "Preserve pre-existing user commit 1b164547: MSAA 2x, volume/profile selection, global PC pipeline assignment and camera-relative light/shadow culling. Byte-identical throughout TriForge shader repair; no pipeline feature disabled or render configuration edited by this task."
+    },
+    {
+      "path": "ProjectSettings/GraphicsSettings.asset",
+      "baseline_sha256": "1aabaa3226af3fdfdcd1bf936ff3ebf164870bf04b2fe230138634985ca62b1c",
+      "approved_sha256": "16fe305eff82e8c7c4b42e475d6302e80c382df1cdb627ccb74925877c77fb38",
+      "reason": "Preserve pre-existing user commit 1b164547: MSAA 2x, volume/profile selection, global PC pipeline assignment and camera-relative light/shadow culling. Byte-identical throughout TriForge shader repair; no pipeline feature disabled or render configuration edited by this task."
+    },
+    {
+      "path": "ProjectSettings/QualitySettings.asset",
+      "baseline_sha256": "600bee1dd55cc67dbdfdcf320395635175c0e762760a8504cceaa080a18a4eba",
+      "approved_sha256": "0093a80c394cd7c2dcec6aa7b8166fed3bd96e3521c9893be009a2c1d82ee112",
+      "reason": "Preserve pre-existing user commit 1b164547: MSAA 2x, volume/profile selection, global PC pipeline assignment and camera-relative light/shadow culling. Byte-identical throughout TriForge shader repair; no pipeline feature disabled or render configuration edited by this task."
     }
   ]
 }

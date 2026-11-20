@@ -27184,5 +27184,1028 @@
       "unexpected_staged_paths": 0,
       "archives_caches_builds_staged": 0
     }
+  },
+  "triforge_gpu_resident_drawer_repair": {
+    "date": "2026-11-20",
+    "baseline": "1b164547",
+    "branch": "feature/zone01-world-blockout",
+    "unity": "6000.6.2f1",
+    "materials_migrated": {
+      "Two Layer Blend": 82,
+      "Tree Bark": 26
+    },
+    "render_validation": {
+      "captures": 54,
+      "prefabs": 5,
+      "lod_cases": 18,
+      "maximum_normalized_mean_rgb_difference": 1.89118853910486e-09,
+      "magenta_pixels": 0,
+      "rows": [
+        {
+          "fixture": "P_FW01_CampProps_Sack_A_01",
+          "mode": "original-off",
+          "lod": 0,
+          "compatibility": 19,
+          "reason": "UnityPerMaterial var is not declared in shader property section (_TopTexture0_ST)",
+          "drawerInitialized": false,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_FW01_CampProps_Sack_A_01",
+          "mode": "corrected-off",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": false,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_FW01_CampProps_Sack_A_01",
+          "mode": "corrected-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_FW01_CampProps_Sack_A_01",
+          "mode": "original-off",
+          "lod": 1,
+          "compatibility": 19,
+          "reason": "UnityPerMaterial var is not declared in shader property section (_TopTexture0_ST)",
+          "drawerInitialized": false,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_FW01_CampProps_Sack_A_01",
+          "mode": "corrected-off",
+          "lod": 1,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": false,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_FW01_CampProps_Sack_A_01",
+          "mode": "corrected-on",
+          "lod": 1,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 1.89118853910486e-09,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_FW01_CampProps_Sack_A_01",
+          "mode": "original-off",
+          "lod": 2,
+          "compatibility": 19,
+          "reason": "UnityPerMaterial var is not declared in shader property section (_TopTexture0_ST)",
+          "drawerInitialized": false,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_FW01_CampProps_Sack_A_01",
+          "mode": "corrected-off",
+          "lod": 2,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": false,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_FW01_CampProps_Sack_A_01",
+          "mode": "corrected-on",
+          "lod": 2,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_FW01_CampProp_Hook",
+          "mode": "original-off",
+          "lod": 0,
+          "compatibility": 19,
+          "reason": "UnityPerMaterial var is not declared in shader property section (_TopTexture0_ST)",
+          "drawerInitialized": false,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_FW01_CampProp_Hook",
+          "mode": "corrected-off",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": false,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_FW01_CampProp_Hook",
+          "mode": "corrected-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_FW01_CampProp_Hook",
+          "mode": "original-off",
+          "lod": 1,
+          "compatibility": 19,
+          "reason": "UnityPerMaterial var is not declared in shader property section (_TopTexture0_ST)",
+          "drawerInitialized": false,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_FW01_CampProp_Hook",
+          "mode": "corrected-off",
+          "lod": 1,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": false,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_FW01_CampProp_Hook",
+          "mode": "corrected-on",
+          "lod": 1,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_FW01_CampProp_Hook",
+          "mode": "original-off",
+          "lod": 2,
+          "compatibility": 19,
+          "reason": "UnityPerMaterial var is not declared in shader property section (_TopTexture0_ST)",
+          "drawerInitialized": false,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_FW01_CampProp_Hook",
+          "mode": "corrected-off",
+          "lod": 2,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": false,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_FW01_CampProp_Hook",
+          "mode": "corrected-on",
+          "lod": 2,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_FW01_Tree_B_01_Autumn",
+          "mode": "original-off",
+          "lod": 0,
+          "compatibility": 19,
+          "reason": "UnityPerMaterial var is not declared in shader property section (_TopTexture0_ST)",
+          "drawerInitialized": false,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_FW01_Tree_B_01_Autumn",
+          "mode": "corrected-off",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": false,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_FW01_Tree_B_01_Autumn",
+          "mode": "corrected-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_FW01_Tree_B_01_Autumn",
+          "mode": "original-off",
+          "lod": 1,
+          "compatibility": 19,
+          "reason": "UnityPerMaterial var is not declared in shader property section (_TopTexture0_ST)",
+          "drawerInitialized": false,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_FW01_Tree_B_01_Autumn",
+          "mode": "corrected-off",
+          "lod": 1,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": false,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_FW01_Tree_B_01_Autumn",
+          "mode": "corrected-on",
+          "lod": 1,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_FW01_Tree_B_01_Autumn",
+          "mode": "original-off",
+          "lod": 2,
+          "compatibility": 19,
+          "reason": "UnityPerMaterial var is not declared in shader property section (_TopTexture0_ST)",
+          "drawerInitialized": false,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_FW01_Tree_B_01_Autumn",
+          "mode": "corrected-off",
+          "lod": 2,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": false,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_FW01_Tree_B_01_Autumn",
+          "mode": "corrected-on",
+          "lod": 2,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_FW01_Tree_B_01_Autumn",
+          "mode": "original-off",
+          "lod": 3,
+          "compatibility": 19,
+          "reason": "UnityPerMaterial var is not declared in shader property section (_TopTexture0_ST)",
+          "drawerInitialized": false,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_FW01_Tree_B_01_Autumn",
+          "mode": "corrected-off",
+          "lod": 3,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": false,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_FW01_Tree_B_01_Autumn",
+          "mode": "corrected-on",
+          "lod": 3,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_FW01_Tree_B_01_Winter",
+          "mode": "original-off",
+          "lod": 0,
+          "compatibility": 19,
+          "reason": "UnityPerMaterial var is not declared in shader property section (_TopTexture0_ST)",
+          "drawerInitialized": false,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_FW01_Tree_B_01_Winter",
+          "mode": "corrected-off",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": false,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_FW01_Tree_B_01_Winter",
+          "mode": "corrected-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_FW01_Tree_B_01_Winter",
+          "mode": "original-off",
+          "lod": 1,
+          "compatibility": 19,
+          "reason": "UnityPerMaterial var is not declared in shader property section (_TopTexture0_ST)",
+          "drawerInitialized": false,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_FW01_Tree_B_01_Winter",
+          "mode": "corrected-off",
+          "lod": 1,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": false,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_FW01_Tree_B_01_Winter",
+          "mode": "corrected-on",
+          "lod": 1,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_FW01_Tree_B_01_Winter",
+          "mode": "original-off",
+          "lod": 2,
+          "compatibility": 19,
+          "reason": "UnityPerMaterial var is not declared in shader property section (_TopTexture0_ST)",
+          "drawerInitialized": false,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_FW01_Tree_B_01_Winter",
+          "mode": "corrected-off",
+          "lod": 2,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": false,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_FW01_Tree_B_01_Winter",
+          "mode": "corrected-on",
+          "lod": 2,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_FW01_Tree_B_01_Winter",
+          "mode": "original-off",
+          "lod": 3,
+          "compatibility": 19,
+          "reason": "UnityPerMaterial var is not declared in shader property section (_TopTexture0_ST)",
+          "drawerInitialized": false,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_FW01_Tree_B_01_Winter",
+          "mode": "corrected-off",
+          "lod": 3,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": false,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_FW01_Tree_B_01_Winter",
+          "mode": "corrected-on",
+          "lod": 3,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_fwOF_Rock_L_01_Winter",
+          "mode": "original-off",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": false,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_fwOF_Rock_L_01_Winter",
+          "mode": "corrected-off",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": false,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_fwOF_Rock_L_01_Winter",
+          "mode": "corrected-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_fwOF_Rock_L_01_Winter",
+          "mode": "original-off",
+          "lod": 1,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": false,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_fwOF_Rock_L_01_Winter",
+          "mode": "corrected-off",
+          "lod": 1,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": false,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_fwOF_Rock_L_01_Winter",
+          "mode": "corrected-on",
+          "lod": 1,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_fwOF_Rock_L_01_Winter",
+          "mode": "original-off",
+          "lod": 2,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": false,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_fwOF_Rock_L_01_Winter",
+          "mode": "corrected-off",
+          "lod": 2,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": false,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_fwOF_Rock_L_01_Winter",
+          "mode": "corrected-on",
+          "lod": 2,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_fwOF_Rock_L_01_Winter",
+          "mode": "original-off",
+          "lod": 3,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": false,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_fwOF_Rock_L_01_Winter",
+          "mode": "corrected-off",
+          "lod": 3,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": false,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "P_fwOF_Rock_L_01_Winter",
+          "mode": "corrected-on",
+          "lod": 3,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        }
+      ]
+    },
+    "keyword_audit": {
+      "groups": 42,
+      "shader_families": 11,
+      "rows": [
+        {
+          "fixture": "M_FFE_Bark_01_Bottom_Autumn / TriForge/Fantasy Forest/TreeWind2",
+          "mode": "drawer-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "M_FFE_Birch_Autumn / TriForge/Fantasy Forest/TreeWind2",
+          "mode": "drawer-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "M_FFE_Spruce_A_Branch_Autumn / TriForge/Fantasy Forest/TreeWind2",
+          "mode": "drawer-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "M_FFE_Grassset01 / TriForge/Fantasy Forest/TreeWind2",
+          "mode": "drawer-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "M_FFE_Tree_Autumn_Billboard / TriForge/Fantasy Forest/Tree Billboard",
+          "mode": "drawer-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "M_FFE_Water / TriForge/Fantasy Forest/SimpleWater",
+          "mode": "drawer-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "M_FFE_Tree_Bark_Winter / TriForge/Fantasy Forest/TreeWind2",
+          "mode": "drawer-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "M_FW01_Plants_01 / TriForge/FWGrass",
+          "mode": "drawer-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "M_fwOF_Ferns_01 / TriForge/FWGrass",
+          "mode": "drawer-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "M_FWOF_Flower_Large_A_01 / TriForge/FWGrass",
+          "mode": "drawer-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "M_FWOF_Flower_Large_C_02 / TriForge/FWGrass",
+          "mode": "drawer-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "M_fwOF_Flowers_01 / TriForge/FWGrass",
+          "mode": "drawer-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "M_fwOF_ForestClutter_01 / TriForge/FWGrass",
+          "mode": "drawer-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "M_fwOF_ForestPlants_01 / TriForge/FWGrass",
+          "mode": "drawer-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "M_fwOF_Grass_01 / TriForge/FWGrass",
+          "mode": "drawer-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "M_fwOF_Grass_02 / TriForge/FWGrass",
+          "mode": "drawer-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "M_FW01_Barrel_A_01 / Windrunner/Compatibility/TriForge/Two Layer Blend",
+          "mode": "drawer-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "M_FW01_ForestDebris_Branches_01_Winter / Windrunner/Compatibility/TriForge/Two Layer Blend",
+          "mode": "drawer-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "M_fwOF_IvySet_01 / TriForge/FWGrass",
+          "mode": "drawer-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "M_fwOF_Rock_L_01 / TriForge/Mask Blend",
+          "mode": "drawer-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "M_fwOF_Rock_L_Clean_01 / TriForge/Mask Blend",
+          "mode": "drawer-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "M_fwOF_Rocks_01 / Windrunner/Compatibility/TriForge/Two Layer Blend",
+          "mode": "drawer-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "M_fwOF_Bricks_Debris_01 / Windrunner/Compatibility/TriForge/Two Layer Blend",
+          "mode": "drawer-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "M_fwOF_Ruins_Wall_01 / TriForge/Four Layer Blend",
+          "mode": "drawer-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "M_fwOF_Ruins_Windows_01 / Windrunner/Compatibility/TriForge/Two Layer Blend",
+          "mode": "drawer-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "M_FW01_Bush_Billboard_01 / TriForge/Tree Branch",
+          "mode": "drawer-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "M_FW01_Sapling_Billboard_01 / TriForge/Tree Branch",
+          "mode": "drawer-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "M_FW01_Sapling_Leaf_01 / TriForge/Tree Branch",
+          "mode": "drawer-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "M_FW01_SaplingBark_02 / Windrunner/Compatibility/TriForge/Tree Bark",
+          "mode": "drawer-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "M_FW01_Tree_B_01 / Windrunner/Compatibility/TriForge/Tree Bark",
+          "mode": "drawer-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "M_FW01_Tree_B_01_Winter / Windrunner/Compatibility/TriForge/Tree Bark",
+          "mode": "drawer-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "M_FW01_Tree_B_Billboard_01 / TriForge/Tree Branch",
+          "mode": "drawer-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "M_FW01_Tree_Leaf_01 / TriForge/Tree Branch",
+          "mode": "drawer-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "M_fwOF_Leaf_Branches_01 / TriForge/Tree Branch",
+          "mode": "drawer-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "M_fwOF_SaplingBark_01 / Windrunner/Compatibility/TriForge/Tree Bark",
+          "mode": "drawer-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "M_fwOF_Tree_Large_01_A_Winter / Windrunner/Compatibility/TriForge/Tree Bark",
+          "mode": "drawer-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "M_fwOF_Tree_Med_2A / Windrunner/Compatibility/TriForge/Tree Bark",
+          "mode": "drawer-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "M_fwOF_Tree_Med_2A_Winter / Windrunner/Compatibility/TriForge/Tree Bark",
+          "mode": "drawer-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "M_fwOF_TreeBillboard_01 / TriForge/Tree Branch",
+          "mode": "drawer-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "M_fwOF_TreeBillboard_01_Autumn / TriForge/Tree Branch",
+          "mode": "drawer-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "M_FW01_Candle_Flame_01 / TriForge/Particle Scrolling Unlit",
+          "mode": "drawer-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        },
+        {
+          "fixture": "M_FW01_ParticleButterfly_01 / TriForge/Butterfly",
+          "mode": "drawer-on",
+          "lod": 0,
+          "compatibility": 0,
+          "reason": "OK ()",
+          "drawerInitialized": true,
+          "meanDifference": 0.0,
+          "magentaPixels": 0
+        }
+      ]
+    },
+    "manual_acceptance": "Remaining: normal scene camera movement, lighting and artistic review. No desktop control used.",
+    "windows_build": "Not run; graphics-enabled Unity Editor render tests used the actual configured PC URP pipeline via disposable clones.",
+    "source_dependencies": "Only existing installed URP/Core includes; original shaders and all texture/model references retained.",
+    "preservation": {
+      "checked": 5129,
+      "expected_shader_reference_changes": 108,
+      "production_world_files_unchanged": 47,
+      "original_shaders_unchanged": 11,
+      "failures": []
+    },
+    "full_edit_mode": {
+      "result": "Passed",
+      "total": "212",
+      "passed": "212",
+      "failed": "0",
+      "skipped": "0",
+      "duration": "483,6839199",
+      "file": "Logs/TriForgeRepair/edit-final-results.xml"
+    },
+    "additional_material_integration_test": {
+      "result": "Passed",
+      "total": "1",
+      "passed": "1",
+      "failed": "0",
+      "skipped": "0",
+      "duration": "0,0971228",
+      "file": "Logs/TriForgeRepair/migration-results.xml"
+    },
+    "serialized": {
+      "contracts": 67,
+      "failures": []
+    },
+    "graphics": "Direct3D 11.0 level 11.1 / NVIDIA GeForce RTX 5070 Ti",
+    "final_log_errors": {
+      "BatchDrawCommand": 0,
+      "error CS": 0,
+      "Shader error": 0
+    }
   }
 }
