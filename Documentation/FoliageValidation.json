@@ -1,0 +1,177 @@
+{
+  "baseline": "faff45e4",
+  "branch": "feature/zone01-world-blockout",
+  "unity": "6000.6.2f1",
+  "edit_mode": {
+    "total": 17,
+    "passed": 17,
+    "duration_seconds": 18.9226695,
+    "xml": "Logs/ProductionMigration/foliage-release-01-EditMode.xml",
+    "cases": [
+      "Windrunner.Foliage.Tests.FoliageParityTests.OriginalFallbackAndSustainedRegionalMotion",
+      "Windrunner.Foliage.Tests.FoliagePerformanceTests.CompareOriginalAndRegionalSubmissionCost",
+      "Windrunner.Foliage.Tests.FoliageRenderTests.RegionalShadersRenderTerrainAndPrefabs",
+      "Windrunner.Foliage.Tests.FoliageRulesTests.BoxAndSphereFalloffAndTransformsAreSpatial",
+      "Windrunner.Foliage.Tests.FoliageRulesTests.MaterialBufferLayoutsRemainIdenticalToAuditedSources",
+      "Windrunner.Foliage.Tests.FoliageRulesTests.OppositeDirectionsRemainUnitLengthAndTakeDeterministicArc",
+      "Windrunner.Foliage.Tests.FoliageRulesTests.OverflowAndAmbiguousPriorityFailClosedAndRecover",
+      "Windrunner.Foliage.Tests.FoliageRulesTests.OwnershipLimitsAndDisabledRegionsClearGpuState",
+      "Windrunner.Foliage.Tests.FoliageRulesTests.SourcePassesWithoutWindKeepTheirOriginalUniformDependencies",
+      "Windrunner.Foliage.Tests.FoliageRulesTests.SpeedAndGustEditsPreserveIntegratedPhase",
+      "Windrunner.Foliage.Tests.FoliageRulesTests.UndoRestoresAuthoredVolumeWithoutTouchingProfile",
+      "Windrunner.Foliage.Tests.FoliageSerializedTests.DisposableSceneAndPrefabReferencesSurviveReload",
+      "Windrunner.Production.Tests.ContentIntegrityTests.GameplaySceneAndOwnedPrefabsHaveNoBrokenReferences",
+      "Windrunner.TriForge.Tests.TriForgeRenderTests.CorrectedShadersPreserveAllVendorPassProgramsAndBufferLayouts",
+      "Windrunner.TriForge.Tests.TriForgeRenderTests.ImportedShaderKeywordGroupsRenderWithDrawer",
+      "Windrunner.TriForge.Tests.TriForgeRenderTests.RenderedLodsPreserveAppearanceWithDrawerEnabled",
+      "Windrunner.TriForge.Tests.TriForgeRenderTests.SavedMaterialLinksUseCorrectedShaders"
+    ]
+  },
+  "play_mode": {
+    "passed": 1,
+    "total": 1,
+    "xml": "Logs/ProductionMigration/foliage-lifecycle-final-PlayMode.xml"
+  },
+  "preservation": {
+    "count": 9421,
+    "changed": [],
+    "evidence": "Logs/FoliageRegions/preservation-final.json"
+  },
+  "historical_serialized_gate": {
+    "source_contracts_checked": 67,
+    "content_ledger_mismatches": 62,
+    "new_gameplay_field_failures": 0,
+    "explanation": "Starting faff45e4 content already differs from the historical approved-content ledger; no existing tracked source or assets were changed by the foliage implementation."
+  },
+  "performance": {
+    "method": "Editor main-thread Publish + Camera.Render submission, 960x720, 20 warmup + 90 samples per mode, 240 Terrain trees, 3096 painted detail instances, 9 placed prefabs",
+    "rows": [
+      {
+        "mode": "original-global",
+        "median_ms": 0.9866,
+        "p95_ms": 1.1759
+      },
+      {
+        "mode": "regional-zero",
+        "median_ms": 0.915,
+        "p95_ms": 1.0554
+      },
+      {
+        "mode": "regional-three",
+        "median_ms": 0.9608,
+        "p95_ms": 1.2965
+      },
+      {
+        "mode": "regional-eight",
+        "median_ms": 1.0083,
+        "p95_ms": 1.2671
+      }
+    ],
+    "allocation_counter": "Unsupported: intentional 8192-byte allocation measured zero; no allocation claim.",
+    "limitations": "CPU submission only; not GPU time or complete frame latency. No equivalence/improvement claim."
+  },
+  "rendering": {
+    "drawer_modes": [
+      "Disabled",
+      "InstancedDrawing"
+    ],
+    "actual_drawer_state_asserted": true,
+    "paths": [
+      "placed mesh prefabs",
+      "Terrain-painted mesh trees",
+      "Terrain instanced mesh details"
+    ],
+    "static_fallback_mean_rgb_difference": 0,
+    "sustained_wind_seconds": 3,
+    "sustained_wind_mean_rgb_difference": 0.0203597437817793,
+    "srp_batcher_compatible_variants": [
+      "Regional Tree Bark",
+      "Regional Tree Branch",
+      "Regional Grass"
+    ],
+    "screenshots": "Logs/FoliageRegions",
+    "original_triforge_regression": "42 material/keyword combinations and 54 LOD captures via existing TriForgeRenderTests"
+  },
+  "guid_audit": {
+    "missing_new_meta": 0,
+    "new_collisions": 0,
+    "package_reference": "594ea882c5a793440b60ff72d896021e resolves to URP TerrainLit.mat",
+    "inherited_unused_material_entries": {
+      "guid": "389d11b0b562e20459f9d89271193424",
+      "materials": [
+        "M_FW01_Tree_Leaf_01 Regional",
+        "M_FW01_Tree_Leaf_01_Autumn Regional"
+      ],
+      "properties": [
+        "_BaseMap",
+        "_MainTex"
+      ],
+      "explanation": "Identical stale entries in original vendor materials. Neither source nor regional leaf shader declares or samples these properties; real _ColorMap and _NormalMap references preserved."
+    }
+  },
+  "intermediate_failures": [
+    "Disposable pipeline clone initially unloaded during scene load; protected using HideAndDontSave before load.",
+    "Initial demo detail maps used counts with CoverageMode and produced no instances. Fixed disposable data to InstanceCountMode and repopulated it; readable test scale adjusted only on demo details.",
+    "Allocation calibration failed; retained explicit unsupported result rather than reporting zero.",
+    "Serialized-reference test initially used obsolete Unity instance-ID API; changed to objectReferenceEntityIdValue.",
+    "First Windows build returned Succeeded but contained six motion-vector shader errors. Removed wind injection from source passes without wind; added guard test and zero-error build gate. Corrected build errors=0.",
+    "Initial hidden ScreenCapture was black; replaced only the development capture with explicit offscreen Camera.Render.",
+    "UNITY_INCLUDE_INSTRUMENTATION was absent from this compiler configuration. Verified DEBUG in the actual Development compiler response and used it plus Debug.isDebugBuild."
+  ],
+  "manual_acceptance": [
+    "Scene handles and window ergonomics",
+    "Artistic wind/tint/falloff tuning",
+    "Authored camera distances and unsupported billboard transitions",
+    "Motion-vector/temporal rendering quality inherited from source",
+    "GPU/frame timing on target hardware and final forest"
+  ],
+  "unsupported": [
+    "Built-in billboard details",
+    "Separate tree/bush billboard shader families",
+    "Other vendors without regional-compatible shaders"
+  ],
+  "windows_build": {
+    "status": "Succeeded",
+    "errors": 0,
+    "warnings": 53,
+    "duration_seconds": 15.2315276,
+    "bytes": 403053946,
+    "scene": "Assets/FoliageRegions/Demo/FoliageRegions.unity",
+    "player": "Builds/FoliageRegionsCandidate/FoliageRegions.exe",
+    "log": "Logs/FoliageRegions/windows-build-candidate.log",
+    "shader_warnings": {
+      "count": 32,
+      "cause": "Potential negative pow input in unchanged vendor expressions (11 Grass, 12 Tree Branch, 9 Tree Bark). No clamp introduced that could change the source appearance."
+    },
+    "unique_existing_compiler_warnings": [
+      "Assets\\AirflowPrototype\\Runtime\\AirChimeTrial.cs(45,26): warning CS0618: 'Object.FindFirstObjectByType<T>()' is obsolete: 'FindFirstObjectByType has been deprecated because it relies on instance ID ordering. Use FindAnyObjectByType instead, which does not depend on ordering.'",
+      "Assets\\AirflowPrototype\\Runtime\\AutumnPostProcessController.cs(70,21): warning CS0618: 'Object.FindFirstObjectByType<T>()' is obsolete: 'FindFirstObjectByType has been deprecated because it relies on instance ID ordering. Use FindAnyObjectByType instead, which does not depend on ordering.'",
+      "Assets\\AirflowPrototype\\Runtime\\PlayerWindFeedback.cs(41,21): warning CS0618: 'Object.FindFirstObjectByType<T>()' is obsolete: 'FindFirstObjectByType has been deprecated because it relies on instance ID ordering. Use FindAnyObjectByType instead, which does not depend on ordering.'",
+      "Assets\\BK\\Pure_Common\\Scripts\\BK_FogVolume.cs(275,20): warning CS0618: 'Object.FindFirstObjectByType<T>()' is obsolete: 'FindFirstObjectByType has been deprecated because it relies on instance ID ordering. Use FindAnyObjectByType instead, which does not depend on ordering.'",
+      "Assets\\Polyart\\PolyartStudio\\SharedResources\\Scripts\\Gameplay\\Character\\FirstPersonController_Dreamscape.cs(19,35): warning CS0414: The field 'FirstPersonController_Dreamscape.canInteract' is assigned but its value is never used",
+      "Assets\\Polyart\\PolyartStudio\\SharedResources\\Scripts\\Gameplay\\Character\\FirstPersonController_Dreamscape.cs(26,38): warning CS0414: The field 'FirstPersonController_Dreamscape.interactKey' is assigned but its value is never used",
+      "Assets\\Polyart\\PolyartStudio\\SharedResources\\Scripts\\Gameplay\\Character\\FirstPersonController_Dreamscape.cs(29,38): warning CS0414: The field 'FirstPersonController_Dreamscape.interactionRayPoint' is assigned but its value is never used",
+      "Assets\\Polyart\\PolyartStudio\\SharedResources\\Scripts\\Gameplay\\Character\\FirstPersonController_Dreamscape.cs(30,36): warning CS0414: The field 'FirstPersonController_Dreamscape.interactionDistance' is assigned but its value is never used",
+      "Assets\\Polyart\\PolyartStudio\\SharedResources\\Scripts\\Gameplay\\Character\\FirstPersonController_Dreamscape.cs(31,40): warning CS0414: The field 'FirstPersonController_Dreamscape.interactionLayer' is assigned but its value is never used",
+      "Assets\\Polyart\\PolyartStudio\\SharedResources\\Scripts\\Gameplay\\Character\\FirstPersonController_Polyart.cs(19,35): warning CS0414: The field 'FirstPersonController_Polyart.canInteract' is assigned but its value is never used",
+      "Assets\\Polyart\\PolyartStudio\\SharedResources\\Scripts\\Gameplay\\Character\\FirstPersonController_Polyart.cs(26,38): warning CS0414: The field 'FirstPersonController_Polyart.interactKey' is assigned but its value is never used",
+      "Assets\\Polyart\\PolyartStudio\\SharedResources\\Scripts\\Gameplay\\Character\\FirstPersonController_Polyart.cs(29,38): warning CS0414: The field 'FirstPersonController_Polyart.interactionRayPoint' is assigned but its value is never used",
+      "Assets\\Polyart\\PolyartStudio\\SharedResources\\Scripts\\Gameplay\\Character\\FirstPersonController_Polyart.cs(30,36): warning CS0414: The field 'FirstPersonController_Polyart.interactionDistance' is assigned but its value is never used",
+      "Assets\\Polyart\\PolyartStudio\\SharedResources\\Scripts\\Gameplay\\Character\\FirstPersonController_Polyart.cs(31,40): warning CS0414: The field 'FirstPersonController_Polyart.interactionLayer' is assigned but its value is never used",
+      "Assets\\Polyart\\PolyartStudio\\SharedResources\\Scripts\\Misc\\CloudRenderer.cs(83,13): warning CS0618: 'Light.cookieSize' is obsolete: 'Light.cookieSize has been deprecated. Use Light.cookieSize2D instead.'",
+      "Assets\\Polyart\\PolyartStudio\\SharedResources\\Scripts\\Misc\\CloudRenderer.cs(92,13): warning CS0618: 'Light.cookieSize' is obsolete: 'Light.cookieSize has been deprecated. Use Light.cookieSize2D instead.'",
+      "Assets\\Polyart\\PolyartStudio\\SharedResources\\Scripts\\Misc\\ImpostorDataHolder.cs(9,38): warning UAC1001: Field 'mpb' type 'UnityEngine.MaterialPropertyBlock' is skipped by serialization (missing the [Serializable] attribute). Refer to the Serialization rules analyzer reference. (https://docs.unity3d.com/6000.6/Documentation/Manual/script-serialization-analyzer.html#uac1001)",
+      "Assets\\Polyart\\PolyartStudio\\SharedResources\\Scripts\\Tools\\Ocean Tool\\OceanTool.cs(225,37): warning CS0618: 'Object.FindObjectOfType<T>()' is obsolete: 'Object.FindObjectOfType has been deprecated. Use Object.FindAnyObjectByType instead.'"
+    ],
+    "remaining_log_notices": "Optional FEEL MM_6D_Shake resource has an existing missing script; MMRipple fallback missing. 53 is Unity total, not a de-duplicated source-warning count. No warnings from the new foliage C# assembly."
+  },
+  "standalone": {
+    "exit_code": 0,
+    "graphics_api": "D3D11",
+    "log": "Logs/FoliageRegions/standalone-candidate.log",
+    "screenshot": "Builds/FoliageRegionsCandidate/FoliageSnapshot.png",
+    "visually_inspected": true,
+    "method": "Hidden player, explicit Camera.Render into RenderTexture; avoids hidden swapchain black capture. No desktop input control."
+  },
+  "cleanup": "Performance package removed its generated Resources files on build completion. Restored the sole incidental tracked change: two build-only probe-volume resource registrations in UniversalRenderPipelineGlobalSettings.asset."
+}
