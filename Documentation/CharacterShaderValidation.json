@@ -1,0 +1,60 @@
+{
+  "preservedFileCount": 798,
+  "changed": [],
+  "packageFiles": 38,
+  "unexpectedPackageEntries": [],
+  "packageSha256": "27fa7f8d9ecf5124ae2a9c27cff364e22c0ee43eb90d4502f43b9e219dbe46d4",
+  "packageBytes": 36469714,
+  "editMode": {
+    "run": "edit-release",
+    "xml": "Logs/CharacterShader/edit-release.xml",
+    "total": 13,
+    "passed": 13,
+    "failed": 0,
+    "includes": "Material slots, texture integrity/import flags, source FBX bytes/rig, isolated dependencies, material references, SRP compatibility, rendered coverage, skinning deformation, serialized GUIDs, normal/AO/cutout/rim pixel response, additional lights and shadow reception"
+  },
+  "portableImport": {
+    "result": "Passed",
+    "importLog": "Logs/CharacterShader/portable-import-03.log",
+    "validationLog": "Logs/CharacterShader/portable-validation-02.log",
+    "render": "Logs/CharacterShader/portable-front.png",
+    "project": "Logs/CharacterShader/PortableImport",
+    "unity": "6000.6.2f1",
+    "urp": "17.6.0",
+    "scope": [
+      "15 skinned renderers",
+      "16 material slots",
+      "bones and textures",
+      "shader compilation",
+      "dependency isolation",
+      "actual URP rendering/no magenta"
+    ]
+  },
+  "priorAttempts": [
+    "portable-validation: failed because import quit before asynchronous completion",
+    "portable-import-02: task-owned process stopped after completion delegate was lost to domain reload",
+    "portable-import-03: successful reload-safe retry"
+  ],
+  "renderedViews": [
+    "front",
+    "back",
+    "side",
+    "face",
+    "clothes",
+    "warm",
+    "cool",
+    "dark",
+    "rim",
+    "face-unlit"
+  ],
+  "sourceLimitations": [
+    "Missing original three materials; prior scalar settings unknown",
+    "Chin patch also present with URP Unlit and supplied base map; source mesh/UV edit excluded",
+    "Packed red metallic interpretation not confirmed by an artist legend",
+    "Generic source rig; no Avatar supplied"
+  ],
+  "unchangedUserEdits": [
+    "Assets/WindrunnerProduction/World/Scenes/World_Zone01.unity",
+    "Assets/WindrunnerProduction/World/Terrain/CentralBasin working.asset"
+  ]
+}
