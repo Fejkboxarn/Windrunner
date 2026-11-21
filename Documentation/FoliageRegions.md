@@ -1,6 +1,6 @@
 # Regional foliage wind and colour
 
-Branch: `feature/zone01-world-blockout`. Starting checkpoint: `faff45e4` (clean). This is an opt-in presentation extension, not a migration of production Zone01 vegetation. No gameplay wind, player, quest, road or terrain-authoring system is coupled to it.
+Branch: `feature/zone01-world-blockout`. Starting checkpoint: `faff45e4` (clean). The original extension was opt-in. Production Zone01 integration is now recorded in [Zone01FoliageIntegration.md](Zone01FoliageIntegration.md). No gameplay wind, player, quest, road or terrain-authoring system is coupled to it.
 
 ## What the original controller actually does
 
@@ -65,4 +65,4 @@ The graphics tests separately isolate placed prefabs, Terrain trees and Terrain 
 
 Performance numbers are measured Editor main-thread Publish + Camera.Render submission, with warmup and no screenshot readback in timed samples. They are not GPU duration or complete frame latency. The managed allocation API failed an intentional allocation calibration; allocation totals are unavailable, not zero. No claim of performance equivalence or leak-free behaviour follows from that counter.
 
-Remaining manual checks: Scene handles/window ergonomics, artist approval of blending/falloff/tint, production camera distances and LOD/billboard transitions, temporal rendering quality, and target-hardware GPU/frame timing in the final authored forest. No mouse/keyboard desktop control was used. Production migration of selected foliage remains an explicit authoring choice.
+Remaining manual checks: Scene handles/window ergonomics, artist approval of blending/falloff/tint, production camera distances and LOD/billboard transitions, temporal rendering quality, and target-hardware GPU/frame timing in the final authored forest. No mouse/keyboard desktop control was used. Supported production Zone01 prototypes have now been explicitly migrated; see the integration report.

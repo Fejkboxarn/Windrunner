@@ -15,7 +15,7 @@ namespace Windrunner.Foliage.Editor
    string folder="Builds/"+label;
    if(Directory.Exists(folder))throw new InvalidOperationException("Preserve prior builds: choose a fresh output directory in the validation source.");
    Directory.CreateDirectory(folder);
-   var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=new[]{FoliageDemo.ScenePath},locationPathName=folder+"/FoliageRegions.exe",target=BuildTarget.StandaloneWindows64,options=BuildOptions.Development});
+   var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=new[]{Array.IndexOf(args,"-zone01Foliage")>=0?Zone01FoliageIntegration.ScenePath:FoliageDemo.ScenePath},locationPathName=folder+"/FoliageRegions.exe",target=BuildTarget.StandaloneWindows64,options=BuildOptions.Development});
    File.WriteAllText("Logs/FoliageRegions/"+label+"-build-summary.txt",report.summary.result+" errors="+report.summary.totalErrors+" warnings="+report.summary.totalWarnings+" seconds="+report.summary.totalTime.TotalSeconds+" bytes="+report.summary.totalSize);
    if(report.summary.result!=BuildResult.Succeeded||report.summary.totalErrors!=0)throw new InvalidOperationException("Disposable foliage Windows build failed.");
   }

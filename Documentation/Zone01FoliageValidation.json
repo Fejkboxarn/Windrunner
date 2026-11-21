@@ -1,0 +1,115 @@
+{
+  "baseline": "2bfbf638",
+  "edit": {
+    "id": "2",
+    "testcasecount": "19",
+    "result": "Passed",
+    "total": "19",
+    "passed": "19",
+    "failed": "0",
+    "inconclusive": "0",
+    "skipped": "0",
+    "asserts": "0",
+    "engine-version": "3.5.0.0",
+    "clr-version": "4.0.30319.42000",
+    "start-time": "2026-11-21 07:02:06Z",
+    "end-time": "2026-11-21 07:03:00Z",
+    "duration": "53,9127443"
+  },
+  "play": {
+    "id": "2",
+    "testcasecount": "2",
+    "result": "Passed",
+    "total": "2",
+    "passed": "2",
+    "failed": "0",
+    "inconclusive": "0",
+    "skipped": "0",
+    "asserts": "0",
+    "engine-version": "3.5.0.0",
+    "clr-version": "4.0.30319.42000",
+    "start-time": "2026-11-21 07:05:42Z",
+    "end-time": "2026-11-21 07:05:49Z",
+    "duration": "7,0617146"
+  },
+  "staticAudit": {
+    "baseline": "2bfbf638",
+    "changed_existing_scene_blocks": [
+      "1283019094",
+      "1283019095",
+      "1283019096",
+      "2090537224",
+      "816112991",
+      "9223372036854775807"
+    ],
+    "removed_blocks": [],
+    "added_blocks": [
+      "1319381874",
+      "1319381875",
+      "1740007264",
+      "1740007265",
+      "1740007266",
+      "354911135",
+      "354911136",
+      "354911137",
+      "618216157",
+      "618216158",
+      "618216159",
+      "717547316",
+      "717547317",
+      "717547318"
+    ],
+    "protected_changed_assets": [
+      "Assets/WindrunnerProduction/World/Scenes/World_Zone01.unity",
+      "Assets/WindrunnerProduction/World/Terrain/CentralBasin working.asset"
+    ],
+    "new_foliage_guid_collisions": {},
+    "missing_foliage_metas": []
+  },
+  "motionSamples": [
+    "CalmWoodland point=(-40.00, 18.00, 20.00) influences=Wind_CalmWoodland_01 motionDelta=0.0056166239258034177 isolatedFoliageDelta=0.00092134168482210007 disposableSamples=3",
+    "OpenGrassland point=(140.00, 18.52, 100.00) influences=Wind_CalmWoodland_01,Wind_OpenGrassland_01 motionDelta=0.0056547748729107485 isolatedFoliageDelta=0.0011365665093197761 disposableSamples=3",
+    "WindyHighlands point=(560.00, 131.62, 540.00) influences=Wind_WindyHighlands_01 motionDelta=0.013462823015007938 isolatedFoliageDelta=0.00237439481965624 disposableSamples=0",
+    "CoastalBreeze point=(720.00, 50.17, 740.00) influences=Wind_CoastalBreeze_01 motionDelta=0.0027320280349794226 isolatedFoliageDelta=0.0019601261801016532 disposableSamples=3",
+    "ShelteredValley point=(-130.00, 18.06, -95.00) influences=Wind_CalmWoodland_01,Wind_ShelteredValley_01 motionDelta=0.00054010265371584121 isolatedFoliageDelta=0.00032475301077223309 disposableSamples=3",
+    "OverlapBoundary point=(80.00, 18.00, 85.00) influences=Wind_CalmWoodland_01,Wind_OpenGrassland_01 motionDelta=0.0032803630325583225 isolatedFoliageDelta=0.0013364519032921767 disposableSamples=3",
+    "GlobalFallback point=(-700.00, 181.90, -500.00) influences= motionDelta=0.000779871323529437 isolatedFoliageDelta=0.0012004811183732905 disposableSamples=3"
+  ],
+  "cpuSubmission": [
+    "global-only medianMs=2,4525 p95Ms=2,7306",
+    "five-regions medianMs=2,4254 p95Ms=2,6705",
+    "global-only medianMs=1,9496 p95Ms=2,1276",
+    "five-regions medianMs=2,0226 p95Ms=2,2167"
+  ],
+  "windowsBuild": {
+    "result": "Succeeded",
+    "errors": 0,
+    "warnings": 52,
+    "seconds": 2854.9959922,
+    "bytes": 2395592320,
+    "summary": "Logs/FoliageRegions/Zone01FoliageIntegrated-build-summary.txt",
+    "log": "Logs/Zone01Foliage/build.log"
+  },
+  "gpuTiming": "not measured",
+  "manualAcceptance": "not performed",
+  "shaderWarningOccurrencesByShader": {
+    "INab Studio/Procedural Progress Bar Canvas": 2,
+    "BK/Standard Layered SSS": 1,
+    "Toony Colors Pro 2/User/My TCP2 Shader": 2,
+    "BK/Water": 2,
+    "Raygeas/Highlands/Surface": 2,
+    "Windrunner/Environment/Regional Grass": 13,
+    "Windrunner/Environment/Regional Tree Branch": 13,
+    "Windrunner/Environment/Regional Tree Bark": 10,
+    "BK/Standard Layered": 2
+  },
+  "player": {
+    "exit": 0,
+    "graphics": "D3D11, NVIDIA GeForce RTX 5070 Ti",
+    "drawer": "GPU Resident Drawer created (player log)",
+    "screenshot": "Builds/Zone01FoliageIntegrated/FoliageSnapshot.png",
+    "inspected": true,
+    "runtimeExceptionOrBatchDrawCommandErrors": 0,
+    "warning": "Hidden URP PaniniProjection unsupported/stripped: postprocessing passes disabled. No pipeline settings changed for this integration."
+  }
+}

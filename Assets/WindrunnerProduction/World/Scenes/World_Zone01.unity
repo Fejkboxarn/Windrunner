@@ -5210,6 +5210,61 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1472093723}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &354911135
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 354911136}
+  - component: {fileID: 354911137}
+  m_Layer: 0
+  m_Name: Wind_ShelteredValley_01
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &354911136
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 354911135}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -130, y: 45, z: -95}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1319381875}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &354911137
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 354911135}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 329c24d81cdb49f892eba3677474f6fe, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Windrunner.Foliage::Windrunner.Foliage.FoliageEnvironmentVolume
+  profile: {fileID: 11400000, guid: 1f184b9d852679e4490b4d6d466cacd2, type: 2}
+  shape: 0
+  size: {x: 130, y: 100, z: 130}
+  radius: 15
+  priority: 50
+  order: 4
+  blendDistance: 30
+  blendStrength: 1
+  falloff: 1
+  windYaw: -119.7037
+  displayColor: {r: 0.5022001, g: 0.31500003, b: 0.9, a: 1}
 --- !u!1 &357990764
 GameObject:
   m_ObjectHideFlags: 0
@@ -9037,6 +9092,61 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 5397468017293941583, guid: 252daf8f0c70f7d43882a37422d75983, type: 3}
   m_PrefabInstance: {fileID: 502641639}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &618216157
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 618216158}
+  - component: {fileID: 618216159}
+  m_Layer: 0
+  m_Name: Wind_OpenGrassland_01
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &618216158
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 618216157}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 170, y: 55, z: 100}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1319381875}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &618216159
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 618216157}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 329c24d81cdb49f892eba3677474f6fe, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Windrunner.Foliage::Windrunner.Foliage.FoliageEnvironmentVolume
+  profile: {fileID: 11400000, guid: 5cdf7bf9a04a0bd49aa1ca5f62dd5f64, type: 2}
+  shape: 0
+  size: {x: 260, y: 140, z: 320}
+  radius: 15
+  priority: 20
+  order: 1
+  blendDistance: 50
+  blendStrength: 1
+  falloff: 1
+  windYaw: -119.7037
+  displayColor: {r: 0.85319996, g: 0.9, b: 0.31500003, a: 1}
 --- !u!1 &632195899
 GameObject:
   m_ObjectHideFlags: 0
@@ -10603,6 +10713,61 @@ MonoBehaviour:
   lossDuration: 0.12
   fallbackMaximumAirPower: 100
   changeEpsilon: 0.0005
+--- !u!1 &717547316
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 717547317}
+  - component: {fileID: 717547318}
+  m_Layer: 0
+  m_Name: Wind_CoastalBreeze_01
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &717547317
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 717547316}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 680, y: 95, z: 700}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1319381875}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &717547318
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 717547316}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 329c24d81cdb49f892eba3677474f6fe, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Windrunner.Foliage::Windrunner.Foliage.FoliageEnvironmentVolume
+  profile: {fileID: 11400000, guid: 7dd870004e95b784a96cc5a9da38c647, type: 2}
+  shape: 0
+  size: {x: 220, y: 140, z: 200}
+  radius: 15
+  priority: 35
+  order: 3
+  blendDistance: 50
+  blendStrength: 1
+  falloff: 1
+  windYaw: -135
+  displayColor: {r: 0.31500003, g: 0.7595999, b: 0.9, a: 1}
 --- !u!4 &729157168 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8742959748924899423, guid: 93a4163bfc4f50348be5ef20aef9d156, type: 3}
@@ -11243,6 +11408,7 @@ Transform:
   - {fileID: 1998074325}
   - {fileID: 215626456}
   - {fileID: 1351294595}
+  - {fileID: 1319381875}
   m_Father: {fileID: 29797085}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &821832395 stripped
@@ -16637,7 +16803,7 @@ GameObject:
   - component: {fileID: 1283019096}
   - component: {fileID: 1283019095}
   m_Layer: 0
-  m_Name: Foliage Windy Highlands
+  m_Name: Wind_WindyHighlands_01
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -16655,17 +16821,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 329c24d81cdb49f892eba3677474f6fe, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Windrunner.Foliage::Windrunner.Foliage.FoliageEnvironmentVolume
-  profile: {fileID: 11400000, guid: 7f526668d3388f94cbcad9f626070620, type: 2}
+  profile: {fileID: 11400000, guid: 3e10e40474e823e469f52ce08eb214bd, type: 2}
   shape: 0
-  size: {x: 200, y: 200, z: 200}
+  size: {x: 190, y: 160, z: 190}
   radius: 15
-  priority: 96
-  order: 59
-  blendDistance: 5
+  priority: 30
+  order: 2
+  blendDistance: 60
   blendStrength: 1
   falloff: 1
-  windYaw: 26.64318
-  displayColor: {r: 0.1, g: 0.8, b: 0.5, a: 0.5}
+  windYaw: -99.703705
+  displayColor: {r: 0.31500003, g: 0.9, b: 0.40860006, a: 1}
 --- !u!4 &1283019096
 Transform:
   m_ObjectHideFlags: 0
@@ -16674,12 +16840,12 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1283019094}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 546.1, y: 173.24095, z: 545.5591}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 555, y: 165, z: 535}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 1319381875}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1291877854
 PrefabInstance:
@@ -17081,6 +17247,43 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 954294479}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1319381874
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1319381875}
+  m_Layer: 0
+  m_Name: FoliageWind
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1319381875
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1319381874}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 2090537224}
+  - {fileID: 1740007265}
+  - {fileID: 618216158}
+  - {fileID: 1283019096}
+  - {fileID: 717547317}
+  - {fileID: 354911136}
+  m_Father: {fileID: 816112991}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &1320924351 stripped
 Transform:
@@ -23413,6 +23616,61 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -3826397179922780861, guid: 93a4163bfc4f50348be5ef20aef9d156, type: 3}
   m_PrefabInstance: {fileID: 1472093721}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1740007264
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1740007265}
+  - component: {fileID: 1740007266}
+  m_Layer: 0
+  m_Name: Wind_CalmWoodland_01
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1740007265
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1740007264}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -60, y: 50, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1319381875}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1740007266
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1740007264}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 329c24d81cdb49f892eba3677474f6fe, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Windrunner.Foliage::Windrunner.Foliage.FoliageEnvironmentVolume
+  profile: {fileID: 11400000, guid: 5bf82ddcec357de4fb9e49f866539df4, type: 2}
+  shape: 0
+  size: {x: 320, y: 120, z: 340}
+  radius: 15
+  priority: 10
+  order: 0
+  blendDistance: 45
+  blendStrength: 1
+  falloff: 1
+  windYaw: -119.7037
+  displayColor: {r: 0.9, g: 0.31500003, b: 0.31500003, a: 1}
 --- !u!1 &1740438081
 GameObject:
   m_ObjectHideFlags: 0
@@ -27368,12 +27626,12 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2090537222}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 1319381875}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &2090616654
 PrefabInstance:
@@ -27861,5 +28119,3 @@ SceneRoots:
   - {fileID: 1371728225}
   - {fileID: 595796274}
   - {fileID: 973146130}
-  - {fileID: 2090537224}
-  - {fileID: 1283019096}

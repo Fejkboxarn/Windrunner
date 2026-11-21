@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using UnityEditor;
 using UnityEditor.IMGUI.Controls;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 namespace Windrunner.Foliage.Editor
@@ -101,10 +102,41 @@ namespace Windrunner.Foliage.Editor
     public sealed class FoliageWindWindow : EditorWindow
     {
         FoliageEnvironment environment;FoliageEnvironmentProfile preset;FoliageVolumeShape shape;
+        Vector2 scroll;Vector3 probe;FoliageEnvironmentVolume[] sceneVolumes=Array.Empty<FoliageEnvironmentVolume>();
+        void OnEnable(){RefreshSceneVolumes();EditorApplication.hierarchyChanged+=RefreshSceneVolumes;}
+        void OnDisable(){EditorApplication.hierarchyChanged-=RefreshSceneVolumes;}
+        void RefreshSceneVolumes(){sceneVolumes=FindObjectsByType<FoliageEnvironmentVolume>(FindObjectsInactive.Include).Where(v=>!EditorSceneManager.IsPreviewSceneObject(v)).OrderBy(v=>v.priority).ThenBy(v=>v.order).ToArray();if(!environment)environment=FindAnyObjectByType<FoliageEnvironment>();}
+        public static FoliageEnvironmentVolume[] Influences(Vector3 point)=>FindObjectsByType<FoliageEnvironmentVolume>().Where(v=>v.profile&&v.Weight(point)>0&&!EditorSceneManager.IsPreviewSceneObject(v)).OrderBy(v=>v.priority).ThenBy(v=>v.order).ToArray();
+        void DrawSceneRegions()
+        {
+            EditorGUILayout.Space();EditorGUILayout.LabelField("Scene regions",EditorStyles.boldLabel);
+            EditorGUILayout.HelpBox(Application.isPlaying?"Profile edits below are temporary Play Mode drafts.":"Profile edits below explicitly edit the assigned asset. Zone 01 has a separate profile for each region.",MessageType.None);
+            foreach(var v in sceneVolumes)
+            {
+                if(!v)continue;
+                using(new EditorGUILayout.HorizontalScope())
+                {
+                    bool enabled=EditorGUILayout.Toggle(v.enabled,GUILayout.Width(18));if(enabled!=v.enabled){Undo.RecordObject(v,"Toggle foliage region");v.enabled=enabled;EditorUtility.SetDirty(v);}
+                    if(GUILayout.Button(v.name))Selection.activeGameObject=v.gameObject;
+                    if(GUILayout.Button("Frame",GUILayout.Width(50))){Selection.activeGameObject=v.gameObject;if(SceneView.lastActiveSceneView)SceneView.lastActiveSceneView.Frame(new Bounds(v.transform.position,Vector3.one*(Mathf.Max(v.Extents.x,Mathf.Max(v.Extents.y,v.Extents.z))+v.blendDistance)*2),false);}
+                }
+                if(!v.profile)continue;
+                EditorGUI.BeginChangeCheck();var strength=EditorGUILayout.Slider("Wind strength",v.Settings.windStrength,0,2);var direction=EditorGUILayout.Slider("Direction",v.windYaw,-180,180);
+                if(EditorGUI.EndChangeCheck()){Undo.RecordObjects(new UnityEngine.Object[]{v,v.Settings},"Tune foliage region");v.Settings.windStrength=strength;v.windYaw=direction;EditorUtility.SetDirty(v);EditorUtility.SetDirty(v.Settings);}
+            }
+            EditorGUILayout.Space();EditorGUILayout.LabelField("Read-only spatial diagnostic",EditorStyles.boldLabel);probe=EditorGUILayout.Vector3Field("World position",probe);
+            if(GUILayout.Button("Use selected object's position")&&Selection.activeTransform)probe=Selection.activeTransform.position;
+            bool affected=false;foreach(var v in sceneVolumes.Where(v=>v&&v.isActiveAndEnabled&&v.profile).OrderBy(v=>v.priority).ThenBy(v=>v.order))
+            {float w=v.Weight(probe);if(w<=0)continue;affected=true;EditorGUILayout.LabelField(v.name+" · priority "+v.priority,"weight "+w.ToString("F3")+" · "+v.Settings.overrides);}
+            if(!affected)EditorGUILayout.LabelField("Global fallback at this point");
+            EditorGUILayout.HelpBox("Weights show spatial influence in low-to-high priority order. Final shader values also depend on override groups, material settings and continuously changing gust phase. Global preview can disable all regional influence.",MessageType.None);
+        }
         [MenuItem("Tools/Windrunner/Environment/Foliage Wind Volumes")]
         public static void Open()=>GetWindow<FoliageWindWindow>("Foliage Wind Volumes");
         void OnGUI()
         {
+            scroll=EditorGUILayout.BeginScrollView(scroll);try
+            {
             EditorGUILayout.HelpBox("Spatial visual wind only. Original materials remain global-only. Create shared regional-compatible prefab copies, then explicitly assign/paint them using existing authoring tools. No automatic Zone 01 migration.",MessageType.Info);
             environment=(FoliageEnvironment)EditorGUILayout.ObjectField("Global environment",environment,typeof(FoliageEnvironment),true);
             if(!environment&&GUILayout.Button("Create global environment in current scene"))
@@ -120,6 +152,7 @@ namespace Windrunner.Foliage.Editor
                 EditorGUILayout.HelpBox(environment.Diagnostic,MessageType.Info);
                 EditorGUILayout.LabelField("Active volumes",environment.ActiveCount+" / "+FoliageEnvironment.MaximumVolumes);
             }
+            DrawSceneRegions();
             shape=(FoliageVolumeShape)EditorGUILayout.EnumPopup("New region shape",shape);
             preset=(FoliageEnvironmentProfile)EditorGUILayout.ObjectField("Region profile",preset,typeof(FoliageEnvironmentProfile),false);
             if(GUILayout.Button("Create editable presets (never overwrite)"))FoliageAssets.CreatePresets();
@@ -140,6 +173,7 @@ namespace Windrunner.Foliage.Editor
                     Selection.activeObject=FoliageAssets.CopyPrefab(source,directory,new Dictionary<Material,Material>());AssetDatabase.SaveAssets();
                 }
             EditorGUILayout.HelpBox("Priority: low to high; higher blends last. Priority/order pairs must be unique. Box blend shells use max-axis distance; spheres use radial distance. Use root-level transforms (avoid sheared parents). Terrain instanced mesh details and mesh tree LODs require compatible shaders. Built-in billboard details are unchanged, not regional.",MessageType.None);
+            } finally {EditorGUILayout.EndScrollView();}
         }
         void OnInspectorUpdate(){Repaint();if(environment&&environment.preview&&!Application.isPlaying){EditorApplication.QueuePlayerLoopUpdate();SceneView.RepaintAll();}}
     }
