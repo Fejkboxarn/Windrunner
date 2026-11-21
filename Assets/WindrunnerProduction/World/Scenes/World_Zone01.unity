@@ -8727,6 +8727,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: TriForge Foliage Controller
       objectReference: {fileID: 0}
+    - target: {fileID: 4722715177083764979, guid: b69f8301e72b3234bb08e8411fd73c53, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 8365466540731803971, guid: b69f8301e72b3234bb08e8411fd73c53, type: 3}
       propertyPath: m_LocalPosition.x
       value: 544.28
@@ -8772,6 +8776,17 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: b69f8301e72b3234bb08e8411fd73c53, type: 3}
+--- !u!114 &609733277 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 3929110016685077893, guid: b69f8301e72b3234bb08e8411fd73c53, type: 3}
+  m_PrefabInstance: {fileID: 609733276}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 11447dd52b20f224c8144bfc3a51ba6d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &613664468
 GameObject:
   m_ObjectHideFlags: 0
@@ -16610,6 +16625,61 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1472093723}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1283019094
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1283019096}
+  - component: {fileID: 1283019095}
+  m_Layer: 0
+  m_Name: Foliage Windy Highlands
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1283019095
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1283019094}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 329c24d81cdb49f892eba3677474f6fe, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Windrunner.Foliage::Windrunner.Foliage.FoliageEnvironmentVolume
+  profile: {fileID: 11400000, guid: 7f526668d3388f94cbcad9f626070620, type: 2}
+  shape: 0
+  size: {x: 200, y: 200, z: 200}
+  radius: 15
+  priority: 96
+  order: 59
+  blendDistance: 5
+  blendStrength: 1
+  falloff: 1
+  windYaw: 26.64318
+  displayColor: {r: 0.1, g: 0.8, b: 0.5, a: 0.5}
+--- !u!4 &1283019096
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1283019094}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 546.1, y: 173.24095, z: 545.5591}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1291877854
 PrefabInstance:
@@ -27259,6 +27329,52 @@ Transform:
   - {fileID: 2015589800}
   m_Father: {fileID: 954294479}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2090537222
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2090537224}
+  - component: {fileID: 2090537223}
+  m_Layer: 0
+  m_Name: Global Foliage Environment
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &2090537223
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2090537222}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 97b5ae7605f04fafadf095156a2f587d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Windrunner.Foliage::Windrunner.Foliage.FoliageEnvironment
+  globalController: {fileID: 609733277}
+  preview: 1
+--- !u!4 &2090537224
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2090537222}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &2090616654
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -27745,3 +27861,5 @@ SceneRoots:
   - {fileID: 1371728225}
   - {fileID: 595796274}
   - {fileID: 973146130}
+  - {fileID: 2090537224}
+  - {fileID: 1283019096}
