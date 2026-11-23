@@ -37,14 +37,63 @@ namespace Windrunner.Production.Tests
         }
         static IEnumerator CastAt(ProgressionActor actor,Component node,Gamepad pad,Func<bool> completed)
         {
-            var camera=FixedCamera(actor);Vector3 approach=node.transform.position-Vector3.forward*12;
-            if(node.name.StartsWith("Orange")){var host=(Component)Value(Stage("air"),"pursuit");var direction=host.transform.TransformDirection(Pursuit(host).Tangent);direction.y=0;approach=node.transform.position+direction.normalized*3;}
-            Place(actor,approach);InputSystem.QueueStateEvent(pad,new GamepadState());
-            for(int i=0;i<16;i++){camera.transform.position=actor.Position+new Vector3(0,2,-4);camera.transform.LookAt(node.transform.position);yield return null;}
-            var targeter=actor.GetComponent(Type.GetType("AirflowPrototype.AirTargeter, Assembly-CSharp",true));Assert.AreSame(node,targeter.GetType().GetProperty("CurrentTarget").GetValue(targeter),"Actual production target acquisition.");
-            InputSystem.QueueStateEvent(pad,new GamepadState{leftTrigger=1});for(int i=0;i<24;i++){camera.transform.LookAt(node.transform.position);yield return null;}
-            InputSystem.QueueStateEvent(pad,new GamepadState());float deadline=Time.realtimeSinceStartup+8;while(!completed()&&Time.realtimeSinceStartup<deadline)yield return null;Assert.IsTrue(completed(),"Real Cast projectile must credit the configured activity.");
+            var camera=FixedCamera(actor);
+            var caster=actor.GetComponent(Type.GetType("AirflowPrototype.AirCaster, Assembly-CSharp",true));
+            var motor=(Behaviour)actor.GetComponent(Type.GetType("AirflowPrototype.PlayerMotor, Assembly-CSharp",true));
+            bool motorEnabled=motor.enabled;
+            var pursuitHost=(Component)Value(Stage("air"),"pursuit");
+            bool moving=(Component)Value(pursuitHost,"castNode")==node;
+            int misses=0,releases=0,hits=0;
+            Action missed=()=>misses++;Action<float,bool> released=(charge,ready)=>releases++;
+            Action<Component,float> hit=(target,charge)=>{Assert.AreSame(node,target);hits++;};
+            var hitEvent=caster.GetType().GetEvent("PulseHit");
+            var hitDelegate=Delegate.CreateDelegate(hitEvent.EventHandlerType,hit.Target,hit.Method);
+            caster.GetType().GetEvent("PulseMissed").AddEventHandler(caster,missed);
+            caster.GetType().GetEvent("PulseReleased").AddEventHandler(caster,released);
+            hitEvent.AddEventHandler(caster,hitDelegate);
+            try
+            {
+                Vector3 approach=node.transform.position-Vector3.forward*12;
+                if(moving)
+                {
+                    // Stationary airborne test setup: preserve the real moving target, input,
+                    // projectile, hit radius and quest adapter. The old ground placement was
+                    // ten metres below this target, so its straight projectile correctly missed.
+                    var direction=pursuitHost.transform.TransformDirection(Pursuit(pursuitHost).Tangent);direction.y=0;
+                    approach=node.transform.position+direction.normalized*3-Vector3.up*1.2f;
+                    motor.enabled=false;
+                    var cc=actor.GetComponent<CharacterController>();cc.enabled=false;actor.transform.position=approach;cc.enabled=true;Physics.SyncTransforms();
+                }
+                else Place(actor,approach);
+                InputSystem.QueueStateEvent(pad,new GamepadState());
+                for(int i=0;i<16;i++){camera.transform.position=actor.Position+new Vector3(0,2,-4);camera.transform.LookAt(node.transform.position);yield return null;}
+                var targeter=actor.GetComponent(Type.GetType("AirflowPrototype.AirTargeter, Assembly-CSharp",true));
+                Assert.AreSame(node,targeter.GetType().GetProperty("CurrentTarget").GetValue(targeter),"Actual production target acquisition.");
+                InputSystem.QueueStateEvent(pad,new GamepadState{leftTrigger=1});
+                for(int i=0;i<24;i++){camera.transform.LookAt(node.transform.position);yield return null;}
+                Assert.IsTrue(Prop<bool>(caster,"IsCharging"),"Input must reach production AirCaster.");
+                string trace=$"node={node.name}, charge={Prop<float>(caster,"ChargeTime")}, player={actor.Position}, target={node.transform.position}";
+                InputSystem.QueueStateEvent(pad,new GamepadState());
+                float deadline=Time.realtimeSinceStartup+8;int projectileFrames=0;
+                while(!completed()&&Time.realtimeSinceStartup<deadline)
+                {
+                    if(Object.FindAnyObjectByType(Type.GetType("AirflowPrototype.AirPulseProjectile, Assembly-CSharp",true)))projectileFrames++;
+                    yield return null;
+                }
+                Debug.Log($"CAST_TRACE: {trace}, projectileFrames={projectileFrames}, releases={releases}, hits={hits}, misses={misses}");
+                Assert.AreEqual(1,releases,"Exactly one input release");Assert.Greater(projectileFrames,0,"Actual projectile creation");
+                Assert.AreEqual(1,hits,"Exactly one valid projectile impact on intended target. "+trace);
+                Assert.AreEqual(0,misses);Assert.IsTrue(completed(),"Valid impact must credit the configured activity. "+trace);
+            }
+            finally
+            {
+                if(motor)motor.enabled=motorEnabled;
+                caster.GetType().GetEvent("PulseMissed").RemoveEventHandler(caster,missed);
+                caster.GetType().GetEvent("PulseReleased").RemoveEventHandler(caster,released);
+                hitEvent.RemoveEventHandler(caster,hitDelegate);
+            }
         }
+
         static IEnumerator TurnInAndResolve(RelationshipContact npc)
         {
             Approach(npc.owner,npc.transform);for(int i=0;i<40;i++)yield return null;Assert.IsTrue(npc.TryUse(npc.owner,InteractionChannel.Input));
@@ -63,9 +112,11 @@ namespace Windrunner.Production.Tests
                 yield return EditorSceneManager.LoadSceneAsyncInPlayMode(Title,new LoadSceneParameters(LoadSceneMode.Single));yield return null;var session=Session();Call(session,"UseTestDirectory",temp);Submit("Settings");Submit("Back");yield return ZoneUIFrame("01-main");Submit("New game");Submit("Start a new playthrough");yield return Changed(World,session);Time.captureDeltaTime=.02f;
                 var npc=Object.FindAnyObjectByType<RelationshipContact>();var actor=npc.owner;var service=actor.Service;string slot=Prop<string>(Session(),"SlotId");Assert.IsNotNull(slot);
                 Assert.IsFalse((bool)Call(Stage("air"),"RestartEncounter"));Assert.AreEqual(QuestStatus.Locked,service.Status("zone-wind-relay"));Approach(actor,npc.transform);yield return null;Assert.IsTrue(npc.TryUse(actor,InteractionChannel.Input));
+                var bonusHunt=Object.FindObjectsByType<BonusObjectiveRegion>().Single(r=>r.questId=="zone01-bonus-hunt");
+                Place(actor,bonusHunt.transform.position);bonusHunt.Sample();Assert.AreEqual(QuestStatus.Active,service.Status(bonusHunt.questId));
                 foreach(Component enemy in Object.FindObjectsByType(Type.GetType("AirflowPrototype.EnemyProgressionAdapter, Assembly-CSharp",true),FindObjectsSortMode.None))
                 {var sling=(Component)Value(enemy,"sling");sling.GetType().GetMethod("DamageTarget",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).Invoke(sling,new[]{Value(enemy,"node"),(object)10});StrikeCallback(enemy);}
-                Assert.AreEqual(QuestStatus.ReadyToTurnIn,service.Status("basin-hunt"));yield return TurnInAndResolve(npc);Assert.IsTrue(npc.TryUse(actor,InteractionChannel.Input));
+                Assert.AreEqual(QuestStatus.Completed,service.Status("zone01-bonus-hunt"),"Same verified enemy deaths complete the production bonus");Assert.AreEqual(QuestStatus.ReadyToTurnIn,service.Status("basin-hunt"));yield return TurnInAndResolve(npc);Assert.IsTrue(npc.TryUse(actor,InteractionChannel.Input));
                 Approach(actor,npc.retrieval.transform);Assert.IsTrue(npc.retrieval.TryUse(actor,InteractionChannel.Input));yield return TurnInAndResolve(npc);Assert.AreEqual(2,service.Snapshot().relationships.Single().rank);
                 Assert.IsTrue(npc.TryUse(actor,InteractionChannel.Input));Assert.AreEqual("zone-wind-relay",service.Snapshot().trackedQuestId);yield return null;yield return null;
                 var relay=(Component)Value(Stage("relay"),"relay");Assert.AreEqual(ActivityState.Active,Relay(relay).State);var nodes=(Array)Value(relay,"nodes");
@@ -88,8 +139,17 @@ namespace Windrunner.Production.Tests
                 var flying=(Transform)Value(air,"target");Vector3 flightStart=flying.position;for(int i=0;i<100;i++)yield return null;Assert.Greater(Vector3.Distance(flightStart,flying.position),1);Assert.Greater(Mathf.Abs(flightStart.y-flying.position.y),.05f);
                 Photo("air-active",flying.position);yield return AssertZoneGuide("air");yield return ZoneUIFrame("09-air-tracking");
                 yield return CastAt(actor,(Component)Value(air,"castNode"),pad,()=>Pursuit(air).State==PursuitState.Captured);Assert.AreEqual(QuestStatus.ReadyToTurnIn,service.Status("zone-pursuit"));Assert.AreEqual(3,service.Snapshot().relationships.Single().rank);yield return null;Assert.AreSame(npc.transform,Object.FindAnyObjectByType<ProgressionJournal>().Wayfinder.Target);yield return TurnInAndResolve(npc);
-                Assert.AreEqual(4,service.Snapshot().relationships.Single().rank);Assert.AreEqual(2,service.Snapshot().rewards.Count);Assert.AreEqual(4,service.Snapshot().quests.Count(q=>q.status==QuestStatus.Completed));Assert.IsFalse(service.TurnIn("zone-pursuit"));Photo("four-quests-complete",npc.transform.position);yield return ZoneUIFrame("10-completed-hud");if(zoneCaptureView){var journal=Object.FindAnyObjectByType<ProgressionJournal>();Assert.IsTrue(journal.SetOpen(true));yield return ZoneUIFrame("11-four-quest-journal");journal.SetOpen(false);}
-                Call(Session(),"Save");session=Session();Call(session,"Load",slot);yield return Changed(World,session);yield return null;service=Prop<ProgressionService>(Session(),"Progression");Assert.AreEqual(4,service.Snapshot().relationships.Single().rank);Assert.AreEqual(4,service.Snapshot().quests.Count(q=>q.status==QuestStatus.Completed));
+                Assert.AreEqual(4,service.Snapshot().relationships.Single().rank);Assert.AreEqual(2,service.Snapshot().rewards.Count);Assert.AreEqual(4,service.Snapshot().quests.Count(q=>q.status==QuestStatus.Completed && new[]{"basin-hunt","ridge-retrieval","zone-wind-relay","zone-pursuit"}.Contains(q.id)));Assert.IsFalse(service.TurnIn("zone-pursuit"));Photo("four-quests-complete",npc.transform.position);yield return ZoneUIFrame("10-completed-hud");if(zoneCaptureView){var journal=Object.FindAnyObjectByType<ProgressionJournal>();Assert.IsTrue(journal.SetOpen(true));yield return ZoneUIFrame("11-four-quest-journal");journal.SetOpen(false);}
+                var supplyRegion=Object.FindObjectsByType<BonusObjectiveRegion>().Single(r=>r.questId=="zone01-bonus-supplies");
+                foreach(var pickup in Object.FindObjectsByType<BonusObjectiveCollectible>())
+                {
+                    Place(actor,pickup.transform.position);supplyRegion.Sample();
+                    Assert.IsTrue(pickup.TryUse(actor,InteractionChannel.Input));
+                    Assert.IsFalse(pickup.TryUse(actor,InteractionChannel.Input),"Consumed production pickup must not credit twice");
+                }
+                Assert.AreEqual(QuestStatus.Completed,service.Status("zone01-bonus-supplies"));
+                Call(Session(),"Save");session=Session();Call(session,"Load",slot);yield return Changed(World,session);yield return null;service=Prop<ProgressionService>(Session(),"Progression");Assert.AreEqual(4,service.Snapshot().relationships.Single().rank);Assert.AreEqual(4,service.Snapshot().quests.Count(q=>q.status==QuestStatus.Completed && new[]{"basin-hunt","ridge-retrieval","zone-wind-relay","zone-pursuit"}.Contains(q.id)));
+                Assert.AreEqual(QuestStatus.Completed,service.Status("zone01-bonus-hunt"));Assert.AreEqual(QuestStatus.Completed,service.Status("zone01-bonus-supplies"));Assert.AreEqual(2,service.Snapshot().rewards.Count,"No extra payouts after reloading story and bonus completion");
                 foreach(string phase in new[]{"relay","ground","air"})Assert.IsFalse((bool)Call(Stage(phase),"RestartEncounter"));Assert.AreEqual(3,service.Snapshot().challenges.Count(c=>c.completed&&c.successfulAttempts.Count==1));
             }
             finally{WindrunnerUITheme.ObjectiveWayfinder=oldGuide;Time.captureDeltaTime=dt;if(pad.added)InputSystem.RemoveDevice(pad);InputSystem.settings=original;original.hideFlags=flags;Object.Destroy(settings);if(ProjectRoot.Active)Object.Destroy(ProjectRoot.Active.gameObject);}

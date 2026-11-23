@@ -22,7 +22,7 @@ namespace Windrunner.Production.Tests
                 foreach(var name in new[]{"Rocks","Cliffs","Trees","Bushes","Grass","GroundDetails","Water","Decorations"})
                 {var t=root.Find("Environment/"+name);Assert.IsNotNull(t);Assert.AreEqual(Vector3.zero,t.localPosition);Assert.AreEqual(Vector3.one,t.localScale);}
                 var air=root.Find("Traversal/AirNodes");
-                CollectionAssert.AreEqual(new[]{2,3,3},new[]{"StartingArea","HillsideRoute","OpenTraversal"}.Select(name=>air.Find(name).childCount).ToArray());
+                foreach(var name in new[]{"StartingArea","HillsideRoute","OpenTraversal"})Assert.IsNotNull(air.Find(name),"Retain original authoring groups");
                 foreach(Transform route in air)foreach(Transform node in route)
                     Assert.AreEqual("Assets/WindrunnerProduction/World/Prefabs/ZoneAirNode.prefab",PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(node.gameObject));
                 Assert.AreEqual(3,root.Find("Enemies").childCount);

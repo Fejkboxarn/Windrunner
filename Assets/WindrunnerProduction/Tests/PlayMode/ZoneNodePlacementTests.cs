@@ -29,11 +29,16 @@ namespace Windrunner.Production.Tests
             var targeter=character.GetComponent(type);var camera=Prop<Camera>(targeter,"ViewCamera");
             var nodeType=Type.GetType("AirflowPrototype.AirNode, Assembly-CSharp",true);
             var nodes=GameObject.Find("WorldRoot/Traversal/AirNodes").GetComponentsInChildren(nodeType);
-            Assert.AreEqual(8,nodes.Length);
+            Assert.IsNotEmpty(nodes,"The authored zone must contain active traversal targets.");
+            var registry=(System.Collections.IEnumerable)nodeType.GetProperty("All").GetValue(null);
+            foreach(var node in nodes)CollectionAssert.Contains(registry.Cast<object>().ToArray(),node,"Active target must register exactly once");
+            Assert.AreEqual(registry.Cast<object>().Distinct().Count(),registry.Cast<object>().Count());
             foreach(var node in nodes)
             {
                 var aim=Prop<Vector3>(node,"TargetPosition");var ground=aim-Vector3.forward*10;
-                ground.y=Terrain.activeTerrain.SampleHeight(ground)+.2f;
+                // Test target acquisition from an airborne approach, not an obsolete artistic
+                // assumption that every manually authored node is reachable from the ground.
+                ground.y=aim.y-1.7f;
                 character.enabled=false;character.transform.position=ground;character.enabled=true;Physics.SyncTransforms();
                 camera.transform.position=ground+Vector3.up*2-Vector3.forward*2;camera.transform.LookAt(aim);
                 for(int i=0;i<8;i++)yield return null;

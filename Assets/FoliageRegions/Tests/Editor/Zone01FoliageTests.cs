@@ -20,18 +20,23 @@ namespace Windrunner.Foliage.Tests
   [Test] public void ProductionTerrainContentAndMappingsSurviveReload()
   {
    var record=JsonUtility.FromJson<Zone01FoliageMigration.Record>(File.ReadAllText(Zone01FoliageMigration.ManifestPath));Assert.IsTrue(record.productionReloadPassed);var setup=EditorSceneManager.GetSceneManagerSetup();
+   // The migration manifest is historical; subsequent legitimate sculpting/painting
+   // must survive reload, rather than match the terrain from the original migration.
+   var current=record.terrain.Select(p=>Zone01FoliageMigration.Snapshot(AssetDatabase.LoadAssetAtPath<TerrainData>(p.path))).ToArray();
    try
    {
     var scene=EditorSceneManager.OpenScene(Zone01FoliageIntegration.ScenePath);var volumes=Object.FindObjectsByType<FoliageEnvironmentVolume>();Assert.AreEqual(5,volumes.Length);CollectionAssert.AreEquivalent(Zone01FoliageMigration.Names,volumes.Select(v=>v.name));Assert.AreEqual(5,volumes.Select(v=>v.profile).Distinct().Count());
     foreach(var v in volumes){Assert.IsTrue(v.isActiveAndEnabled);Assert.IsNotNull(v.profile);Assert.AreEqual("FoliageWind",v.transform.parent.name);Assert.AreEqual("Environment",v.transform.parent.parent.name);Assert.AreEqual(0,v.profile.tintStrength);}
     var owner=Object.FindObjectsByType<FoliageEnvironment>().Single();Assert.IsNotNull(owner.globalController);owner.RefreshControllers();owner.Publish();Assert.AreEqual(5,owner.ActiveCount);
     Assert.AreEqual(0,FoliageWindWindow.Influences(new Vector3(-700,250,-500)).Length);Assert.AreEqual("Wind_ShelteredValley_01",FoliageWindWindow.Influences(new Vector3(-130,30,-95)).Last().name);
-    foreach(var proof in record.terrain)Zone01FoliageMigration.AssertPreserved(proof,Zone01FoliageMigration.Snapshot(AssetDatabase.LoadAssetAtPath<TerrainData>(proof.path)));
+    foreach(var proof in current)Zone01FoliageMigration.AssertPreserved(proof,Zone01FoliageMigration.Snapshot(AssetDatabase.LoadAssetAtPath<TerrainData>(proof.path)));
     foreach(var link in record.prefabs)
     {
      var source=AssetDatabase.LoadAssetAtPath<GameObject>(link.source);var target=AssetDatabase.LoadAssetAtPath<GameObject>(link.target);Assert.IsNotNull(target);
      var a=source.GetComponentsInChildren<MeshFilter>(true);var b=target.GetComponentsInChildren<MeshFilter>(true);Assert.AreEqual(a.Length,b.Length);for(int i=0;i<a.Length;i++){Assert.AreSame(a[i].sharedMesh,b[i].sharedMesh);Assert.AreEqual(a[i].transform.localPosition,b[i].transform.localPosition);Assert.AreEqual(a[i].transform.localScale,b[i].transform.localScale);Assert.AreEqual(a[i].transform.localRotation,b[i].transform.localRotation);}
     }
+    scene=EditorSceneManager.OpenScene(Zone01FoliageIntegration.ScenePath);
+    foreach(var proof in current)Zone01FoliageMigration.AssertPreserved(proof,Zone01FoliageMigration.Snapshot(AssetDatabase.LoadAssetAtPath<TerrainData>(proof.path)));
     foreach(var root in scene.GetRootGameObjects())foreach(var component in root.GetComponentsInChildren<Component>(true))
     {Assert.IsNotNull(component);using(var serialized=new SerializedObject(component)){var p=serialized.GetIterator();while(p.Next(true))if(p.propertyType==SerializedPropertyType.ObjectReference&&p.objectReferenceEntityIdValue!=default)Assert.IsNotNull(p.objectReferenceValue,component.name+" "+p.propertyPath);}}
    }

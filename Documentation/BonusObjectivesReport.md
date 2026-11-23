@@ -2,6 +2,8 @@
 
 Date: 2026-11-23. Branch: `feature/zone01-world-blockout`.
 
+Historical implementation report for `8ec17f85`. The subsequent [regression cleanup report](BonusObjectiveRegressionReport.md) supersedes the outstanding automated failures below; this document retains the original evidence and scope.
+
 The requested feature is implemented in the normal project. It is not an all-green production acceptance sign-off: wider world tests expose existing authored-route assumptions and a story Cast test failure reproduced without the new scene/catalog additions.
 
 ## Preservation and cleanup

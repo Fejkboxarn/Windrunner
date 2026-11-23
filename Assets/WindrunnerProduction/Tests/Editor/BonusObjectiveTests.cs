@@ -86,6 +86,30 @@ namespace Windrunner.Production.Tests
             s.Observe(new GameplayFact { playerId = "p", occurrenceId = "item", targetId = "supply-1", definitionId = "supply", kind = FactKind.ItemCollected, verified = true });
             Assert.AreEqual(QuestStatus.Completed, s.Status("bonus"));
         }
+        [TestCase(FactKind.EnemyDefeated)] [TestCase(FactKind.ItemCollected)]
+        public void StoryAndBonusShareQualifiedEventsAndReloadWithoutDuplicateRewards(FactKind kind)
+        {
+            var d=Definitions();var objective=d.quests[0].groups[0].objectives[0];objective.kind=kind;objective.uniqueTargets=true;
+            var story=JsonUtility.FromJson<QuestDefinition>(JsonUtility.ToJson(d.quests[0]));
+            story.id="story";story.kind=QuestKind.Story;story.bonusObjective=false;story.automaticTurnIn=false;
+            story.characterId="npc";story.chapterId="chapter";d.quests.Add(story);
+            d.cutscenes.Add(new CutsceneDefinition{id="film"});
+            d.relationships.Add(new RelationshipDefinition{id="npc",ranks=new List<string>{"rank"},chapters=new List<ChapterDefinition>{new ChapterDefinition{id="chapter",questId="story",cutsceneId="film",rank=1}}});
+            var store=new MemoryProgressionStore();
+            GameplayFact Fact(string ticket,string definition="wolf")=>new GameplayFact{playerId="p",occurrenceId=ticket,targetId=ticket,definitionId=definition,kind=kind,verified=true,persistent=kind==FactKind.ItemCollected};
+            using(var s=new ProgressionService(d,"p",store))
+            {
+                s.Accept("story");s.SetBonusPresence("bonus",this,true);var overlap=new object();s.SetBonusPresence("bonus",overlap,true);
+                s.Observe(Fact("wrong","unrelated"));Assert.IsTrue(s.Snapshot().quests.All(q=>q.objectives.All(o=>o.count==0)));
+                s.Observe(Fact("a"));Assert.IsFalse(s.Observe(Fact("a")));s.SetBonusPresence("bonus",this,false);
+                s.Observe(Fact("b"));Assert.AreEqual(QuestStatus.ReadyToTurnIn,s.Status("story"));Assert.AreEqual(QuestStatus.Completed,s.Status("bonus"));
+                Assert.AreEqual(0,s.Snapshot().relationships.SingleOrDefault()?.rank??0,"Bonus completion cannot advance NPC ranks");
+                Assert.IsTrue(s.TurnIn("story"));Assert.IsFalse(s.TurnIn("story"));
+            }
+            using var loaded=new ProgressionService(d,"p",store);loaded.SetBonusPresence("bonus",this,true);
+            Assert.IsFalse(loaded.Observe(Fact("b")));Assert.AreEqual(2,loaded.Snapshot().rewards.Count,"One transaction per quest; shared entitlement remains idempotent");
+            Assert.IsTrue(loaded.Snapshot().quests.All(q=>q.status==QuestStatus.Completed && q.objectives.Single().count==2));
+        }
         [TestCase("xp")] [TestCase("reputation")] public void UnsupportedRewardsAreRejected(string kind)
         {
             var d = Definitions(); d.rewards[0].kind = kind;
