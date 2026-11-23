@@ -32,7 +32,7 @@ namespace Windrunner.Activities
         bool capturedTransform;
         readonly RaycastHit[] groundHits=new RaycastHit[32];
         public Transform ObjectiveAnchor=>Session!=null&&(Session.State==PursuitState.Pursuing||Session.State==PursuitState.Reacting||Session.State==PursuitState.Waiting)?target:null;
-        bool CanRun=>actor&&actor.Service!=null&&!actor.Service.IsDisposed&&(string.IsNullOrEmpty(requiredActiveQuest)||actor.Service.Status(requiredActiveQuest)==QuestStatus.Active)&&(string.IsNullOrEmpty(requiredObjectiveId)||actor.Service.ObjectiveOpen(requiredActiveQuest,requiredObjectiveId));
+        bool CanRun=>actor&&actor.Service!=null&&!actor.Service.IsDisposed&&(string.IsNullOrEmpty(requiredActiveQuest)||actor.Service.CanCreditQuest(requiredActiveQuest))&&(string.IsNullOrEmpty(requiredObjectiveId)||actor.Service.ObjectiveOpen(requiredActiveQuest,requiredObjectiveId));
         void OnEnable(){if(caster)caster.PulseHit+=Cast;if(sling)sling.NodeImpact+=Sling;}
         void Start()
         {

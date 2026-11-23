@@ -58,6 +58,31 @@ namespace Windrunner.Production.Tests
             finally{Object.DestroyImmediate(catalog);Object.DestroyImmediate(pair);}
         }
 
+        [Test] public void BonusCompletionUnlocksExistingDaggerExactlyOnceAcrossReload()
+        {
+            var store = new MemoryProgressionStore(); var definitions = BonusObjectiveTests.Definitions();
+            var catalog = Object.Instantiate(AssetDatabase.LoadMainAssetAtPath(Folder + "Arsenal.asset"));
+            var pair = Object.Instantiate(AssetDatabase.LoadMainAssetAtPath(Folder + "Farseer's Daggers.asset"));
+            var training = AssetDatabase.LoadMainAssetAtPath(Folder + "Training Daggers.asset");
+            try
+            {
+                pair.GetType().GetField("unlockContentId").SetValue(pair, "dagger-entitlement");
+                Pairs(catalog, "pairs", training, pair); Pairs(catalog, "startingPairs", training);
+                using (var service = new ProgressionService(definitions, "p", store))
+                {
+                    var equipment = Activator.CreateInstance(Runtime("Windrunner.Daggers.DaggerEquipment"), catalog, service, null);
+                    Assert.IsFalse(service.OwnsDagger("farseer")); service.SetBonusPresence("bonus", this, true);
+                    for (int i = 0; i < 2; i++) service.Observe(new GameplayFact { playerId = "p", occurrenceId = "bonus-death-" + i, targetId = "enemy-" + i, definitionId = "wolf", kind = FactKind.EnemyDefeated, verified = true });
+                    Call(equipment, "Synchronize"); Call(equipment, "Synchronize");
+                    Assert.AreEqual(1, service.ReadDaggers().owned.Count(id => id == "farseer")); Assert.IsEmpty(service.Snapshot().relationships);
+                }
+                using var loaded = new ProgressionService(definitions, "p", store);
+                Activator.CreateInstance(Runtime("Windrunner.Daggers.DaggerEquipment"), catalog, loaded, null);
+                Assert.AreEqual(1, loaded.ReadDaggers().owned.Count(id => id == "farseer")); Assert.AreEqual(1, loaded.Snapshot().rewards.Count);
+            }
+            finally { Object.DestroyImmediate(catalog); Object.DestroyImmediate(pair); }
+        }
+
         [Test] public void OnlySelectedRewardSourceChargesAtConfiguredRatio()
         {
             var catalog=Object.Instantiate(AssetDatabase.LoadMainAssetAtPath(Folder+"Arsenal.asset"));

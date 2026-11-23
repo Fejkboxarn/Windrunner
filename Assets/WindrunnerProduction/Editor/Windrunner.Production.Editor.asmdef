@@ -1,7 +1,7 @@
 {
   "name": "Windrunner.Production.Editor",
   "rootNamespace": "Windrunner.Production.Editor",
-  "references": ["Windrunner.Production.Runtime"],
+  "references": ["Windrunner.Production.Runtime", "Windrunner.Production.Progression"],
   "includePlatforms": ["Editor"],
   "excludePlatforms": [],
   "allowUnsafeCode": false,

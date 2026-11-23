@@ -107,7 +107,7 @@ namespace Windrunner.Production.Progression
     public sealed class FactObjectiveEvaluator : IObjectiveEvaluator
     {
         public bool Matches(ObjectiveDefinition o, GameplayFact f) => f.verified && o.kind == f.kind &&
-            (string.IsNullOrEmpty(o.definitionId) || o.definitionId == f.definitionId) &&
+            ((string.IsNullOrEmpty(o.definitionId) && (o.alternativeDefinitionIds == null || o.alternativeDefinitionIds.Count == 0)) || o.definitionId == f.definitionId || o.alternativeDefinitionIds?.Contains(f.definitionId) == true) &&
             (string.IsNullOrEmpty(o.regionId) || o.regionId == f.regionId) &&
             (o.maximumSeconds <= 0 || f.seconds <= o.maximumSeconds);
     }

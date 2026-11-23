@@ -15,6 +15,14 @@ def guid(path):
 
 source = files(ROOT)
 retired = {guid(p): p for p in source if p.suffix == '.meta' and p.relative_to(ROOT).as_posix().startswith(SCOPE)}
+if not retired:
+    # Keep the audit meaningful after removal by loading the recovery checkpoint's GUID ledger.
+    paths = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', '38cef9d9', '--', SCOPE], cwd=ROOT, text=True, encoding='utf-8').splitlines()
+    for path in paths:
+        if path.endswith('.meta'):
+            data = subprocess.check_output(['git', 'show', '38cef9d9:' + path], cwd=ROOT).decode('utf-8')
+            match = re.search(r'^guid: (\w+)', data, re.M)
+            if match: retired[match[1]] = ROOT / path
 external = []
 for p in source:
     if p.suffix not in ('.unity', '.prefab', '.mat', '.asset', '.asmdef', '.cs', '.shader') or p.relative_to(ROOT).as_posix().startswith(SCOPE):
@@ -33,7 +41,7 @@ for p in package.rglob('*'):
         for g in re.findall(r'guid: ([0-9a-f]{32})', p.read_text(errors='ignore')):
             if g not in guids and not g.startswith('0000000000000000'):
                 missing.append([str(p), g])
-result = dict(externalSourceReferences=external, destinationMissingReferences=missing,
+result = dict(retiredGuidCount=len(retired), externalSourceReferences=external, destinationMissingReferences=missing,
               shaders=len(list(package.rglob('*.shader'))), materials=len(list(package.rglob('*.mat'))),
               textures=len(list(package.rglob('*.png'))), prefabs=len(list(package.rglob('*.prefab'))),
               preview=(package / 'Editor/CharacterPreviewWindow.cs').exists(),

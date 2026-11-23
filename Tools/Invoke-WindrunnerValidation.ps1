@@ -9,10 +9,11 @@ foreach($process in Get-CimInstance Win32_Process -Filter "Name='Unity.exe'") {
  $other=if($match.Groups[1].Success){$match.Groups[1].Value}else{$match.Groups[2].Value}
  if([IO.Path]::GetFullPath($other).TrimEnd('\','/') -ieq $resolved){throw "Editor PID $($process.ProcessId) is using target project."}
 }
-$log=Join-Path 'D:\Fork\Windrunner\Logs\CharacterShader' "$Label.log"
+$log=Join-Path 'D:\Fork\Windrunner\Logs\BonusObjectives' "$Label.log"
+[IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($log)) | Out-Null
 if(Test-Path -LiteralPath $log){throw 'Choose a fresh validation label.'}
 $arguments=@('-batchmode','-projectPath',"`"$resolved`"",'-logFile',"`"$log`"")
-if($TestPlatform){$xml=Join-Path 'D:\Fork\Windrunner\Logs\CharacterShader' "$Label.xml";$arguments+=@('-runTests','-testPlatform',$TestPlatform,'-testResults',"`"$xml`"",'-testFilter',$Filter)}else{if(!$ManagedExit){$arguments+='-quit'};$arguments+=@('-executeMethod',$Method)}
+if($TestPlatform){$xml=Join-Path 'D:\Fork\Windrunner\Logs\BonusObjectives' "$Label.xml";$arguments+=@('-runTests','-testPlatform',$TestPlatform,'-testResults',"`"$xml`"",'-testFilter',$Filter)}else{if(!$ManagedExit){$arguments+='-quit'};$arguments+=@('-executeMethod',$Method)}
 $p=Start-Process 'C:\Program Files\Unity\Hub\Editor\6000.6.2f1\Editor\Unity.exe' -ArgumentList $arguments -WindowStyle Hidden -PassThru
 $p.WaitForExit()
 Write-Output "Unity exit=$($p.ExitCode); log=$log"

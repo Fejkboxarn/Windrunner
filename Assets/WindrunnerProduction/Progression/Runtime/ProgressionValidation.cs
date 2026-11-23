@@ -26,6 +26,22 @@ namespace Windrunner.Production.Progression
             };
             foreach (var q in d.quests)
             {
+                if (q.bonusObjective)
+                {
+                    if (q.kind != QuestKind.Optional || !q.automaticTurnIn) errors.Add(q.id + ": bonus activities must be optional with automatic completion.");
+                    foreach (var rewardId in q.rewards)
+                    {
+                        var reward = d.rewards.Find(r => r.id == rewardId);
+                        if (reward != null && reward.kind != "unlock") errors.Add(q.id + ": unsupported bonus reward " + reward.kind + "; XP and numeric reputation are not installed.");
+                    }
+                    foreach (var objective in q.groups.SelectMany(g => g.objectives))
+                    {
+                        if (objective.credit != CreditPolicy.AfterAcceptance) errors.Add(q.id + ": bonus progress requires live, verified events; retroactive credit is not supported.");
+                        if (q.bonusExitPolicy == BonusExitPolicy.ResetAttempt && objective.kind == FactKind.ItemCollected)
+                            errors.Add(q.id + ": reset attempts with consumed collectibles are unsupported; use Preserve or ContinueTracking to avoid unrecoverable progress.");
+                        if (string.IsNullOrWhiteSpace(objective.definitionId) || objective.definitionId == "assign-definition") errors.Add(q.id + ": bonus requirements need explicit qualifying definitions.");
+                    }
+                }
                 rewards(q.rewards, q.id);
                 if (q.groups.Count == 0) errors.Add(q.id + ": no objective groups.");
                 foreach (var pre in q.requiresQuests) if (!d.quests.Any(x => x.id == pre)) errors.Add(q.id + ": missing prerequisite quest " + pre);
@@ -41,6 +57,9 @@ namespace Windrunner.Production.Progression
                         if (o.evaluator != "fact" && (evaluators == null || !evaluators.Contains(o.evaluator))) errors.Add(loc + ": unsupported evaluator " + o.evaluator);
                         if ((o.kind == FactKind.RaceCompleted || o.kind == FactKind.PuzzleCompleted || o.kind == FactKind.TraversalCompleted) &&
                             !d.challenges.Any(c => c.id == o.definitionId && c.resultKind == o.kind)) errors.Add(loc + ": missing/mismatched challenge reference.");
+                        if (o.kind == FactKind.TraversalCompleted && o.alternativeDefinitionIds != null)
+                            foreach (string alternative in o.alternativeDefinitionIds)
+                                if (!d.challenges.Any(c => c.id == alternative && c.resultKind == o.kind)) errors.Add(loc + ": missing alternative capture challenge " + alternative);
                         if ((o.kind == FactKind.Interaction || o.kind == FactKind.LocationDiscovered || o.kind == FactKind.ItemCollected) && string.IsNullOrWhiteSpace(o.definitionId)) errors.Add(loc + ": stable interaction/location/item definition required.");
                     }
                 }

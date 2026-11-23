@@ -74,10 +74,10 @@ namespace Windrunner.Frontend.Editor
         public static void Validate()
         {
             Zone01Setup.Validate();
-            var root=SceneManager.GetActiveScene().GetRootGameObjects().Single().transform;
+            var root=SceneManager.GetActiveScene().GetRootGameObjects().Single(g=>g.name=="WorldRoot").transform;
             var terrain=root.GetComponentInChildren<Terrain>();var air=root.Find("Traversal/AirNodes");
             if(!air)throw new InvalidOperationException("Missing node groups");
-            var nodes=air.GetComponentsInChildren<AirNode>();if(nodes.Length!=8)throw new InvalidOperationException("Expected eight nodes");
+            var nodes=air.GetComponentsInChildren<AirNode>(true);if(nodes.Length<8)throw new InvalidOperationException("Missing original eight authored nodes; additional manually authored routes are allowed");
             foreach(var node in nodes)
             {
                 var p=node.TargetPosition;

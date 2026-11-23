@@ -124,7 +124,7 @@ namespace Windrunner.Activities.Editor
         public static void Validate()
         {
             Windrunner.Frontend.Editor.Zone01Setup.Validate();
-            var root=SceneManager.GetActiveScene().GetRootGameObjects().Single();var bindings=root.GetComponentsInChildren<ZoneQuestActivity>(true);
+            var root=SceneManager.GetActiveScene().GetRootGameObjects().Single(g=>g.name=="WorldRoot");var bindings=root.GetComponentsInChildren<ZoneQuestActivity>(true);
             if(bindings.Length!=3)throw new InvalidOperationException("Expected exactly three encounter stages.");
             foreach(var b in bindings){if(b.relay&&b.relay.profile.definition.Validate().Count>0)throw new InvalidOperationException("Relay profile invalid.");if(b.pursuit&&b.pursuit.profile.definition.Validate().Count>0)throw new InvalidOperationException("Pursuit profile invalid.");}
             foreach(var b in bindings)

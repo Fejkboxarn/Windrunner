@@ -12,6 +12,7 @@ namespace Windrunner.Production.Progression
     public enum CinematicStatus { Pending, Playing, Watched, Skipped }
     public enum AttemptStatus { Ready, Active, Succeeded, Failed, Canceled }
     public enum PuzzleStatus { Dormant, Ready, Active, Resetting, Solved }
+    public enum BonusExitPolicy { Preserve, ResetAttempt, ContinueTracking }
 
     [Serializable] public sealed class GuidanceDefinition
     {
@@ -28,6 +29,7 @@ namespace Windrunner.Production.Progression
         public string evaluator = "fact";
         public FactKind kind;
         public string definitionId;
+        public List<string> alternativeDefinitionIds = new List<string>();
         public string regionId;
         public int count = 1;
         public bool uniqueTargets;
@@ -38,6 +40,7 @@ namespace Windrunner.Production.Progression
     [Serializable] public sealed class ObjectiveGroup
     {
         public string id;
+        public bool anyObjective;
         public List<string> requiresGroups = new List<string>();
         public List<ObjectiveDefinition> objectives = new List<ObjectiveDefinition>();
     }
@@ -53,6 +56,8 @@ namespace Windrunner.Production.Progression
         public List<ObjectiveGroup> groups = new List<ObjectiveGroup>();
         public List<string> rewards = new List<string>();
         public bool automaticTurnIn;
+        public bool bonusObjective;
+        public BonusExitPolicy bonusExitPolicy;
         public GuidanceDefinition guidance = new GuidanceDefinition();
     }
     [Serializable] public sealed class ChapterDefinition

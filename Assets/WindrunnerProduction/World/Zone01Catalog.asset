@@ -25,6 +25,7 @@ MonoBehaviour:
       requiresQuests: []
       groups:
       - id: task
+        anyObjective: 0
         requiresGroups: []
         objectives:
         - id: defeat
@@ -33,6 +34,7 @@ MonoBehaviour:
           evaluator: fact
           kind: 0
           definitionId: basin-creature
+          alternativeDefinitionIds: []
           regionId: North Basin
           count: 3
           uniqueTargets: 0
@@ -45,6 +47,8 @@ MonoBehaviour:
             showArea: 0
       rewards: []
       automaticTurnIn: 0
+      bonusObjective: 0
+      bonusExitPolicy: 0
       guidance:
         areaId: North Basin
         clue: Look north for twin pillars.
@@ -61,6 +65,7 @@ MonoBehaviour:
       requiresQuests: []
       groups:
       - id: task
+        anyObjective: 0
         requiresGroups: []
         objectives:
         - id: deliver
@@ -69,6 +74,7 @@ MonoBehaviour:
           evaluator: fact
           kind: 2
           definitionId: ridge-stone
+          alternativeDefinitionIds: []
           regionId: 
           count: 1
           uniqueTargets: 0
@@ -81,6 +87,8 @@ MonoBehaviour:
             showArea: 0
       rewards: []
       automaticTurnIn: 0
+      bonusObjective: 0
+      bonusExitPolicy: 0
       guidance:
         areaId: East overlook
         clue: Look east for a single spire.
@@ -98,6 +106,7 @@ MonoBehaviour:
       - ridge-retrieval
       groups:
       - id: relay
+        anyObjective: 0
         requiresGroups: []
         objectives:
         - id: relay
@@ -106,6 +115,7 @@ MonoBehaviour:
           evaluator: fact
           kind: 6
           definitionId: zone-wind-relay-course
+          alternativeDefinitionIds: []
           regionId: 
           count: 1
           uniqueTargets: 0
@@ -118,6 +128,8 @@ MonoBehaviour:
             showArea: 0
       rewards: []
       automaticTurnIn: 0
+      bonusObjective: 0
+      bonusExitPolicy: 0
       guidance:
         areaId: Wind Relay course
         clue: Follow the marked course west of the contact. Return to the contact afterward.
@@ -135,6 +147,7 @@ MonoBehaviour:
       - zone-wind-relay
       groups:
       - id: ground
+        anyObjective: 0
         requiresGroups: []
         objectives:
         - id: ground
@@ -143,6 +156,7 @@ MonoBehaviour:
           evaluator: fact
           kind: 6
           definitionId: zone-pursuit-ground
+          alternativeDefinitionIds: []
           regionId: 
           count: 1
           uniqueTargets: 0
@@ -154,6 +168,7 @@ MonoBehaviour:
             clueTextId: 
             showArea: 0
       - id: air
+        anyObjective: 0
         requiresGroups:
         - ground
         objectives:
@@ -163,6 +178,7 @@ MonoBehaviour:
           evaluator: fact
           kind: 6
           definitionId: zone-pursuit-air
+          alternativeDefinitionIds: []
           regionId: 
           count: 1
           uniqueTargets: 0
@@ -175,11 +191,94 @@ MonoBehaviour:
             showArea: 0
       rewards: []
       automaticTurnIn: 0
+      bonusObjective: 0
+      bonusExitPolicy: 0
       guidance:
         areaId: Pursuit courses
         clue: Ground course southwest; airborne course southeast. Return to the contact after both.
         clueTextId: 
         showArea: 1
+    - id: zone01-bonus-hunt
+      displayName: "Bonus \u2014 Basin creatures"
+      description: Optional development example. One completion per save; no gameplay reward configured.
+      nameTextId: 
+      descriptionTextId: 
+      kind: 1
+      characterId: 
+      chapterId: 
+      requiresQuests: []
+      groups:
+      - id: requirements
+        anyObjective: 0
+        requiresGroups: []
+        objectives:
+        - id: defeat
+          description: Defeat qualifying creatures
+          textId: 
+          evaluator: fact
+          kind: 0
+          definitionId: basin-creature
+          alternativeDefinitionIds:
+          - basin-creature
+          regionId: North Basin
+          count: 3
+          uniqueTargets: 0
+          credit: 0
+          maximumSeconds: 0
+          guidance:
+            areaId: 
+            clue: 
+            clueTextId: 
+            showArea: 0
+      rewards: []
+      automaticTurnIn: 1
+      bonusObjective: 1
+      bonusExitPolicy: 0
+      guidance:
+        areaId: 
+        clue: 
+        clueTextId: 
+        showArea: 0
+    - id: zone01-bonus-supplies
+      displayName: "Bonus \u2014 Practice supplies"
+      description: Optional development example. One completion per save; no gameplay reward configured.
+      nameTextId: 
+      descriptionTextId: 
+      kind: 1
+      characterId: 
+      chapterId: 
+      requiresQuests: []
+      groups:
+      - id: requirements
+        anyObjective: 0
+        requiresGroups: []
+        objectives:
+        - id: collect
+          description: Collect practice objects
+          textId: 
+          evaluator: fact
+          kind: 2
+          definitionId: bonus-practice-supply
+          alternativeDefinitionIds: []
+          regionId: 
+          count: 3
+          uniqueTargets: 1
+          credit: 0
+          maximumSeconds: 0
+          guidance:
+            areaId: 
+            clue: 
+            clueTextId: 
+            showArea: 0
+      rewards: []
+      automaticTurnIn: 1
+      bonusObjective: 1
+      bonusExitPolicy: 0
+      guidance:
+        areaId: 
+        clue: 
+        clueTextId: 
+        showArea: 0
     relationships:
     - id: waykeeper
       displayName: Waykeeper

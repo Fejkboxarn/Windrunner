@@ -14,6 +14,37 @@ namespace Windrunner.Production.Progression
         private readonly Dictionary<string, IObjectiveEvaluator> evaluators;
         private ProgressionState state;
         private bool disposed, publishing;
+        // Presence is session-local. It is never restored from a save or another slot.
+        private readonly Dictionary<string, HashSet<object>> bonusPresence = new Dictionary<string, HashSet<object>>();
+        public void SetBonusPresence(string id, object owner, bool present)
+        {
+            EnsureMutable();
+            if (owner == null) throw new ArgumentNullException(nameof(owner));
+            var definition = definitions.quests.Find(q => q.id == id && q.bonusObjective);
+            if (definition == null) throw new ArgumentException("Unknown bonus objective: " + id);
+            if (!bonusPresence.TryGetValue(id, out var owners)) bonusPresence[id] = owners = new HashSet<object>();
+            bool wasPresent = owners.Count > 0;
+            if (present) owners.Add(owner); else owners.Remove(owner);
+            if (present && Status(id) == QuestStatus.Available) Accept(id);
+            if (wasPresent && owners.Count == 0 && definition.bonusExitPolicy == BonusExitPolicy.ResetAttempt)
+                Commit(s => {
+                    var record = s.quests.Find(q => q.id == id && q.status != QuestStatus.Completed);
+                    if (record == null) return false;
+                    record.status = QuestStatus.Active;
+                    record.objectives.Clear();
+                    foreach (var objective in definition.groups.SelectMany(g => g.objectives))
+                        record.objectives.Add(new ObjectiveRecord { id = objective.id });
+                    // Keep received occurrence tickets: resetting cannot replay an already credited death.
+                    return true;
+                });
+        }
+        public bool BonusPresent(string id) => bonusPresence.TryGetValue(id, out var owners) && owners.Count > 0;
+        public bool CanCreditQuest(string id)
+        {
+            var quest = definitions.quests.Find(q => q.id == id);
+            return quest != null && Status(id) == QuestStatus.Active &&
+                (!quest.bonusObjective || quest.bonusExitPolicy == BonusExitPolicy.ContinueTracking || BonusPresent(id));
+        }
         public event Action Changed;
         public event Action<Exception> ListenerFailed;
         public string PlayerId => state.playerId;
@@ -195,7 +226,7 @@ namespace Windrunner.Production.Progression
                 var objective = group.objectives.Find(o => o.id == objectiveId);
                 if (objective == null) continue;
                 var progress = record.objectives.Find(o => o.id == objectiveId);
-                return progress != null && progress.count < objective.count &&
+                return progress != null && progress.count < objective.count && !GroupComplete(group, record) &&
                     group.requiresGroups.All(id => GroupComplete(quest.groups.Find(g => g.id == id),record));
             }
             return false;
@@ -228,12 +259,13 @@ namespace Windrunner.Production.Progression
             }
             foreach (var q in definitions.quests)
             {
+                if (q.bonusObjective && q.bonusExitPolicy != BonusExitPolicy.ContinueTracking && !BonusPresent(q.id)) continue;
                 var r = s.quests.Find(x => x.id == q.id && x.status == QuestStatus.Active);
                 if (r == null) continue;
                 if (r.receivedOccurrences.Contains(fact.occurrenceId) || !q.groups.SelectMany(g => g.objectives).Any(o => evaluators[o.evaluator].Matches(o, fact))) continue;
                 r.receivedOccurrences.Add(fact.occurrenceId); changed = true;
                 // Snapshot unlocked groups: one occurrence cannot open and satisfy a later sequential stage.
-                var open = q.groups.Where(g => g.requiresGroups.All(pre => GroupComplete(q.groups.Find(x => x.id == pre), r))).ToArray();
+                var open = q.groups.Where(g => !GroupComplete(g, r) && g.requiresGroups.All(pre => GroupComplete(q.groups.Find(x => x.id == pre), r))).ToArray();
                 foreach (var g in open) foreach (var o in g.objectives) changed |= Credit(o, r, fact);
                 Reconcile(s, q, r);
             }
@@ -248,7 +280,9 @@ namespace Windrunner.Production.Progression
             if (o.uniqueTargets) progress.targets.Add(f.targetId);
             progress.count++; return true;
         }
-        private static bool GroupComplete(ObjectiveGroup group, QuestRecord record) => group.objectives.All(o => record.objectives.Any(r => r.id == o.id && r.count >= o.count));
+        private static bool GroupComplete(ObjectiveGroup group, QuestRecord record) => group.anyObjective
+            ? group.objectives.Any(o => record.objectives.Any(r => r.id == o.id && r.count >= o.count))
+            : group.objectives.All(o => record.objectives.Any(r => r.id == o.id && r.count >= o.count));
         private void Reconcile(ProgressionState s, QuestDefinition q, QuestRecord r)
         {
             // Bounded propagation allows a persistent discovery to satisfy newly unlocked retroactive groups.

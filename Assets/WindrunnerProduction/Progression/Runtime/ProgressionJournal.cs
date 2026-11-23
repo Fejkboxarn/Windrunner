@@ -13,6 +13,7 @@ namespace Windrunner.Production.Progression
         public ProgressionCatalog catalog;
         public PlayerInteractionController interaction;
         public ProgressionCinematicPlayer cinematics;
+        public BonusObjectiveHud bonusHud;
         public ProgressionAreaMarker[] areas = Array.Empty<ProgressionAreaMarker>();
         public ObjectiveAnchor[] objectiveAnchors = Array.Empty<ObjectiveAnchor>();
         public WayfinderPresentation Wayfinder { get; } = new WayfinderPresentation();
@@ -39,7 +40,7 @@ namespace Windrunner.Production.Progression
             var previous = snapshot;
             snapshot = service.Snapshot(); RefreshWayfinder(); questIds.Clear();
             foreach (var q in catalog.definitions.quests)
-                if (service.Status(q.id) != QuestStatus.Locked) questIds.Add(q.id);
+                if (service.Status(q.id) != QuestStatus.Locked && (!q.bonusObjective || snapshot.quests.Exists(r => r.id == q.id))) questIds.Add(q.id);
             selected = Mathf.Clamp(selected, 0, Mathf.Max(0, questIds.Count - 1));
             var tracked = catalog.definitions.quests.Find(x => x.id == snapshot.trackedQuestId);
             hud = "";
@@ -77,7 +78,8 @@ namespace Windrunner.Production.Progression
         private void LateUpdate()
         {
             if(Time.unscaledTime>=nextAnchorCheck){nextAnchorCheck=Time.unscaledTime+.2f;RefreshWayfinder();}
-            Wayfinder.Update(actor,interaction ? interaction.view : null,IsOpen || actor?.Input==null || actor.Input.IsGameplayBlocked || (cinematics && cinematics.IsPlaying));
+            Wayfinder.Update(actor,interaction ? interaction.view : null,IsOpen || actor?.Input==null || actor.Input.IsGameplayBlocked || (cinematics && cinematics.IsPlaying),
+                bonusHud && bonusHud.OccupiesHud ? BonusObjectiveHud.ScreenRect : (Rect?)null);
         }
         private void RefreshWayfinder() => Wayfinder.SetBinding(WayfinderRules.Select(service,snapshot,catalog,objectiveAnchors,actor));
         private void Update()
@@ -213,7 +215,7 @@ namespace Windrunner.Production.Progression
             {
                 var status = service.Status(selectedQuest.id);
                 var owner = catalog.definitions.relationships.Find(r => r.id == selectedQuest.characterId);
-                GUILayout.Label(owner != null ? "CHARACTER STORY · " + owner.displayName : "OPTIONAL WORLD QUEST", ProgressionUiTheme.Muted);
+                GUILayout.Label(owner != null ? "CHARACTER STORY · " + owner.displayName : selectedQuest.bonusObjective ? "BONUS OBJECTIVE" : "OPTIONAL WORLD QUEST", ProgressionUiTheme.Muted);
                 GUILayout.Label(selectedQuest.displayName, ProgressionUiTheme.Title);
                 GUILayout.Label(StatusLabel(status) + (snapshot.trackedQuestId == selectedQuest.id ? "   •   TRACKED" : "   •   Not tracked"), ProgressionUiTheme.Heading);
                 GUILayout.Label(selectedQuest.description, ProgressionUiTheme.Body); GUILayout.Space(16);

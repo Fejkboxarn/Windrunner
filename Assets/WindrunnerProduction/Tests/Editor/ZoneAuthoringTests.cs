@@ -30,7 +30,7 @@ namespace Windrunner.Production.Tests
             {
                 SceneManager.SetActiveScene(scene);
                 Type.GetType("Windrunner.Frontend.Editor.Zone01Setup, Assembly-CSharp-Editor",true).GetMethod("Validate").Invoke(null,null);
-                var root=scene.GetRootGameObjects().Single().transform;
+                var root=scene.GetRootGameObjects().Single(g=>g.name=="WorldRoot").transform;
                 var terrain=root.GetComponentInChildren<Terrain>();var data=terrain.terrainData;
                 Assert.IsTrue(AssetDatabase.Contains(data));Assert.AreEqual(2048,data.size.x);Assert.AreEqual(2048,data.size.z);
                 Assert.AreEqual(1025,data.heightmapResolution);Assert.IsNotEmpty(data.terrainLayers);

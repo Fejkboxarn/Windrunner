@@ -27,6 +27,12 @@ namespace Windrunner.Production.Progression
     }
     public static class WayfinderRules
     {
+        public static Vector2 AvoidHud(Vector2 point, Rect? reserved)
+        {
+            if (reserved.HasValue && new Rect(point.x - 100, point.y - 18, 200, 74).Overlaps(reserved.Value))
+                point.y = reserved.Value.yMax + 26;
+            return point;
+        }
         public static ObjectiveAnchor Select(ProgressionService service, ProgressionState state, ProgressionCatalog catalog, ObjectiveAnchor[] anchors, ProgressionActor actor)
         {
             if(service==null || state==null || catalog==null || anchors==null)return null;
@@ -76,7 +82,8 @@ namespace Windrunner.Production.Progression
         Vector2 position; bool positioned; float angle,nextText; string caption;
         GUIStyle text,icon;
         public void SetBinding(ObjectiveAnchor value){if(Binding==value)return;Binding=value;positioned=false;nextText=0;}
-        public void Update(ProgressionActor actor,Camera view,bool blocked)
+        public void Update(ProgressionActor actor,Camera view,bool blocked) => Update(actor,view,blocked,null);
+        public void Update(ProgressionActor actor,Camera view,bool blocked,Rect? reservedHud)
         {
             var previous=Target;Target=Binding?.Resolve(actor);
             Visible=WindrunnerUITheme.ObjectiveWayfinder && !blocked && Target && view && view.isActiveAndEnabled;
@@ -86,8 +93,10 @@ namespace Windrunner.Production.Progression
             var safe=Screen.safeArea;float scale=Mathf.Min(safe.width/1280f,safe.height/720f);
             var viewport=new Vector3((screen.x-safe.x-(safe.width-1280*scale)/2)/(1280*scale),(screen.y-safe.y-(safe.height-720*scale)/2)/(720*scale),screen.z);
             var projected=WayfinderRules.Project(viewport,out bool edge,out angle,Offscreen);
+            projected=WayfinderRules.AvoidHud(projected,reservedHud);
             Offscreen=edge;
             position=positioned && !WindrunnerUITheme.ReducedMotion ? Vector2.Lerp(position,projected,1-Mathf.Exp(-18*Time.unscaledDeltaTime)) : projected;positioned=true;
+            position=WayfinderRules.AvoidHud(position,reservedHud);
             if(Time.unscaledTime>=nextText)
             {
                 nextText=Time.unscaledTime+.1f;DistanceText=WayfinderRules.Distance(Vector3.Distance(actor.transform.position,Target.position));
