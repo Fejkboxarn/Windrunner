@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using Windrunner.Production;
 
 namespace AirflowPrototype
 {
@@ -12,6 +13,8 @@ namespace AirflowPrototype
     /// </summary>
     public sealed class AirTargetChargeGraphic : MaskableGraphic
     {
+        TargetArtLayers artLayers;
+        public UIArtScreen ArtCategory { get; set; } = UIArtScreen.AirCast;
         [SerializeField] private AirTargetUISettings settings;
 
         private float _lock01;
@@ -58,6 +61,12 @@ namespace AirflowPrototype
                 Mathf.Clamp01(
                     perfectFlash);
 
+            if(settings!=null)
+            {
+                if(artLayers==null)artLayers=new TargetArtLayers(rectTransform);
+                var state=_perfectFlash>.001f || (_charging && Mathf.Abs(_lock01-_perfectCenter01)<=_perfectHalfWidth01)?UIArtState.Perfect:_charging?UIArtState.Charging:UIArtState.Normal;
+                artLayers.Update(ArtCategory,state,_lock01,settings.compressionMinRadius01,settings.compressionMaxRadius01,_perfectCenter01,_perfectFlash,_charging,_rotationDegrees);
+            }
             SetVerticesDirty();
         }
 
@@ -93,7 +102,7 @@ namespace AirflowPrototype
                     _perfectFlash);
 
             // 1) Persistent target silhouette.
-            DrawBrokenOuterRing(
+            if(artLayers==null || !artLayers.Replaces(0)) DrawBrokenOuterRing(
                 vh,
                 radius * 0.82f,
                 settings.outerArcThickness,
@@ -116,7 +125,7 @@ namespace AirflowPrototype
             // 3) Moving charge/compression indicator.
             if (_charging)
             {
-                DrawCompressionRing(
+                if(artLayers==null || !artLayers.Replaces(1)) DrawCompressionRing(
                     vh,
                     radius);
             }
@@ -128,7 +137,7 @@ namespace AirflowPrototype
             }
 
             // 4) Perfect confirmation flash.
-            if (_perfectFlash > 0.001f)
+            if (_perfectFlash > 0.001f && (artLayers==null || !artLayers.Replaces(3)))
             {
                 float sweetRadius01 =
                     GetSweetSpotRadius01();
@@ -246,6 +255,9 @@ namespace AirflowPrototype
                 bandThickness,
                 band,
                 48);
+
+            // Preserve the truthful tolerance band; artist artwork replaces the seam only.
+            if(artLayers!=null && artLayers.Replaces(2)) return;
 
             // Crisp seam at the exact ideal timing point.
             Color seam =

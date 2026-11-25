@@ -12,6 +12,8 @@ namespace Windrunner.Production
         public string tagline="";
         [Tooltip("Neutral generated atmosphere when no background texture is assigned.")]
         public bool generatedAtmosphere=true;
+        [Header("Artist artwork (optional; original presentation is the fallback)")]
+        public UIArtConfiguration artwork;
         [Header("UI style")]
         public Color background=new Color(.025f,.038f,.058f,1);
         public Color panel=new Color(.055f,.085f,.12f,.94f);

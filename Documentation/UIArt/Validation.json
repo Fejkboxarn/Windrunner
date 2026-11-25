@@ -1,0 +1,49 @@
+{
+  "stage": "Menu and targeting vertical slices only",
+  "baseline": "1cd9f91e",
+  "runs": [
+    {
+      "label": "ui-art-foundation-edit-01",
+      "result": "Passed",
+      "total": "1",
+      "passed": "1",
+      "failed": "0",
+      "skipped": "0"
+    },
+    {
+      "label": "ui-art-foundation-edit-03",
+      "result": "Passed",
+      "total": "2",
+      "passed": "2",
+      "failed": "0",
+      "skipped": "0"
+    },
+    {
+      "label": "ui-art-slices-play-01",
+      "result": "Passed",
+      "total": "3",
+      "passed": "3",
+      "failed": "0",
+      "skipped": "0"
+    },
+    {
+      "label": "ui-art-slices-play-02",
+      "result": "Passed",
+      "total": "3",
+      "passed": "3",
+      "failed": "0",
+      "skipped": "0"
+    }
+  ],
+  "failedIteration": "ui-art-foundation-edit-02: CS0119 Rect name collision; fixed and rerun",
+  "captures": "Logs/UIArt/Captures/639312175059381156",
+  "reviewed": [
+    "menu-placeholder-1920 (initial run)",
+    "menu-replacement-focus-1280",
+    "air-node-replacement-1920"
+  ],
+  "fullScopeComplete": false,
+  "windowsBuildRun": false,
+  "newMetaGuidsUnique": 22,
+  "protectedWorldAndSettingsUnchanged": true
+}

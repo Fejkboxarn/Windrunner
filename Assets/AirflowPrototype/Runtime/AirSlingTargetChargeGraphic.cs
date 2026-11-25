@@ -1,10 +1,13 @@
 using UnityEngine;
 using UnityEngine.UI;
+using Windrunner.Production;
 
 namespace AirflowPrototype
 {
     public sealed class AirSlingTargetChargeGraphic : MaskableGraphic
     {
+        TargetArtLayers artLayers;
+        public UIArtScreen ArtCategory { get; set; } = UIArtScreen.AirSling;
         [SerializeField]
         private AirSlingTargetUISettings settings;
 
@@ -56,6 +59,12 @@ namespace AirflowPrototype
                 Mathf.Clamp01(
                     perfectFlash);
 
+            if(settings!=null)
+            {
+                if(artLayers==null)artLayers=new TargetArtLayers(rectTransform);
+                var state=_perfectFlash>.001f || (_charging && Mathf.Abs(_progress01-_perfectCenter01)<=_perfectHalfWidth01)?UIArtState.Perfect:_charging?UIArtState.Charging:UIArtState.Normal;
+                artLayers.Update(ArtCategory,state,_progress01,settings.compressionMinRadius01,settings.compressionMaxRadius01,_perfectCenter01,_perfectFlash,_charging,_rotationDegrees);
+            }
             SetVerticesDirty();
         }
 
@@ -88,7 +97,7 @@ namespace AirflowPrototype
                     settings.perfectColor,
                     _perfectFlash);
 
-            DrawShape(
+            if(artLayers==null || !artLayers.Replaces(0)) DrawShape(
                 vh,
                 radius *
                     settings.outerRadius01,
@@ -98,16 +107,16 @@ namespace AirflowPrototype
 
             if (_charging)
             {
-                DrawPerfectBand(
+                if(artLayers==null || !artLayers.Replaces(2)) DrawPerfectBand(
                     vh,
                     radius);
 
-                DrawCompression(
+                if(artLayers==null || !artLayers.Replaces(1)) DrawCompression(
                     vh,
                     radius);
             }
 
-            if (_perfectFlash > 0.001f)
+            if (_perfectFlash > 0.001f && (artLayers==null || !artLayers.Replaces(3)))
             {
                 float perfectRadius =
                     radius *

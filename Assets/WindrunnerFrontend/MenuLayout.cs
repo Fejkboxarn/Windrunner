@@ -103,6 +103,9 @@ namespace Windrunner.Frontend
             }
             rows.anchoredPosition=Vector2.zero;
         }
+        UIArtScreen ArtScreen => page=="Main menu"?UIArtScreen.MainMenu:page=="Dagger Arsenal"?UIArtScreen.Arsenal:
+            page=="Load game"||page=="Save game"||page=="New game"?UIArtScreen.SaveLoad:
+            page=="Settings"||page=="Controls"?UIArtScreen.Settings:UIArtScreen.Pause;
         internal void Status(string value){message.text=value;message.color=value.IndexOf("fail",StringComparison.OrdinalIgnoreCase)>=0||value.IndexOf("error",StringComparison.OrdinalIgnoreCase)>=0?theme.error:muted;}
         internal void Choice(string caption,Action action,bool enabled=true)
         {
@@ -118,8 +121,10 @@ namespace Windrunner.Frontend
             row.gameObject.AddComponent<LayoutElement>().preferredHeight=Mathf.Max(theme.rowHeight,label.cachedTextGeneratorForLayout.GetPreferredHeight(caption,settings)/label.pixelsPerUnit+14);
             var mark=Rect("Focus accent",row);Bounds(mark,0,.18f,0,.82f);mark.sizeDelta=new Vector2(3,0);mark.gameObject.AddComponent<Image>().raycastTarget=false;
             row.gameObject.AddComponent<UIFocusFeedback>().Bind(button,mark,label);
+            mark.gameObject.AddComponent<UIArtImage>().Bind(mark.GetComponent<Image>(),ArtScreen,UIArtPart.Selection);
             if(enabled && (first==null || choiceIndex==focusIndex))first=button;
             choiceIndex++;
+            row.gameObject.AddComponent<UIArtImage>().Bind(bg,ArtScreen,UIArtPart.Button);
             button.onClick.AddListener(()=>{try{if(theme.confirmSound)motion.Sound.PlayOneShot(theme.confirmSound,.3f);action();}catch(Exception ex){Status(ex.Message);Debug.LogWarning("Menu: "+ex.Message);}});
         }
         internal void Focus(bool firstChoice=false)
@@ -219,8 +224,10 @@ namespace Windrunner.Frontend
             bool slots=page=="Load game"||page=="Save game"||page=="New game"||page=="Controls";
             bool hasSubtitle=home&&!string.IsNullOrWhiteSpace(theme.subtitle),hasTagline=home&&!string.IsNullOrWhiteSpace(theme.tagline);
             var title=brand.GetComponent<Text>();title.text=theme.displayTitle;title.fontSize=theme.brandSize;
-            brand.SetActive(home&&!theme.logo&&!string.IsNullOrWhiteSpace(theme.displayTitle));
-            logoImage.sprite=theme.logo;logoImage.gameObject.SetActive(home&&theme.logo);
+            var logoArt=theme.artwork?theme.artwork.Resolve(UIArtScreen.MainMenu,UIArtPart.Logo):null;
+            var displayLogo=logoArt!=null?logoArt.sprite:theme.logo;
+            brand.SetActive(home&&!displayLogo&&!string.IsNullOrWhiteSpace(theme.displayTitle));
+            logoImage.sprite=displayLogo;logoImage.material=logoArt!=null?logoArt.material:null;logoImage.color=logoArt!=null?logoArt.tint:Color.white;logoImage.gameObject.SetActive(home&&displayLogo);
             Bounds(title.rectTransform,.075f,.72f,.85f,.87f);Bounds(logoImage.rectTransform,.075f,.72f,.47f,.87f);
             subtitle.text=theme.subtitle;subtitle.gameObject.SetActive(hasSubtitle);
             tagline.text=theme.tagline;tagline.gameObject.SetActive(hasTagline);
@@ -229,8 +236,14 @@ namespace Windrunner.Frontend
             if(hasTagline){Bounds(tagline.rectTransform,.075f,optionalTop-.05f,.85f,optionalTop);optionalTop-=.055f;}
             float shift=.71f-optionalTop;
             brandRule.SetActive(true);
-            backgroundImage.texture=theme.backgroundPresentation;backgroundImage.gameObject.SetActive(theme.backgroundPresentation);
-            atmosphere.SetActive(!theme.backgroundPresentation&&theme.generatedAtmosphere);
+            var backgroundArt=theme.artwork?theme.artwork.Resolve(ArtScreen,UIArtPart.Background):null;
+            backgroundImage.texture=backgroundArt!=null?backgroundArt.sprite.texture:theme.backgroundPresentation;
+            backgroundImage.material=backgroundArt!=null?backgroundArt.material:null;
+            backgroundImage.color=backgroundArt!=null?backgroundArt.tint:Color.white;
+            var uv=backgroundArt!=null?UnityEngine.Sprites.DataUtility.GetOuterUV(backgroundArt.sprite):new Vector4(0,0,1,1);
+            backgroundImage.uvRect=UnityEngine.Rect.MinMaxRect(uv.x,uv.y,uv.z,uv.w);
+            backgroundImage.gameObject.SetActive(backgroundImage.texture);
+            atmosphere.SetActive(!backgroundImage.texture&&theme.generatedAtmosphere);
             Bounds(heading.rectTransform,.075f,home?.61f-shift:.85f,.93f,home?.67f-shift:.95f);heading.fontSize=home?18:theme.headingSize;
             Bounds(brandRule.GetComponent<RectTransform>(),.075f,home?.69f-shift:.82f,.15f,home?.693f-shift:.823f);
             Bounds(scroll.GetComponent<RectTransform>(),.075f,.12f,arsenal?.30f:slots?.70f:.47f,home?.59f-shift:.79f);

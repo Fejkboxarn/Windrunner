@@ -278,6 +278,7 @@ namespace AirflowPrototype
 
             if (_graphic != null)
             {
+                _graphic.ArtCategory=target.Health ? Windrunner.Production.UIArtScreen.SlingEnemy : Windrunner.Production.UIArtScreen.AirSling;
                 _graphic.SetState(
                     slingController.TimingProgress01,
                     slingController.PerfectCenter01,
