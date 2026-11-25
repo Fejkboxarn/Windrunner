@@ -1,6 +1,8 @@
 {
-  "stage": "Menu and targeting vertical slices only",
   "baseline": "1cd9f91e",
+  "worktree": "D:/Fork/Windrunner-UIArt",
+  "branch": "codex/ui-art-authoring",
+  "firstCheckpoint": "1121959",
   "runs": [
     {
       "label": "ui-art-foundation-edit-01",
@@ -8,7 +10,10 @@
       "total": "1",
       "passed": "1",
       "failed": "0",
-      "skipped": "0"
+      "skipped": "0",
+      "start-time": "2026-11-25 15:27:44Z",
+      "end-time": "2026-11-25 15:27:45Z",
+      "failures": []
     },
     {
       "label": "ui-art-foundation-edit-03",
@@ -16,15 +21,10 @@
       "total": "2",
       "passed": "2",
       "failed": "0",
-      "skipped": "0"
-    },
-    {
-      "label": "ui-art-slices-play-01",
-      "result": "Passed",
-      "total": "3",
-      "passed": "3",
-      "failed": "0",
-      "skipped": "0"
+      "skipped": "0",
+      "start-time": "2026-11-25 15:29:28Z",
+      "end-time": "2026-11-25 15:29:29Z",
+      "failures": []
     },
     {
       "label": "ui-art-slices-play-02",
@@ -32,18 +32,191 @@
       "total": "3",
       "passed": "3",
       "failed": "0",
-      "skipped": "0"
+      "skipped": "0",
+      "start-time": "2026-11-25 15:31:45Z",
+      "end-time": "2026-11-25 15:31:57Z",
+      "failures": []
+    },
+    {
+      "label": "ui-art-immediate-edit-01",
+      "result": "Passed",
+      "total": "12",
+      "passed": "12",
+      "failed": "0",
+      "skipped": "0",
+      "start-time": "2026-11-25 15:39:34Z",
+      "end-time": "2026-11-25 15:39:34Z",
+      "failures": []
+    },
+    {
+      "label": "ui-art-world-play-01",
+      "result": "Passed",
+      "total": "5",
+      "passed": "5",
+      "failed": "0",
+      "skipped": "0",
+      "start-time": "2026-11-25 15:43:55Z",
+      "end-time": "2026-11-25 15:45:20Z",
+      "failures": []
+    },
+    {
+      "label": "ui-art-controls-edit-01",
+      "result": "Passed",
+      "total": "12",
+      "passed": "12",
+      "failed": "0",
+      "skipped": "0",
+      "start-time": "2026-11-25 15:48:01Z",
+      "end-time": "2026-11-25 15:48:01Z",
+      "failures": []
+    },
+    {
+      "label": "ui-art-full-edit-02",
+      "result": "Failed(Child)",
+      "total": "255",
+      "passed": "252",
+      "failed": "3",
+      "skipped": "0",
+      "start-time": "2026-11-25 15:54:53Z",
+      "end-time": "2026-11-25 16:09:30Z",
+      "failures": [
+        {
+          "test": "Windrunner.Foliage.Tests.FoliageParityTests.OriginalFallbackAndSustainedRegionalMotion",
+          "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path \"D:\\Fork\\Windrunner-UIArt\\Logs\\FoliageRegions\\fallback-regional.png\"."
+        },
+        {
+          "test": "Windrunner.Foliage.Tests.FoliagePerformanceTests.CompareOriginalAndRegionalSubmissionCost",
+          "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path \"D:\\Fork\\Windrunner-UIArt\\Logs\\FoliageRegions\\performance.txt\"."
+        },
+        {
+          "test": "Windrunner.TriForge.Tests.TriForgeRenderTests.ImportedShaderKeywordGroupsRenderWithDrawer",
+          "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path \"D:\\Fork\\Windrunner-UIArt\\Logs\\TriForgeRepair\\keyword-audit.json\"."
+        }
+      ]
+    },
+    {
+      "label": "ui-art-complete-play-01",
+      "result": "Passed",
+      "total": "7",
+      "passed": "7",
+      "failed": "0",
+      "skipped": "0",
+      "start-time": "2026-11-25 16:09:59Z",
+      "end-time": "2026-11-25 16:10:41Z",
+      "failures": []
+    },
+    {
+      "label": "ui-art-full-play-02",
+      "result": "Passed",
+      "total": "96",
+      "passed": "96",
+      "failed": "0",
+      "skipped": "0",
+      "start-time": "2026-11-25 16:12:12Z",
+      "end-time": "2026-11-25 16:20:59Z",
+      "failures": []
+    },
+    {
+      "label": "ui-art-edit-recovery-01",
+      "result": "Failed(Child)",
+      "total": "18",
+      "passed": "17",
+      "failed": "1",
+      "skipped": "0",
+      "start-time": "2026-11-25 16:21:35Z",
+      "end-time": "2026-11-25 16:24:49Z",
+      "failures": [
+        {
+          "test": "Windrunner.TriForge.Tests.TriForgeRenderTests.ImportedShaderKeywordGroupsRenderWithDrawer",
+          "message": "Timeout value of 180000 ms was exceeded. If this is intended, increase the timeout value using a TimeoutAttribute."
+        }
+      ]
+    },
+    {
+      "label": "ui-art-final-captures-01",
+      "result": "Passed",
+      "total": "7",
+      "passed": "7",
+      "failed": "0",
+      "skipped": "0",
+      "start-time": "2026-11-25 16:26:25Z",
+      "end-time": "2026-11-25 16:27:08Z",
+      "failures": []
+    },
+    {
+      "label": "ui-art-edit-recovery-02",
+      "result": "Passed",
+      "total": "13",
+      "passed": "13",
+      "failed": "0",
+      "skipped": "0",
+      "start-time": "2026-11-25 16:30:30Z",
+      "end-time": "2026-11-25 16:30:39Z",
+      "failures": []
+    },
+    {
+      "label": "ui-art-final-edit-01",
+      "result": "Passed",
+      "total": "13",
+      "passed": "13",
+      "failed": "0",
+      "skipped": "0",
+      "start-time": "2026-11-25 17:09:21Z",
+      "end-time": "2026-11-25 17:09:21Z",
+      "failures": []
+    },
+    {
+      "label": "ui-art-final-play-01",
+      "result": "Passed",
+      "total": "7",
+      "passed": "7",
+      "failed": "0",
+      "skipped": "0",
+      "start-time": "2026-11-25 17:11:58Z",
+      "end-time": "2026-11-25 17:12:42Z",
+      "failures": []
     }
   ],
-  "failedIteration": "ui-art-foundation-edit-02: CS0119 Rect name collision; fixed and rerun",
-  "captures": "Logs/UIArt/Captures/639312175059381156",
-  "reviewed": [
-    "menu-placeholder-1920 (initial run)",
-    "menu-replacement-focus-1280",
-    "air-node-replacement-1920"
+  "compilationIterations": [
+    "ui-art-foundation-edit-02: Rect type/method name collision, fixed",
+    "ui-art-full-edit-01: temporary capture-variable scope error, fixed",
+    "ui-art-full-play-01: Unity 6 EntityId API migration, fixed"
   ],
-  "fullScopeComplete": false,
-  "windowsBuildRun": false,
-  "newMetaGuidsUnique": 22,
-  "protectedWorldAndSettingsUnchanged": true
+  "editRecovery": "Initial full run252/255; missing output directories created. Two foliage checks passed on recovery01; TriForge hit180s timeout then passed warmed recovery02. No assertions skipped or weakened.",
+  "captures": "Logs/UIArt/Captures/639312235184803360",
+  "guide": "Documentation/UIArt/AnnotatedGuide.html",
+  "preservation": {
+    "baseline": "1cd9f91e",
+    "failures": [],
+    "newMetadataChecked": 26,
+    "missingGuids": {
+      "Assets/WindrunnerProduction/World/Scenes/World_Zone01.unity": [],
+      "Assets/WindrunnerProduction/World/Zone01Catalog.asset": [],
+      "Assets/WindrunnerProduction/Runtime/Resources/WindrunnerUITheme.asset": [],
+      "Assets/WindrunnerProduction/Runtime/Resources/UIArtConfiguration.asset": []
+    },
+    "zoneLocalReferences": 989,
+    "allowedExistingAssetChange": [
+      "Assets/WindrunnerProduction/Runtime/Resources/WindrunnerUITheme.asset"
+    ]
+  },
+  "fullScopeComplete": true,
+  "pending": [],
+  "manualAcceptance": [
+    "Delivered final art and visual contrast",
+    "Mouse-driven Inspector/import usability (no desktop control authorized)",
+    "Separate enemy-charge close-up; unsupported out-of-range marker is intentionally absent"
+  ],
+  "interruptedBuild": {
+    "label": "ui-art-windows-build-01",
+    "result": "Intentionally stopped after approximately 37 minutes of cold vendor shader compilation. Not a passed build.",
+    "recovery": "Same-version original ShaderCache copied read-only into isolated worktree, Unity validates cache keys. No Assets/ProjectSettings/Artifacts copied. Final timestamped build uses final source."
+  },
+  "windowsValidation": {
+    "result": "Canceled at user request; build and standalone startup skipped for this task.",
+    "label": "ui-art-windows-final-01",
+    "exitCode": -1,
+    "note": "Stopped only the owned isolated Editor and child processes during shader compilation. No completed Windows candidate is claimed. Existing builds preserved."
+  },
+  "completionScope": "UI artwork implementation and Editor validation complete. Windows validation explicitly waived by user. Final artist assets and manual visual acceptance remain outstanding."
 }

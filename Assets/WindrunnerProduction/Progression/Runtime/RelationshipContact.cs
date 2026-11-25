@@ -44,7 +44,7 @@ namespace Windrunner.Production.Progression
             if (string.IsNullOrEmpty(indicator) || !cinematics || !cinematics.gameplayCamera || owner.Input == null ||
                 owner.Input.IsGameplayBlocked || (owner.Position-transform.position).sqrMagnitude > 28*28) return;
             var point = cinematics.gameplayCamera.WorldToScreenPoint(transform.position+Vector3.up*1.7f);
-            if (point.z>0) GUI.Box(new Rect(point.x-90,Screen.height-point.y-13,180,26),indicator);
+            if (point.z>0) UIArtDrawing.Box(new Rect(point.x-90,Screen.height-point.y-13,180,26),indicator,UIArtScreen.Hud,UIArtPart.Frame);
         }
         public override string RejectionReason(ProgressionActor actor, InteractionChannel channel)
         {

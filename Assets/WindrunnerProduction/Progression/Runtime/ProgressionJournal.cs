@@ -150,13 +150,14 @@ namespace Windrunner.Production.Progression
                 return;
             }
             if (!IsOpen && actor.Input.IsGameplayBlocked) return;
-            var old = ProgressionUiTheme.BeginCanvas();
+            var old = ProgressionUiTheme.BeginCanvas(IsOpen?UIArtScreen.Journal:UIArtScreen.Hud);
+            var skin=UIArtDrawing.UseControlsSkin(IsOpen?UIArtScreen.Journal:UIArtScreen.Hud);
             try { if (IsOpen) DrawJournal(); else DrawHud(); }
-            finally { GUI.matrix = old; }
+            finally { skin.Dispose();GUI.matrix = old; }
         }
         private void DrawJournal()
         {
-            var previousColor=GUI.color;GUI.color=WindrunnerUITheme.Current.background;GUI.DrawTexture(new Rect(0,0,1280,720),Texture2D.whiteTexture);GUI.color=previousColor;
+            UIArtDrawing.Fill(new Rect(0,0,1280,720),UIArtScreen.Journal,UIArtPart.Background,WindrunnerUITheme.Current.background);
             GUILayout.BeginArea(new Rect(32, 24, 1216, 660), ProgressionUiTheme.Card);
             GUILayout.BeginHorizontal(); GUILayout.Label("QUEST JOURNAL", ProgressionUiTheme.Title);
             if (GUILayout.Button("Close  ·  " + Binding("JournalBack"), ProgressionUiTheme.Button, GUILayout.Width(250))) SetOpen(false);
@@ -164,7 +165,7 @@ namespace Windrunner.Production.Progression
             GUILayout.Label(Binding("JournalPrevious") + " / " + Binding("JournalNext") + " select   •   " + Binding("JournalCategoryNext") + " category   •   " + Binding("TrackQuest") + " track   •   " + Binding("JournalScrollUp") + " / " + Binding("JournalScrollDown") + " scroll", ProgressionUiTheme.Muted);
             GUILayout.BeginHorizontal();
             GUILayout.BeginVertical(GUILayout.Width(300));
-            SetCategory(GUILayout.Toolbar(category, new[] { "All quests", "Stories", "Challenges" }, ProgressionUiTheme.Button));
+            SetCategory(GUILayout.Toolbar(category, new[] { "All quests", "Stories", "Challenges" }, ProgressionUiTheme.Tab));
             navigationScroll = GUILayout.BeginScrollView(navigationScroll);
             if (category != 2)
             {
@@ -176,8 +177,8 @@ namespace Windrunner.Production.Progression
                         var q = catalog.definitions.quests.Find(x => x.id == questIds[i]);
                         if (service.Status(q.id) != status || (category == 1 && q.kind != QuestKind.Story)) continue;
                         if (!heading) { GUILayout.Label(StatusLabel(status), ProgressionUiTheme.Heading); heading = true; }
-                        var color = GUI.backgroundColor; if (i == selected) GUI.backgroundColor = ProgressionUiTheme.Accent;
-                        if (GUILayout.Button((i == selected ? "▶  " : "") + q.displayName + (snapshot.trackedQuestId == q.id ? "\nTRACKED" : ""), ProgressionUiTheme.Button)) { selected = i; detailScroll = Vector2.zero; }
+                        var color = GUI.backgroundColor; if (i == selected) GUI.backgroundColor = UIArtDrawing.Resolve(UIArtScreen.Journal,UIArtPart.Selection)!=null?Color.white:ProgressionUiTheme.Accent;
+                        if (GUILayout.Button((i == selected ? "▶  " : "") + q.displayName + (snapshot.trackedQuestId == q.id ? "\nTRACKED" : ""), i==selected?ProgressionUiTheme.SelectedButton:ProgressionUiTheme.Button)) { selected = i; detailScroll = Vector2.zero; }
                         GUI.backgroundColor = color;
                         if (revealSelection && i == selected && Event.current.type == EventType.Repaint)
                         { navigationScroll.y = Mathf.Max(0, GUILayoutUtility.GetLastRect().y - 120); revealSelection = false; }
@@ -217,17 +218,17 @@ namespace Windrunner.Production.Progression
                 var owner = catalog.definitions.relationships.Find(r => r.id == selectedQuest.characterId);
                 GUILayout.Label(owner != null ? "CHARACTER STORY · " + owner.displayName : selectedQuest.bonusObjective ? "BONUS OBJECTIVE" : "OPTIONAL WORLD QUEST", ProgressionUiTheme.Muted);
                 GUILayout.Label(selectedQuest.displayName, ProgressionUiTheme.Title);
-                GUILayout.Label(StatusLabel(status) + (snapshot.trackedQuestId == selectedQuest.id ? "   •   TRACKED" : "   •   Not tracked"), ProgressionUiTheme.Heading);
+                UIArtDrawing.Label(StatusLabel(status) + (snapshot.trackedQuestId == selectedQuest.id ? "   •   TRACKED" : "   •   Not tracked"),UIArtScreen.Journal,UIArtPart.QuestStatus,status==QuestStatus.Completed?UIArtState.Completed:status==QuestStatus.ReadyToTurnIn?UIArtState.ReadyToTurnIn:status==QuestStatus.Active?UIArtState.Active:UIArtState.Available,ProgressionUiTheme.Heading);
                 GUILayout.Label(selectedQuest.description, ProgressionUiTheme.Body); GUILayout.Space(16);
                 GUILayout.Label("OBJECTIVES", ProgressionUiTheme.Heading);
                 var record = snapshot.quests.Find(r => r.id == selectedQuest.id);
                 foreach (var group in selectedQuest.groups) foreach (var o in group.objectives)
                 {
                     int count = record?.objectives.Find(r => r.id == o.id)?.count ?? 0;
-                    GUILayout.Label((count >= o.count ? "✓  " : "○  ") + o.description + "   " + count + " / " + o.count, ProgressionUiTheme.Body);
+                    UIArtDrawing.Label(o.description + "   " + count + " / " + o.count,UIArtScreen.Journal,UIArtPart.Objective,count>=o.count?UIArtState.Completed:UIArtState.Normal,ProgressionUiTheme.Body,count>=o.count?"✓  ":"○  ");
                     var rect = GUILayoutUtility.GetRect(1, 6, GUILayout.ExpandWidth(true)); var color = GUI.color;
-                    GUI.color = new Color(0.18f, 0.25f, 0.31f); GUI.DrawTexture(rect, Texture2D.whiteTexture);
-                    GUI.color = ProgressionUiTheme.Accent; GUI.DrawTexture(new Rect(rect.x, rect.y, rect.width * Mathf.Clamp01((float)count / o.count), rect.height), Texture2D.whiteTexture); GUI.color = color;
+                    UIArtDrawing.Fill(rect,UIArtScreen.Journal,UIArtPart.MeterBackground,new Color(0.18f,0.25f,0.31f));
+                    UIArtDrawing.Fill(new Rect(rect.x,rect.y,rect.width*Mathf.Clamp01((float)count/o.count),rect.height),UIArtScreen.Journal,UIArtPart.MeterFill,ProgressionUiTheme.Accent);GUI.color=color;
                     GUILayout.Space(10);
                 }
                 if (!string.IsNullOrEmpty(selectedQuest.guidance.clue)) GUILayout.Label("Guidance: " + selectedQuest.guidance.clue, ProgressionUiTheme.Body);
@@ -241,7 +242,7 @@ namespace Windrunner.Production.Progression
             GUILayout.BeginVertical();contextScroll=GUILayout.BeginScrollView(contextScroll);
             GUILayout.Label("YOUR CONNECTIONS", ProgressionUiTheme.Heading);
             foreach (var r in catalog.definitions.relationships)
-                GUILayout.Label(RankLabel(r,snapshot.relationships.Find(x => x.id == r.id)?.rank ?? 0),ProgressionUiTheme.Body);
+                UIArtDrawing.Label(RankLabel(r,snapshot.relationships.Find(x => x.id == r.id)?.rank ?? 0),UIArtScreen.Journal,UIArtPart.Relationship,UIArtState.Normal,ProgressionUiTheme.Body);
             if (cinematics != null)
                 foreach (var c in snapshot.cutscenes)
                 {
@@ -269,9 +270,9 @@ namespace Windrunner.Production.Progression
                 GUILayout.Label(Binding("Journal") + " · full objectives", ProgressionUiTheme.Muted); GUILayout.EndArea();
             }
             if(interaction?.Target==null && interaction?.Candidate==null && Time.unscaledTime>=notificationUntil)return;
-            GUILayout.BeginArea(new Rect(360, 520, 560, 104), ProgressionUiTheme.Card);
+            GUILayout.BeginArea(new Rect(360, 520, 560, 104), ProgressionUiTheme.NotificationCard);
             GUILayout.Label(interaction != null && interaction.Target != null ? interaction.Prompt : interaction?.Candidate != null ? interaction.Candidate.prompt + " · " + interaction.Rejection : "Aim at a nearby character or object • " + Binding("Journal") + " opens your journal", ProgressionUiTheme.Body);
-            if (Time.unscaledTime < notificationUntil) GUILayout.Label(notification, ProgressionUiTheme.Muted);
+            if (Time.unscaledTime < notificationUntil) UIArtDrawing.Label(notification,UIArtScreen.Notification,UIArtPart.Icon,UIArtState.Completed,ProgressionUiTheme.Muted);
             GUILayout.EndArea();
         }
         private sealed class GUIEnabledScope : IDisposable
@@ -280,6 +281,6 @@ namespace Windrunner.Production.Progression
             public GUIEnabledScope(bool enabled) { previous = GUI.enabled; GUI.enabled &= enabled; }
             public void Dispose() { GUI.enabled = previous; }
         }
-        private void OnDisable() { SetOpen(false); if (service != null) service.Changed -= Refresh; }
+        private void OnDisable() { UIArtDrawing.ReleaseControlsSkin();SetOpen(false); if (service != null) service.Changed -= Refresh; }
     }
 }

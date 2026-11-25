@@ -77,6 +77,7 @@ namespace AirflowPrototype
         private bool _reportedBarApiError;
         private ProgressBarMaterialLease _materialLease;
         private MonoBehaviour _leasedBar;
+        private MonoBehaviour _artBar;
 
         public void Configure(
             AirPower newAirPower,
@@ -112,6 +113,12 @@ namespace AirflowPrototype
 
         private void EnsureRuntimeMaterial()
         {
+            if(proceduralProgressBar && _artBar!=proceduralProgressBar && proceduralProgressBar.TryGetComponent<UnityEngine.UI.Image>(out var image))
+            {
+                var layers=image.GetComponent<ResourceArtLayers>();if(!layers)layers=image.gameObject.AddComponent<ResourceArtLayers>();
+                layers.Bind(image,Windrunner.Production.UIArtScreen.AirPower);_artBar=proceduralProgressBar;
+            }
+
             if (!Application.isPlaying || _leasedBar == proceduralProgressBar) return;
             _materialLease?.Dispose();
             _leasedBar = proceduralProgressBar;

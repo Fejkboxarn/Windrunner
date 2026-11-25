@@ -112,7 +112,7 @@ namespace Windrunner.Production.Progression
             var color=GUI.color;var matrix=GUI.matrix;
             GUI.color=Color.white;
             if(Offscreen)GUI.matrix=matrix * Matrix4x4.Translate(position) * Matrix4x4.Rotate(Quaternion.Euler(0,0,angle)) * Matrix4x4.Translate(-position);
-            OutlinedLabel(new Rect(position.x-18,position.y-18,36,36),Offscreen?"\u25b2":"\u25c7",icon);GUI.matrix=matrix;
+            if(!UIArtDrawing.Draw(new Rect(position.x-18,position.y-18,36,36),UIArtScreen.Wayfinder,Offscreen?UIArtPart.Arrow:UIArtPart.Icon,preserveAspect:true)) OutlinedLabel(new Rect(position.x-18,position.y-18,36,36),Offscreen?"\u25b2":"\u25c7",icon);GUI.matrix=matrix;
             OutlinedLabel(new Rect(position.x-100,position.y+10,200,24),caption??"",text);
             OutlinedLabel(new Rect(position.x-100,position.y+32,200,24),DistanceText??"",text);GUI.color=color;
         }

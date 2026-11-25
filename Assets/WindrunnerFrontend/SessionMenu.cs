@@ -8,6 +8,7 @@ using UnityEngine.Video;
 using UnityEngine.UI;
 using UnityEngine.Audio;
 using Windrunner.Production.Progression;
+using Windrunner.Production;
 
 namespace Windrunner.Frontend
 {
@@ -51,7 +52,7 @@ namespace Windrunner.Frontend
                 if(session.Error!=null && !showingTransitionError)
                 {
                     showingTransitionError=true;
-                    Page("Save failed",session.Error,null);
+                    Page("Save failed",session.Error,null,UIArtScreen.Dialog);
                     ui.Choice("Retry save",session.RetryPendingReserve);
                     End(false);
                 }
@@ -85,10 +86,10 @@ namespace Windrunner.Frontend
             if(!session.Busy && backFrame!=Time.frameCount){backFrame=Time.frameCount;back?.Invoke();}
             return true;
         }
-        private void Page(string title,string note,Action returnTo)
+        private void Page(string title,string note,Action returnTo,UIArtScreen? screen=null)
         {
             if(title!="Dagger Arsenal")ClosePortrait();
-            back=returnTo;ui.Begin(title,note);
+            back=returnTo;ui.Begin(title,note,screen);
         }
         private void End(bool addBack=true){if(addBack)ui.Choice("Back",()=>back?.Invoke());ui.Focus();}
         private void Home()
@@ -144,7 +145,7 @@ namespace Windrunner.Frontend
             if(updatePortrait)portrait.Select(inspected);
             foreach(var pair in equipment.Catalog.pairs)
                 if(equipment.Owns(pair))
-                    ui.Choice((inspected==pair?"› ":"")+pair.displayName+(equipment.Equipped==pair?"   ·   Equipped":""),()=>{inspected=pair;ArsenalPage();});
+                    ui.Choice((inspected==pair?"› ":"")+pair.displayName+(equipment.Equipped==pair?"   ·   Equipped":""),()=>{inspected=pair;ArsenalPage();},true,equipment.Equipped==pair?UIArtPart.Equipped:UIArtPart.Frame);
             ui.Choice("Equip",()=>{equipment.Equip(inspected);ArsenalPage(false);},inspected && equipment.Equipped!=inspected);
             ui.Choice("Unequip",()=>{equipment.Equip(null);ArsenalPage(false);},equipment.Equipped);
             ui.Choice("Rotate character",()=>portrait.Rotate(45));
@@ -168,7 +169,7 @@ namespace Windrunner.Frontend
 #endif
         }
         private void Confirm(string title,string note,Action yes,Action no)
-        {Page(title,note,no);ui.Choice("Cancel",no);ui.Choice("Confirm",yes);ui.Focus(true);}
+        {Page(title,note,no,UIArtScreen.Dialog);ui.Choice("Cancel",no);ui.Choice("Confirm",yes);ui.Focus(true);}
         private void Slots(string mode)
         {
             var entries=session.Slots.List();Page(mode,Checkpoint,Home);
@@ -193,7 +194,7 @@ namespace Windrunner.Frontend
                     "   ·   "+entry.Record.progression.quests.Count(q=>q.status==QuestStatus.Completed)+" complete"+
                     "   ·   #"+entry.Id.Substring(0,8)+(entry.Id==session.SlotId?" (current)":"");
                 ui.Choice(name+"   /   "+info+(entry.Recovered?"   (backup)":""),
-                    ()=>Details(entry.Id,mode));
+                    ()=>Details(entry.Id,mode),true,UIArtPart.Frame);
             }
             if(entries.Count==0 && mode=="Load game")ui.Status("There are no saved playthroughs yet.");
             End();
@@ -207,7 +208,7 @@ namespace Windrunner.Frontend
                 (entry.Recovered?"Recovered from backup.\n":"")+Checkpoint+"\n"+
                 entry.Record.progression.quests.Count(q=>q.status==QuestStatus.Completed)+" quests completed  ·  "+
                 entry.Record.progression.persistentFacts.Count+" discoveries";
-            Page(name,details,parent);
+            Page(name,details,parent,UIArtScreen.SaveLoad);
             if(mode=="Load game")ui.Choice("Load this playthrough",()=>session.Load(id),entry.Record!=null);
             if(mode=="New game")ui.Choice("Start over in this slot",()=>Confirm("Replace "+name+"?","This replaces the selected playthrough.",()=>session.NewGame(name,id,true),parent));
             if(mode=="Save game" && id!=session.SlotId)ui.Choice("Overwrite with current progress",()=>Confirm("Replace "+name+"?",Checkpoint,()=>{

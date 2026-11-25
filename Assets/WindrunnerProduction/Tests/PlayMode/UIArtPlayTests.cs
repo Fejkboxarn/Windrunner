@@ -69,7 +69,7 @@ namespace Windrunner.Production.Tests
                 Call(Session(),"UseTestDirectory",directory);Submit("Settings");Submit("Back");yield return null;
                 var initial=Choice("New game").GetComponent<Image>().sprite;
                 yield return CaptureArt("menu-placeholder");
-                config.entries=new[]{new UIArtEntry{screen=UIArtScreen.Shared,part=UIArtPart.Button,sprite=sprite,sliced=true},new UIArtEntry{screen=UIArtScreen.MainMenu,part=UIArtPart.Logo,sprite=sprite},new UIArtEntry{screen=UIArtScreen.MainMenu,part=UIArtPart.Background,sprite=sprite}};
+                config.entries=new[]{new UIArtEntry{screen=UIArtScreen.MainMenu,part=UIArtPart.Selection,sprite=sprite},new UIArtEntry{screen=UIArtScreen.Shared,part=UIArtPart.Button,state=UIArtState.Focused,sprite=sprite,sliced=true,tint=Color.yellow},new UIArtEntry{screen=UIArtScreen.Shared,part=UIArtPart.Button,state=UIArtState.Disabled,sprite=sprite,sliced=true,tint=Color.gray},new UIArtEntry{screen=UIArtScreen.Shared,part=UIArtPart.Button,sprite=sprite,sliced=true},new UIArtEntry{screen=UIArtScreen.MainMenu,part=UIArtPart.Logo,sprite=sprite},new UIArtEntry{screen=UIArtScreen.MainMenu,part=UIArtPart.Background,sprite=sprite}};
                 theme.artwork=config;
                 Submit("Settings");Submit("Back");yield return null;yield return null;
                 var button=Choice("New game");Assert.AreSame(sprite,button.GetComponent<Image>().sprite);
@@ -78,6 +78,7 @@ namespace Windrunner.Production.Tests
                 EventSystem.current.SetSelectedGameObject(button.gameObject);yield return null;
                 Assert.AreSame(button.gameObject,EventSystem.current.currentSelectedGameObject);
                 yield return CaptureArt("menu-replacement-focus");
+                Assert.AreEqual(Color.yellow,button.GetComponent<Image>().color,"Focused artwork override must be consumed by the selected control.");
                 InputSystem.QueueStateEvent(pad,new GamepadState().WithButton(GamepadButton.DpadDown));yield return null;yield return null;
                 Assert.AreNotSame(button.gameObject,EventSystem.current.currentSelectedGameObject,"Controller navigation must still move focus with artwork assigned.");
                 InputSystem.QueueStateEvent(pad,new GamepadState());yield return null;
@@ -127,6 +128,40 @@ namespace Windrunner.Production.Tests
                 yield return null;
             }
             finally{theme.artwork=original;foreach(var o in objects)Object.Destroy(o);Object.Destroy(config);Object.Destroy(sprite);Object.Destroy(texture);}
+        }
+        [UnityTest] public IEnumerator UIArtResourcesFollowDisplayClockAndRestoreOriginalImage()
+        {
+            var theme=WindrunnerUITheme.Current;var original=theme.artwork;var config=ScriptableObject.CreateInstance<UIArtConfiguration>();
+            var sprite=DemoSprite(out var texture);var go=new GameObject("Disposable animated meter",typeof(RectTransform),typeof(CanvasRenderer),typeof(Image));
+            var source=go.GetComponent<Image>();var type=Type.GetType("AirflowPrototype.ResourceArtLayers, Assembly-CSharp",true);var presenter=go.AddComponent(type);
+            try
+            {
+                type.GetMethod("Bind").Invoke(presenter,new object[]{source,UIArtScreen.SecondWind});
+                config.entries=new[]{new UIArtEntry{screen=UIArtScreen.AirPower,part=UIArtPart.MeterFill,sprite=sprite,sliced=true},new UIArtEntry{screen=UIArtScreen.SecondWind,part=UIArtPart.Frame,sprite=sprite}};theme.artwork=config;
+                source.fillAmount=.25f;yield return null;yield return null;
+                Assert.AreEqual(.25f,(float)type.GetProperty("DisplayedFraction").GetValue(presenter),.001f);Assert.IsFalse(source.enabled);
+                int count=go.GetComponentsInChildren<Image>(true).Length;
+                source.fillAmount=.75f;yield return null;Assert.AreEqual(.75f,(float)type.GetProperty("DisplayedFraction").GetValue(presenter),.001f);
+                Assert.AreEqual(count,go.GetComponentsInChildren<Image>(true).Length,"Balance changes must not rebuild the artwork hierarchy.");
+                config.entries=new[]{new UIArtEntry{screen=UIArtScreen.SecondWind,part=UIArtPart.Frame,sprite=sprite}};yield return null;Assert.IsTrue(source.enabled,"Frame-only art must retain the original animated meter.");Assert.IsFalse(go.transform.Find("Artist resource layers/Animated fill clip").gameObject.activeSelf);
+                theme.artwork=null;yield return null;Assert.IsTrue(source.enabled);Assert.IsFalse(go.transform.Find("Artist resource layers").gameObject.activeSelf);
+            }
+            finally{theme.artwork=original;Object.Destroy(go);Object.Destroy(config);Object.Destroy(sprite);Object.Destroy(texture);}
+        }
+        static Sprite DemoFloatingIcon(out Texture2D texture,bool arrow=false)
+        {
+            texture=new Texture2D(64,64);texture.name="Disposable floating diamond";
+            for(int y=0;y<64;y++)for(int x=0;x<64;x++)
+            {float d=Mathf.Abs(x-31.5f)+Mathf.Abs(y-31.5f);float a=x-31.5f,b=y-31.5f;bool visible=arrow?((b>2&&b<26&&Mathf.Abs(a)<26-b)||(Mathf.Abs(a)<3&&b>-20&&b<6)):d>20&&d<26;texture.SetPixel(x,y,visible?Color.cyan:Color.clear);}
+            texture.Apply();return Sprite.Create(texture,new Rect(0,0,64,64),Vector2.one*.5f);
+        }
+        [UnityTest] public IEnumerator UIArtJournalAndWayfinderPreserveFourStoriesAndBonuses()
+        {
+            var theme=WindrunnerUITheme.Current;var original=theme.artwork;var config=ScriptableObject.CreateInstance<UIArtConfiguration>();var sprite=DemoSprite(out var texture);
+            var floating=DemoFloatingIcon(out var floatingTexture);var arrow=DemoFloatingIcon(out var arrowTexture,true);
+            config.entries=new[]{new UIArtEntry{screen=UIArtScreen.Journal,part=UIArtPart.QuestStatus,sprite=floating},new UIArtEntry{screen=UIArtScreen.Journal,part=UIArtPart.Objective,sprite=floating},new UIArtEntry{screen=UIArtScreen.BonusObjective,part=UIArtPart.Objective,sprite=floating},new UIArtEntry{screen=UIArtScreen.Notification,part=UIArtPart.Panel,sprite=sprite,sliced=true},new UIArtEntry{screen=UIArtScreen.Hud,part=UIArtPart.Frame,sprite=sprite,sliced=true},new UIArtEntry{screen=UIArtScreen.Journal,part=UIArtPart.Scrollbar,sprite=sprite},new UIArtEntry{screen=UIArtScreen.Journal,part=UIArtPart.ScrollbarThumb,sprite=sprite},new UIArtEntry{screen=UIArtScreen.Journal,part=UIArtPart.Panel,sprite=sprite,sliced=true},new UIArtEntry{screen=UIArtScreen.Journal,part=UIArtPart.Button,sprite=sprite,sliced=true},new UIArtEntry{screen=UIArtScreen.Wayfinder,part=UIArtPart.Icon,sprite=floating},new UIArtEntry{screen=UIArtScreen.Wayfinder,part=UIArtPart.Arrow,sprite=arrow},new UIArtEntry{screen=UIArtScreen.BonusObjective,part=UIArtPart.Panel,sprite=sprite,sliced=true},new UIArtEntry{screen=UIArtScreen.AirPower,part=UIArtPart.MeterFill,sprite=sprite,sliced=true}};
+            try{theme.artwork=config;uiArtCaptureAllSizes=true;yield return CinematicZoneFourQuestRenderedIntegration();}
+            finally{Object.Destroy(floating);Object.Destroy(floatingTexture);Object.Destroy(arrow);Object.Destroy(arrowTexture);uiArtCaptureAllSizes=false;theme.artwork=original;Object.Destroy(config);Object.Destroy(sprite);Object.Destroy(texture);}
         }
         [UnityTest] public IEnumerator UIArtTargetReplacementPreservesAcquisitionAndModalLifecycle()
         {

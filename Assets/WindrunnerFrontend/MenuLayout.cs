@@ -17,10 +17,13 @@ namespace Windrunner.Frontend
         private readonly Text prompts,subtitle,tagline;
         private readonly Image logoImage;
         private readonly RawImage backgroundImage;
+        private readonly Image panelFrame,warningIcon;
+        private readonly UIArtImage panelArt,warningArt;
         private readonly GameObject atmosphere;
         private readonly RectTransform surface;
         private readonly CanvasScaler scaler;
         private string page;
+        private UIArtScreen? explicitScreen;
         private readonly Color ink=WindrunnerUITheme.Current.ink, muted=WindrunnerUITheme.Current.muted;
         internal readonly GameObject Root;
         internal bool IsOpen {get;private set;}
@@ -61,6 +64,8 @@ namespace Windrunner.Frontend
             background.gameObject.AddComponent<Image>().color=theme.background;
             var art=Rect("Wind and slate",background);Bounds(art,.32f,0,1,1);atmosphere=art.gameObject;art.gameObject.AddComponent<WindMenuBackdrop>().raycastTarget=false;
             var picture=Rect("Presentation background",background);Bounds(picture,0,0,1,1);backgroundImage=picture.gameObject.AddComponent<RawImage>();backgroundImage.raycastTarget=false;
+            var frame=Rect("Artist panel frame",background);Bounds(frame,0,0,1,1);panelFrame=frame.gameObject.AddComponent<Image>();panelFrame.raycastTarget=false;panelFrame.enabled=false;panelArt=frame.gameObject.AddComponent<UIArtImage>();
+            var warning=Rect("Message warning artwork",background);Bounds(warning,.56f,.63f,.59f,.69f);warningIcon=warning.gameObject.AddComponent<Image>();warningIcon.raycastTarget=false;warningIcon.preserveAspect=true;warningIcon.enabled=false;warningArt=warning.gameObject.AddComponent<UIArtImage>();
             motion=Root.AddComponent<UIPageMotion>();motion.Bind(background);
             subtitle=Label(background,"",theme.bodySize,muted);subtitle.name="Presentation subtitle";
             tagline=Label(background,"",16,muted);tagline.name="Presentation tagline";
@@ -81,7 +86,7 @@ namespace Windrunner.Frontend
             scroll.viewport=view;scroll.content=rows;scroll.horizontal=false;scroll.movementType=ScrollRect.MovementType.Clamped;scroll.scrollSensitivity=34;
             Root.SetActive(false);
         }
-        internal void Begin(string title,string note)
+        internal void Begin(string title,string note,UIArtScreen? screen=null)
         {
             var selected=EventSystem.current?.currentSelectedGameObject;
             if(selected!=null && selected.transform.parent==rows && page!=null)
@@ -96,18 +101,18 @@ namespace Windrunner.Frontend
             }
             focusIndex=focusMemory.TryGetValue(title,out var remembered)?remembered:-1;choiceIndex=0;promptPad=null;
             IsOpen=true;Root.SetActive(true);heading.text=title;message.text=note;first=null;lastSelection=null;
-            page=title;Arrange();motion.Enter();
+            page=title;explicitScreen=screen;Arrange();motion.Enter();
             for(int i=rows.childCount-1;i>=0;i--)
             {
                 var item=rows.GetChild(i).gameObject;item.SetActive(false);UnityEngine.Object.Destroy(item);
             }
             rows.anchoredPosition=Vector2.zero;
         }
-        UIArtScreen ArtScreen => page=="Main menu"?UIArtScreen.MainMenu:page=="Dagger Arsenal"?UIArtScreen.Arsenal:
+        UIArtScreen ArtScreen => explicitScreen ?? (page=="Main menu"?UIArtScreen.MainMenu:page=="Dagger Arsenal"?UIArtScreen.Arsenal:
             page=="Load game"||page=="Save game"||page=="New game"?UIArtScreen.SaveLoad:
-            page=="Settings"||page=="Controls"?UIArtScreen.Settings:UIArtScreen.Pause;
+            page=="Settings"||page=="Controls"||page=="Interface"||page=="Accessibility"||page=="Sound"||page=="Display"||page.StartsWith("Rebind ")?UIArtScreen.Settings:UIArtScreen.Pause);
         internal void Status(string value){message.text=value;message.color=value.IndexOf("fail",StringComparison.OrdinalIgnoreCase)>=0||value.IndexOf("error",StringComparison.OrdinalIgnoreCase)>=0?theme.error:muted;}
-        internal void Choice(string caption,Action action,bool enabled=true)
+        internal void Choice(string caption,Action action,bool enabled=true,UIArtPart artwork=UIArtPart.Button)
         {
             var row=Rect(caption,rows);
             var bg=row.gameObject.AddComponent<Image>();bg.color=Color.white;
@@ -124,7 +129,7 @@ namespace Windrunner.Frontend
             mark.gameObject.AddComponent<UIArtImage>().Bind(mark.GetComponent<Image>(),ArtScreen,UIArtPart.Selection);
             if(enabled && (first==null || choiceIndex==focusIndex))first=button;
             choiceIndex++;
-            row.gameObject.AddComponent<UIArtImage>().Bind(bg,ArtScreen,UIArtPart.Button);
+            row.gameObject.AddComponent<UIArtImage>().Bind(bg,ArtScreen,artwork);
             button.onClick.AddListener(()=>{try{if(theme.confirmSound)motion.Sound.PlayOneShot(theme.confirmSound,.3f);action();}catch(Exception ex){Status(ex.Message);Debug.LogWarning("Menu: "+ex.Message);}});
         }
         internal void Focus(bool firstChoice=false)
@@ -221,6 +226,7 @@ namespace Windrunner.Frontend
         private void Arrange()
         {
             bool home=page=="Main menu",arsenal=page=="Dagger Arsenal";
+            panelArt.Bind(panelFrame,ArtScreen,UIArtPart.Panel,true);warningArt.Bind(warningIcon,ArtScreen,UIArtPart.Warning,true);warningIcon.gameObject.SetActive(ArtScreen==UIArtScreen.Dialog);
             bool slots=page=="Load game"||page=="Save game"||page=="New game"||page=="Controls";
             bool hasSubtitle=home&&!string.IsNullOrWhiteSpace(theme.subtitle),hasTagline=home&&!string.IsNullOrWhiteSpace(theme.tagline);
             var title=brand.GetComponent<Text>();title.text=theme.displayTitle;title.fontSize=theme.brandSize;

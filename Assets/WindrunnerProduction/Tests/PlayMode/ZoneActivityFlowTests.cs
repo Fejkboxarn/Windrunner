@@ -113,7 +113,7 @@ namespace Windrunner.Production.Tests
                 var npc=Object.FindAnyObjectByType<RelationshipContact>();var actor=npc.owner;var service=actor.Service;string slot=Prop<string>(Session(),"SlotId");Assert.IsNotNull(slot);
                 Assert.IsFalse((bool)Call(Stage("air"),"RestartEncounter"));Assert.AreEqual(QuestStatus.Locked,service.Status("zone-wind-relay"));Approach(actor,npc.transform);yield return null;Assert.IsTrue(npc.TryUse(actor,InteractionChannel.Input));
                 var bonusHunt=Object.FindObjectsByType<BonusObjectiveRegion>().Single(r=>r.questId=="zone01-bonus-hunt");
-                Place(actor,bonusHunt.transform.position);bonusHunt.Sample();Assert.AreEqual(QuestStatus.Active,service.Status(bonusHunt.questId));
+                Place(actor,bonusHunt.transform.position);bonusHunt.Sample();Assert.AreEqual(QuestStatus.Active,service.Status(bonusHunt.questId));if(uiArtCaptureAllSizes)yield return ZoneUIFrame("bonus-active");
                 foreach(Component enemy in Object.FindObjectsByType(Type.GetType("AirflowPrototype.EnemyProgressionAdapter, Assembly-CSharp",true),FindObjectsSortMode.None))
                 {var sling=(Component)Value(enemy,"sling");sling.GetType().GetMethod("DamageTarget",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).Invoke(sling,new[]{Value(enemy,"node"),(object)10});StrikeCallback(enemy);}
                 Assert.AreEqual(QuestStatus.Completed,service.Status("zone01-bonus-hunt"),"Same verified enemy deaths complete the production bonus");Assert.AreEqual(QuestStatus.ReadyToTurnIn,service.Status("basin-hunt"));yield return TurnInAndResolve(npc);Assert.IsTrue(npc.TryUse(actor,InteractionChannel.Input));

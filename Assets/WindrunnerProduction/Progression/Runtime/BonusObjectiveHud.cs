@@ -42,9 +42,10 @@ namespace Windrunner.Production.Progression
             if (!catalog || !actor || actor.Input == null || actor.Input.IsGameplayBlocked || snapshot == null) return;
             var q = catalog.definitions.quests.Find(x => x.id == DisplayedQuestId);
             if (q == null && Time.unscaledTime >= completedUntil) return;
-            var matrix = ProgressionUiTheme.BeginCanvas();
+            var matrix = ProgressionUiTheme.BeginCanvas(UIArtScreen.BonusObjective);
+            UIArtDrawing.Draw(ScreenRect,UIArtScreen.BonusObjective,UIArtPart.Panel);
             GUILayout.BeginArea(ScreenRect);
-            GUILayout.Label("BONUS OBJECTIVE", ProgressionUiTheme.Muted);
+            UIArtDrawing.Label("BONUS OBJECTIVE",UIArtScreen.BonusObjective,UIArtPart.Icon,q==null?UIArtState.Completed:UIArtState.Normal,ProgressionUiTheme.Muted);
             if (q != null)
             {
                 GUILayout.Label(q.displayName, ProgressionUiTheme.Heading);
@@ -53,7 +54,10 @@ namespace Windrunner.Production.Progression
                 {
                     if (group.anyObjective) GUILayout.Label("Complete any one", ProgressionUiTheme.Muted);
                     foreach (var objective in group.objectives)
-                        GUILayout.Label(objective.description + ": " + (record?.objectives.Find(o => o.id == objective.id)?.count ?? 0) + "/" + objective.count, ProgressionUiTheme.Body);
+                        {
+                        int count=record?.objectives.Find(o => o.id == objective.id)?.count ?? 0;
+                        UIArtDrawing.Label(objective.description + ": " + count + "/" + objective.count, UIArtScreen.BonusObjective, UIArtPart.Objective, count>=objective.count?UIArtState.Completed:UIArtState.Normal, ProgressionUiTheme.Body);
+                        }
                 }
             }
             else GUILayout.Label(completed + " — Complete", ProgressionUiTheme.Heading);

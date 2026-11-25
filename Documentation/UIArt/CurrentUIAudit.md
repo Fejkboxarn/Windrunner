@@ -1,6 +1,6 @@
 # Production UI ownership audit
 
-Inspected source at baseline 1cd9f91e. This is an implementation audit, not visual acceptance. New artwork consumers are being validated separately.
+Inspected source at baseline 1cd9f91e. This is an implementation audit, not visual acceptance. Artwork consumers are validated in the separate Validation.json execution record.
 
 | Surface | Actual rendering owner / framework | Existing artwork authority | Replacement limitation at baseline |
 |---|---|---|---|
@@ -33,3 +33,13 @@ Journal reference1280x720; main panel1216x660 at(32,24), text18px, heading22px, 
 ## Input, transitions and caching
 
 SessionMenu retains input/time/cursor leases and page focus memory. UIFocusFeedback owns unscaled focus accent and label shift; UIPageMotion owns page transitions/reduced-motion. Target canvases use existing visibility groups and preWillRenderCanvases blocking. Art adapters may replace only render resources and must not create new input owners, per-frame hierarchy rebuilds or cloned materials.
+
+
+
+## Integrated replacement consumers
+
+The original owners remain authoritative for input, target selection, values, clocks and visibility. UIArtImage adapts their existing uGUI images; TargetArtLayers adapts the Cast/Sling graphic children; ResourceArtLayers reads the existing animated shader fill; UIArtDrawing adapts existing IMGUI panels/icons/controls. No UI Toolkit or replacement Animator/navigation framework was introduced. WindrunnerUITheme owns one optional UIArtConfiguration.
+
+Contextual native boxes were also found: RelationshipContact (180x26 NPC indicator), TimedRetrieval (420x34 timer/notice), and ProgressionJournal's 480x36 cinematic notice. Their backgrounds now use optional Hud/Frame or Notification/Panel with exact original fallback. No interaction or timing code changed.
+
+Current limitations are explicit in ArtistHandoff: IMGUI control textures must be standalone; their per-entry UI materials/tints are unsupported and warned about. Dagger item icons and world mesh/VFX references remain in their existing authored definitions. Unsupported reserved parts warn rather than silently pretending to display. No new final artwork is assigned.

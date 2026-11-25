@@ -9,10 +9,11 @@ namespace Windrunner.Frontend
     {
         Image image; Selectable selectable; UIArtScreen screen; UIArtPart part;
         Sprite original; Material originalMaterial; Color originalColor; Image.Type originalType;
-        bool pressed,hover,applied; ColorBlock originalColors;
-        public void Bind(Image target,UIArtScreen scope,UIArtPart element)
+        bool pressed,hover,applied,optional; ColorBlock originalColors;
+        public void Bind(Image target,UIArtScreen scope,UIArtPart element,bool hideWhenUnassigned=false)
         {
-            image=target;screen=scope;part=element;selectable=GetComponentInParent<Selectable>();
+            if(image==target && image){screen=scope;part=element;optional=hideWhenUnassigned;Refresh();return;}
+            image=target;screen=scope;part=element;optional=hideWhenUnassigned;selectable=GetComponentInParent<Selectable>();
             if(selectable)originalColors=selectable.colors;
             original=image.sprite;originalMaterial=image.material;originalColor=image.color;originalType=image.type;
             Refresh();
@@ -30,9 +31,10 @@ namespace Windrunner.Frontend
                 hover||(EventSystem.current&&EventSystem.current.currentSelectedGameObject==(selectable?selectable.gameObject:gameObject))?UIArtState.Focused:UIArtState.Normal;
             var config=WindrunnerUITheme.Current.artwork;
             var art=config?config.Resolve(screen,part,state):null;
+            if(optional)image.enabled=art!=null;
             if(art!=null)
             {
-                if(!applied && selectable && part==UIArtPart.Button)
+                if(!applied && selectable && (part==UIArtPart.Button || part==UIArtPart.Frame || part==UIArtPart.Equipped))
                 {
                     var colors=originalColors;colors.normalColor=colors.highlightedColor=colors.selectedColor=colors.pressedColor=Color.white;
                     colors.disabledColor=new Color(1,1,1,.45f);selectable.colors=colors;
@@ -42,7 +44,7 @@ namespace Windrunner.Frontend
                 var tint=art.tint;if(part==UIArtPart.Selection)tint.a*=image.color.a;image.color=tint;applied=true;
             }
             else if(applied)
-            {if(selectable && part==UIArtPart.Button)selectable.colors=originalColors;image.sprite=original;image.material=originalMaterial;image.color=originalColor;image.type=originalType;applied=false;}
+            {if(selectable && (part==UIArtPart.Button || part==UIArtPart.Frame || part==UIArtPart.Equipped))selectable.colors=originalColors;image.sprite=original;image.material=originalMaterial;image.color=originalColor;image.type=originalType;applied=false;}
         }
     }
 }

@@ -76,8 +76,8 @@ namespace Windrunner.Production.Progression
         {
             if (Windrunner.Production.Input.WindrunnerInputHost.GameplayPresentationBlocked) return;
             if (Carrying || Time.unscaledTimeAsDouble < noticeUntil)
-                GUI.Box(new Rect(Screen.width / 2 - 210, 22, 420, 34), Carrying ?
-                    $"Carrying {itemModel.name}   ·   Return in {Mathf.CeilToInt((float)Remaining)} s" : notice);
+                UIArtDrawing.Box(new Rect(Screen.width / 2 - 210, 22, 420, 34), Carrying ?
+                    $"Carrying {itemModel.name}   ·   Return in {Mathf.CeilToInt((float)Remaining)} s" : notice,UIArtScreen.Notification);
         }
     }
 }

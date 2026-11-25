@@ -1,20 +1,13 @@
-# UI artwork integration — work in progress
+# UI artwork integration progress
 
-Baseline: 1cd9f91e, feature/zone01-world-blockout. Isolated branch: codex/ui-art-authoring in D:/Fork/Windrunner-UIArt. User checkout has incoming scene/baking/water-material/new TerrainData edits and is not modified.
+Baseline `1cd9f91e`, isolated branch `codex/ui-art-authoring` in `D:/Fork/Windrunner-UIArt`. Original world-building checkout and its uncommitted assets remain untouched. First validated checkpoint `1121959` contains the Main Menu and target vertical slices.
 
-## Implemented vertical slices
-- Optional theme-owned UIArtConfiguration; screen/part/state lookup with shared inheritance and original fallback.
-- Main Menu/session button, selection, background and logo consumers.
-- Existing Cast/Sling graphic child layers for target, compression, perfect region and perfect flash. Uses existing owner canvas/clock/visibility; enemy category uses existing Health binding.
-- Inspector warnings and explicit configuration preparation. Play Mode persistent inspector edits disabled.
-- Inheritance unit test and two replacement/lifecycle Play Mode tests.
+Implemented: one optional theme-owned art configuration; shared, state and category inheritance; menu/logo/focus and equipment/save row art; Journal, Bonus, Wayfinder and contextual art; AirPower/Second Wind layers following the native animated fill; Cast/Sling/enemy targeting layers following existing clocks; explicit import helper, Inspector warnings, safe null/partial fallback, persistent-asset Play Mode edit guard; artist folder structure, inventory, handoff and annotated actual captures. Final review connected the actual Journal status/objective consumers, selected-row treatment, packed-control fallback, and decorative-only meter fallback.
 
-## Executed stage-one validation
-Latest compilation/Edit Mode **2/2 passed**; replacement Play Mode **3/3 passed**, including keyboard and controller navigation, nested blocking menus, destruction/reacquisition and reload. Twelve captures at720p/1080p/1440p. Inspected actual menu and production target replacements. Diagnostic art is not final artistic acceptance. Optional all-empty configuration installed; fallbacks preserved. Import-only material/URP/settings mutations restored exactly.
+Executed: initial full Edit Mode 252/255. All three failures were missing output directories in the fresh worktree; after creating those directories the two foliage tests passed. The TriForge test then exceeded its 180-second timeout on a cold shader cache and passed on the warmed rerun. No assertions weakened or skipped. Full Play Mode 96/96. Final source passed focused Edit Mode 13/13 and Play Mode 7/7. Actual final menu, Journal and directional arrow renders inspected. Exact execution history is retained in Validation.json.
 
-Initial isolated-project import/compilation and foundational tests. Log: D:/Fork/Windrunner/Logs/BonusObjectives/ui-art-foundation-edit-01.log. This is a fresh Library, not the user's imported checkout. Never launch another Editor against this worktree while this invocation is alive.
+Windows build/startup validation was explicitly canceled by the user to prioritize delivery. The initial cold-cache attempt and final attempt are NOT passing builds. Only owned isolated build processes were stopped; the four generated PerformanceTestRunInfo/Settings files were removed, isolated import/test serialization side effects restored, and existing builds retained. Final source compilation and focused tests passed before the build. Final preservation audit passed: 26 unique new GUIDs, 989 resolved Zone 01 local references, no unresolved checked asset GUIDs, no unexpected existing serialized changes. The only original serialized change is the theme's optional artwork reference. No Windows candidate or standalone visual acceptance is claimed.
 
-## Required before completion
-Validate the two slices (including renders, control navigation, save/reload and revert), then finish all menu/HUD/IMGUI/meter consumers, import helper and warnings, designer-friendly configuration. Complete actual dimensions/art inventory and annotated screenshots at 720/1080/1440. Run full relevant tests, serialized preservation, distinct Windows build and startup. Check no authored/imported files changed through import. Create validated local checkpoints only. Do not claim current partial implementation complete.
+UI artwork implementation, import workflow, handoff, rendered Editor references and available validation are complete. Local completion checkpoint follows first checkpoint `1121959`; use branch tip for the final version.
 
-Cast perfect artwork currently replaces the center seam while retaining the procedural authoritative tolerance-width band. Verify this deliberate layering in captures; do not claim a static sprite expresses variable timing width. Sling has a center landmark rather than the Cast tolerance band.
+All production artwork assignments remain empty, preserving default appearance. Cast's authoritative tolerance-width band remains procedural; optional art replaces its center landmark/flash without falsifying timing geometry. GUIStyle controls require standalone textures and do not support per-entry material/tint. Final delivered-art quality, Inspector mouse ergonomics and a separate enemy-charge close-up remain manual acceptance, not automated claims. No desktop control, push or merge.

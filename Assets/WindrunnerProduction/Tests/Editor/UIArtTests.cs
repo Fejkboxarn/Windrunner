@@ -5,6 +5,18 @@ namespace Windrunner.Production.Tests
 {
     public sealed class UIArtTests
     {
+        [Test] public void PackedControlKeepsFallbackTextureAndBorder()
+        {
+            var theme=WindrunnerUITheme.Current;var original=theme.artwork;var config=ScriptableObject.CreateInstance<UIArtConfiguration>();
+            var texture=new Texture2D(16,16);var sprite=Sprite.Create(texture,new Rect(0,0,8,8),Vector2.one*.5f,100,0,SpriteMeshType.FullRect,Vector4.one*2);
+            try
+            {
+                config.entries=new[]{new UIArtEntry{screen=UIArtScreen.Journal,part=UIArtPart.Button,sprite=sprite,sliced=true}};theme.artwork=config;
+                var style=new GUIStyle();UIArtDrawing.Style(style,UIArtScreen.Journal,UIArtPart.Button,Texture2D.whiteTexture,new Vector4(1,2,3,4));
+                Assert.AreSame(Texture2D.whiteTexture,style.normal.background);Assert.AreEqual(1,style.border.left);Assert.AreEqual(2,style.border.bottom);Assert.AreEqual(3,style.border.right);Assert.AreEqual(4,style.border.top);
+            }
+            finally{theme.artwork=original;Object.DestroyImmediate(config);Object.DestroyImmediate(sprite);Object.DestroyImmediate(texture);}
+        }
         [Test] public void ConfigurationRoundTripsAndCategoryInheritanceIsSpecific()
         {
             string path="Assets/UIArtTest-"+System.Guid.NewGuid().ToString("N")+".asset";

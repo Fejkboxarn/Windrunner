@@ -27,6 +27,7 @@ namespace Windrunner.Production
         public float rowHeight=58,spacing=8,focusSeconds=.10f,enterSeconds=.16f;
         public AudioClip focusSound,confirmSound;
         static WindrunnerUITheme current;
+        static Font fallbackFont;
         public static WindrunnerUITheme Current
         {
             get
@@ -46,6 +47,6 @@ namespace Windrunner.Production
                 if(material.HasProperty(key))material.SetColor(key,accent);
             if(material.HasProperty("_Fill_Gradient_Color_Right"))material.SetColor("_Fill_Gradient_Color_Right",Color.Lerp(accent,ink,.25f));
         }
-        public Font Font=>font?font:Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        public Font Font=>font?font:fallbackFont?fallbackFont:(fallbackFont=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
     }
 }

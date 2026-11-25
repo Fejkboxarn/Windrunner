@@ -13,6 +13,7 @@ namespace Windrunner.Production.Tests
 {
     public sealed partial class MainMenuFlowTests
     {
+        static bool uiArtCaptureAllSizes;
         static EditorWindow zoneCaptureView;
         static string zoneCaptureFolder;
         static int zoneCaptureIndex;
@@ -32,6 +33,16 @@ namespace Windrunner.Production.Tests
             string file=Path.Combine(zoneCaptureFolder,(zoneCaptureIndex++).ToString("D2")+"-"+name+".png");ScreenCapture.CaptureScreenshot(file);
             for(int i=0;i<120&&!File.Exists(file);i++){zoneCaptureView.Repaint();yield return null;}
             Assert.IsTrue(File.Exists(file),file);
+            if(uiArtCaptureAllSizes)
+            {
+                yield return CaptureArt(name);
+                if(camera && name=="07-relay-guidance")
+                {
+                    var facing=camera.transform.rotation;camera.transform.rotation=facing*Quaternion.Euler(0,160,0);yield return null;
+                    Assert.IsTrue(journal.Wayfinder.Offscreen,"Actual camera projection must select edge guidance.");
+                    yield return CaptureArt("off-screen-guidance");camera.transform.rotation=facing;
+                }
+            }
             if(camera)camera.transform.SetPositionAndRotation(priorPosition,priorRotation);if(orbit)orbit.enabled=orbitEnabled;
         }
         static IEnumerator AssertZoneGuide(string objective)

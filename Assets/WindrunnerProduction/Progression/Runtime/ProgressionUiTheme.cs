@@ -4,12 +4,13 @@ namespace Windrunner.Production.Progression
 {
     public static class ProgressionUiTheme
     {
-        public static GUIStyle Title, Heading, Body, Muted, Button, Card;
+        public static GUIStyle Title, Heading, Body, Muted, Button, Card, Tab, NotificationCard, SelectedButton;
         public static Color Accent => WindrunnerUITheme.Current.accent;
         private static Texture2D background;
+        static Vector4 cardBorder;
         public static void Ensure()
         {
-            if (Body != null && background != null) return;
+            if (Body != null && background != null) { Refresh(); return; }
             background = new Texture2D(1, 1) { hideFlags = HideFlags.HideAndDontSave };
             background.SetPixel(0, 0, WindrunnerUITheme.Current.panel); background.Apply();
             Body = new GUIStyle(GUI.skin.label) { fontSize = 18, wordWrap = true, richText = false, padding = new RectOffset(4, 4, 4, 4) };
@@ -25,10 +26,24 @@ namespace Windrunner.Production.Progression
             Button.onNormal.textColor=Accent;Button.onHover.textColor=Accent;Button.border=new RectOffset();
             Button.font=WindrunnerUITheme.Current.Font;Button.alignment=TextAnchor.MiddleLeft;
             Card = new GUIStyle(GUI.skin.box) { padding = new RectOffset(18, 18, 14, 14) }; Card.normal.background = background;
+            cardBorder=new Vector4(Card.border.left,Card.border.bottom,Card.border.right,Card.border.top);
+            Tab=new GUIStyle(Button);SelectedButton=new GUIStyle(Button);NotificationCard=new GUIStyle(Card);
         }
-        public static Matrix4x4 BeginCanvas()
+        static void Refresh()
         {
-            Ensure(); var old = GUI.matrix;
+            var theme=WindrunnerUITheme.Current;
+            Title.font=Heading.font=Body.font=Muted.font=Button.font=Tab.font=SelectedButton.font=theme.Font;
+            Body.normal.textColor=Title.normal.textColor=theme.ink;Heading.normal.textColor=Accent;Muted.normal.textColor=theme.muted;
+        }
+        public static Matrix4x4 BeginCanvas(UIArtScreen screen=UIArtScreen.Shared)
+        {
+            Ensure();
+            UIArtDrawing.Style(Button,screen,UIArtPart.Button,background);
+            UIArtDrawing.Style(Card,screen,UIArtPart.Panel,background,cardBorder);
+            UIArtDrawing.Style(Tab,screen,UIArtPart.Tab,Button.normal.background);
+            UIArtDrawing.Style(SelectedButton,screen,UIArtPart.Selection,Button.normal.background,new Vector4(Button.border.left,Button.border.bottom,Button.border.right,Button.border.top));
+            UIArtDrawing.Style(NotificationCard,UIArtScreen.Notification,UIArtPart.Panel,background,cardBorder);
+            var old = GUI.matrix;
             var safe=Screen.safeArea;
             float scale = Mathf.Min(safe.width / 1280f, safe.height / 720f);
             GUI.matrix = Matrix4x4.TRS(new Vector3(safe.x+(safe.width - 1280 * scale) / 2, Screen.height-safe.yMax+(safe.height - 720 * scale) / 2), Quaternion.identity, new Vector3(scale, scale, 1));
