@@ -1,0 +1,91 @@
+{
+  "branch": "feature/zone01-world-blockout",
+  "baseline": "1cd9f91e",
+  "sourceCommits": [
+    "1121959a",
+    "f9bd965b"
+  ],
+  "integrationCommits": [
+    "6b4abf48",
+    "3c4e6a22"
+  ],
+  "transferredFileCount": 89,
+  "runs": [
+    {
+      "label": "ui-art-integration-edit-01",
+      "result": "Passed",
+      "total": "13",
+      "passed": "13",
+      "failed": "0",
+      "skipped": "0",
+      "failures": []
+    },
+    {
+      "label": "ui-art-integration-play-01",
+      "result": "Failed(Child)",
+      "total": "7",
+      "passed": "6",
+      "failed": "1",
+      "skipped": "0",
+      "failures": [
+        {
+          "test": "Windrunner.Production.Tests.MainMenuFlowTests.UIArtJournalAndWayfinderPreserveFourStoriesAndBonuses",
+          "message": "  Expected: True\n  But was:  False\n",
+          "stack": "at Windrunner.Production.Tests.MainMenuFlowTests+<FourZoneQuestsUseNpcAbilitiesRetriesAndRealSaveReload>d__70.MoveNext () [0x003c1] in D:\\Fork\\Windrunner\\Assets\\WindrunnerProduction\\Tests\\PlayMode\\ZoneActivityFlowTests.cs:114\nat UnityEngine.TestTools.TestEnumerator+<Execute>d__8.MoveNext () [0x0003a] in .\\Library\\PackageCache\\com.unity.test-framework@7a3849e09bd0\\UnityEngine.TestRunner\\NUnitExtensions\\Attributes\\TestEnumerator.cs:52\n"
+        }
+      ]
+    },
+    {
+      "label": "ui-art-integration-world-diagnosis-01",
+      "result": "Failed(Child)",
+      "total": "1",
+      "passed": "0",
+      "failed": "1",
+      "skipped": "0",
+      "failures": [
+        {
+          "test": "Windrunner.Production.Tests.MainMenuFlowTests.UIArtJournalAndWayfinderPreserveFourStoriesAndBonuses",
+          "message": "  First story interaction rejected: Move closer (range 7,0 m).; actor=(0.00, 275.79, 4.00); NPC=(0.00, 19.10, 7.00); range=7\n  Expected: True\n  But was:  False\n",
+          "stack": "at Windrunner.Production.Tests.MainMenuFlowTests+<FourZoneQuestsUseNpcAbilitiesRetriesAndRealSaveReload>d__70.MoveNext () [0x003c1] in D:\\Fork\\Windrunner\\Assets\\WindrunnerProduction\\Tests\\PlayMode\\ZoneActivityFlowTests.cs:114\nat UnityEngine.TestTools.TestEnumerator+<Execute>d__8.MoveNext () [0x0003a] in .\\Library\\PackageCache\\com.unity.test-framework@7a3849e09bd0\\UnityEngine.TestRunner\\NUnitExtensions\\Attributes\\TestEnumerator.cs:52\n"
+        }
+      ]
+    },
+    {
+      "label": "ui-art-integration-placeholder-control-01",
+      "result": "Failed(Child)",
+      "total": "1",
+      "passed": "0",
+      "failed": "1",
+      "skipped": "0",
+      "failures": [
+        {
+          "test": "Windrunner.Production.Tests.MainMenuFlowTests.FourZoneQuestsUseNpcAbilitiesRetriesAndRealSaveReload",
+          "message": "  First story interaction rejected: Move closer (range 7,0 m).; actor=(0.00, 275.79, 4.00); NPC=(0.00, 19.10, 7.00); range=7\n  Expected: True\n  But was:  False\n",
+          "stack": "at Windrunner.Production.Tests.MainMenuFlowTests+<FourZoneQuestsUseNpcAbilitiesRetriesAndRealSaveReload>d__70.MoveNext () [0x003c1] in D:\\Fork\\Windrunner\\Assets\\WindrunnerProduction\\Tests\\PlayMode\\ZoneActivityFlowTests.cs:114\nat UnityEngine.TestTools.TestEnumerator+<Execute>d__8.MoveNext () [0x0003a] in .\\Library\\PackageCache\\com.unity.test-framework@7a3849e09bd0\\UnityEngine.TestRunner\\NUnitExtensions\\Attributes\\TestEnumerator.cs:52\n"
+        }
+      ]
+    }
+  ],
+  "preservation": {
+    "failures": [],
+    "userFilesByteIdentical": 8,
+    "transferredMetadataChecked": 26,
+    "missingGuids": {
+      "Assets/WindrunnerProduction/World/Scenes/World_Zone01.unity": [],
+      "Assets/WindrunnerProduction/World/Zone01Catalog.asset": [],
+      "Assets/WindrunnerProduction/Runtime/Resources/WindrunnerUITheme.asset": [],
+      "Assets/WindrunnerProduction/Runtime/Resources/UIArtConfiguration.asset": []
+    },
+    "sceneLocalReferences": 998,
+    "unresolvedSceneLocalReferences": [],
+    "restoredImportOnlyFiles": []
+  },
+  "omitted": [
+    "Full suites",
+    "Windows build and standalone startup",
+    "Unrelated shader validation",
+    "Manual authoring/gameplay acceptance"
+  ],
+  "worldTestLimitation": "Current authored terrain places the test player at (0,275.79,4), while NPC is (0,19.10,7), outside range 7m. Reproduced with custom art and original placeholder control. No authored geometry or interaction ranges modified.",
+  "manualAcceptanceComplete": false
+}
