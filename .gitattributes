@@ -72,6 +72,9 @@ Assets/Polyart/**/*.[fF][bB][xX] filter=lfs diff=lfs merge=lfs -text
 Assets/WindrunnerCompatibility/Suntemple/**/*.unity filter=lfs diff=lfs merge=lfs -text
 Assets/WindrunnerCompatibility/Suntemple/**/*.asset filter=lfs diff=lfs merge=lfs -text
 Documentation/Evidence/Suntemple/*.png filter=lfs diff=lfs merge=lfs -text
+# Native color-map subassets and disposable TerrainData are binary Unity assets.
+Assets/WindrunnerTerrain/ColorMaps/**/*.asset -text
+Assets/WindrunnerTerrain/ColorMaps/*.asset -text
 Assets/BK/PureNature_Glacier/Models/Terrains/Glacier_Terrain.asset filter=lfs diff=lfs merge=lfs -text
 Assets/BK/PureNature_Glacier/Scenes/Glacier_Demo/OcclusionCullingData.asset filter=lfs diff=lfs merge=lfs -text
 Assets/BK/PureNature_MesaDesert/Models/Terrains/Terrain_Mesa.asset filter=lfs diff=lfs merge=lfs -text

@@ -1,0 +1,99 @@
+{
+  "baseline": "3f25b216",
+  "branch": "feature/zone01-world-blockout",
+  "editor": "6000.6.2f1",
+  "urp": "17.6.0",
+  "validation": {
+    "compilation": "Successful; final Editor runs exit 0",
+    "finalColorEditMode": {
+      "label": "terrain-color-complete-edit",
+      "passed": 11,
+      "failed": 0
+    },
+    "relatedRegressionRun": {
+      "label": "terrain-color-final-edit",
+      "passed": 18,
+      "failed": 0,
+      "note": "8 earlier color tests plus 10 existing terrain regression tests. Final color suite rerun after correcting fixture alpha initialization."
+    },
+    "freshEditorPersistence": "terrain-color-complete-restart exit 0; three actual layer bands and both color maps verified",
+    "serialized": {
+      "userFilesByteIdentical": 9,
+      "metadataUnique": 20,
+      "missingGuids": {
+        "Assets/WindrunnerProduction/World/Scenes/World_Zone01.unity": [],
+        "Assets/WindrunnerProduction/World/Zone01Catalog.asset": [],
+        "Assets/WindrunnerTerrain/ColorMaps/Demonstration/Terrain Color Demonstration.unity": []
+      },
+      "sceneLocalReferences": {
+        "Assets/WindrunnerProduction/World/Scenes/World_Zone01.unity": {
+          "references": 998,
+          "unresolved": []
+        },
+        "Assets/WindrunnerTerrain/ColorMaps/Demonstration/Terrain Color Demonstration.unity": {
+          "references": 18,
+          "unresolved": []
+        }
+      },
+      "shaderParity": [
+        {
+          "file": "TerrainLit.shader",
+          "sourceSHA256": "2580f9167eb447bc3e52875ac54d6fe50b72e0c209f10e66c3f2bc13e73c607a",
+          "onlyDocumentedChanges": true
+        },
+        {
+          "file": "TerrainLitAdd.shader",
+          "sourceSHA256": "9a5a3d8e43d7875e7d0f8066d96ba7e001a3906246e854edc5c5999d2a1eccda",
+          "onlyDocumentedChanges": true
+        },
+        {
+          "file": "TerrainLitBase.shader",
+          "sourceSHA256": "665934dca6f9981faa3504e9e2f0545f5f666999acccf8a3e97ca4408e128f30",
+          "onlyDocumentedChanges": true
+        },
+        {
+          "file": "TerrainLitInput.hlsl",
+          "sourceSHA256": "e79255f1f30baf586e1a33985c1d8d3f165017d1211bc8556de154e9131b1975",
+          "onlyDocumentedChanges": true
+        },
+        {
+          "file": "TerrainLitPasses.hlsl",
+          "sourceSHA256": "418a9a0b61dfd5b49b520716d83873d5ff339b4db441d974eb5e140d68297551",
+          "onlyDocumentedChanges": true
+        }
+      ]
+    }
+  },
+  "performance": {
+    "workload": "512x512 RGBAHalf, 2m brush, 40 dabs, 32160 changed pixels",
+    "before": {
+      "medianDabMs": 1.601,
+      "p95DabMs": 2.242,
+      "saveMs": 83.174
+    },
+    "final": {
+      "coldOwnershipMs": 22005.143,
+      "cachedOwnershipMs": 0.461,
+      "medianDabMs": 0.12,
+      "p95DabMs": 0.273,
+      "saveMs": 88.674
+    },
+    "limitations": "CPU dab timings only, not full frame/GPU measurement. Allocation counter returned unsupported zero; allocations do occur."
+  },
+  "srpDiagnostics": {
+    "originalAndVariantMain": 8,
+    "originalAndVariantAdd": 10,
+    "note": "Native terrain UnityPerDraw and _Metallic0 cbuffer limitations retained; no generic SRP Batcher compatibility claim."
+  },
+  "manualRemaining": [
+    "Mouse-driven native Inspector/Scene View usability",
+    "Production artwork preview before opting in",
+    "Baked indirect-lighting expectations; existing Meta pass unchanged"
+  ],
+  "omitted": [
+    "Full project suites",
+    "Play Mode",
+    "Windows build"
+  ],
+  "world": "No production scene/TerrainData changes made; all nine existing user files byte-identical."
+}
