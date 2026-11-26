@@ -1,0 +1,140 @@
+{
+  "baseline": "910295a1",
+  "branch": "feature/zone01-world-blockout",
+  "editor": "6000.6.2f1",
+  "counts": {
+    "auditedPrefabs": 101,
+    "rendererSlots": 280,
+    "variants": 101,
+    "sharedMaterials": 83,
+    "derivedMeshes": 276,
+    "adapterShaders": 4,
+    "sourceDependencyFiles": 1122
+  },
+  "runs": [
+    {
+      "label": "bk-foliage-edit-01",
+      "result": "Failed(Child)",
+      "total": "3",
+      "passed": "2",
+      "failed": "1",
+      "failures": [
+        {
+          "test": "RenderedPaletteWindAndDrawerCompatibility",
+          "message": "  Expected: False\n  But was:  True\n"
+        }
+      ]
+    },
+    {
+      "label": "bk-foliage-edit-02",
+      "result": "Failed(Child)",
+      "total": "3",
+      "passed": "2",
+      "failed": "1",
+      "failures": [
+        {
+          "test": "RenderedPaletteWindAndDrawerCompatibility",
+          "message": "Unhandled log message: '[Error] Shader error in 'Windrunner/Environment/BK Regional Grass': undeclared identifier 'unity_WorldToObject' at Assets/FoliageRegions/BK/Shaders/BK_Grass.shader(1202) (on dx11)\n\nCompiling Subshader: 0, Pass: ShadowCaster, Vertex program with DOTS_INSTANCING_ON\nPlatform defines: SHADER_API_DESKTOP UNITY_ENABLE_DETAIL_NORMALMAP UNITY_ENABLE_REFLECTION_BUFFERS UNITY_LIGHTMAP_FULL_HDR UNITY_LIGHT_PROBE_PROXY_VOLUME UNITY_PASS_SHADOWCASTER UNITY_PBS_USE_BRDF1 UNITY_PLATFORM_SUPPORTS_DEPTH_FETCH UNITY_SPECCUBE_BLENDING UNITY_SPECCUBE_BOX_PROJECTION UNITY_USE_DITHER_MASK_FOR_ALPHABLENDED_SHADOWS\nDisabled keywords: INSTANCING_ON SHADER_API_GLES30 SHADER_API_GLES31 SHADER_API_GLES32 UNITY_ASTC_NORMALMAP_ENCODING UNITY_COLORSPACE_GAMMA UNITY_FRAMEBUFFER_FETCH_AVAILABLE UNITY_HARDWARE_TIER1 UNITY_HARDWARE_TIER2 UNITY_HARDWARE_TIER3 UNITY_LIGHTMAP_DLDR_ENCODING UNITY_LIGHTMAP_RGBM_ENCODING UNITY_METAL_SHADOWS_USE_POINT_FILTERING UNITY_NO_DXT5nm UNITY_NO_SCREENSPACE_SHADOWS UNITY_PBS_USE_BRDF2 UNITY_PBS_USE_BRDF3 UNITY_PRETRANSFORM_TO_DISPLAY_ORIENTATION UNITY_UNIFIED_SHADER_PRECISION_MODEL UNITY_VIRTUAL_TEXTURING _CASTING_PUNCTUAL_LIGHT_SHADOW'. Use UnityEngine.TestTools.LogAssert.Expect"
+        }
+      ]
+    },
+    {
+      "label": "bk-foliage-edit-03",
+      "result": "Passed",
+      "total": "3",
+      "passed": "3",
+      "failed": "0",
+      "failures": []
+    },
+    {
+      "label": "bk-foliage-final-edit-02",
+      "result": "Passed",
+      "total": "14",
+      "passed": "14",
+      "failed": "0",
+      "failures": []
+    },
+    {
+      "label": "bk-foliage-play-01",
+      "result": "Passed",
+      "total": "3",
+      "passed": "3",
+      "failed": "0",
+      "failures": []
+    },
+    {
+      "label": "bk-foliage-final-edit-03",
+      "result": "Failed(Child)",
+      "total": "19",
+      "passed": "18",
+      "failed": "1",
+      "failures": [
+        {
+          "test": "VariantsPreserveSourceContractsAndRootAnchors",
+          "message": "  Expected: (2.00, 1.00)\n  But was:  (1.00, 1.00)\n"
+        }
+      ]
+    },
+    {
+      "label": "bk-foliage-final-edit-04",
+      "result": "Passed",
+      "total": "20",
+      "passed": "20",
+      "failed": "0",
+      "failures": []
+    },
+    {
+      "label": "bk-foliage-isolated-terrain-01",
+      "result": "Passed",
+      "total": "1",
+      "passed": "1",
+      "failed": "0",
+      "failures": []
+    }
+  ],
+  "compilation": "bk-foliage-dependencies-01 exit 0 after final source changes",
+  "rendering": {
+    "gpuResidentDrawer": "Disabled and InstancedDrawing states asserted; no shader or BatchDrawCommand errors in successful runs",
+    "srpBatcher": "All four adapters code 0",
+    "profiles": "All five existing Zone01 profiles captured using the existing evaluator",
+    "wind": "0.1 / 0.6 / 1.5 strength; yaw 0 / 90 / 180; 3-second rendered frame sequences",
+    "terrain": "Actual instanced detail and tree data; final tree capture clears detail map to isolate proof",
+    "comparison": "Representative eight types rendered; all 101 variants checked for source vertex/index/color/UV0 and LOD/used-texture contracts",
+    "limitation": "Human aesthetic and mouse-driven acceptance still required; no GPU timing or reliable allocation measurement"
+  },
+  "performance": {
+    "workload": "128 DryGrass1 prefabs; 12 warmups, 80 CPU Publish+Camera.Render samples; GRD enabled",
+    "originalMedianMs": 0.5711,
+    "originalP95Ms": 0.8163,
+    "regionalMedianMs": 0.4206,
+    "regionalP95Ms": 0.555,
+    "editorDrawCallsBoth": 9,
+    "interpretation": "No draw-call reduction. Earlier run showed original 0.424ms versus regional 0.4727ms median; small Editor variation means no general performance improvement claim."
+  },
+  "sourceGaps": {
+    "missingSourcePropertyRecords": 130,
+    "declaredColorNoiseFallbacks": 26,
+    "handling": "Imported files unchanged. Only derived materials remove stale unused references and explicitly retain existing shader defaults for unresolved active noise slots; tiling/offset preserved."
+  },
+  "preservation": {
+    "newAssetFilesChecked": 935,
+    "missingGUIDs": {},
+    "duplicateNewGUIDs": {},
+    "protectedFileCount": 6358,
+    "changedProtectedFiles": []
+  },
+  "omitted": [
+    "Windows build",
+    "GPU frame timing",
+    "Full gameplay suites",
+    "Manual mouse-driven UI and artist acceptance"
+  ],
+  "lfs": {
+    "verifiedLocalLFSObjects": 603,
+    "bytes": 1745745186
+  },
+  "developmentCompileFailure": {
+    "label": "bk-foliage-final-edit-01",
+    "cause": "UnityStats.batches is not available in this Editor; benchmark changed to available drawCalls. Final compilation and tests passed."
+  }
+}

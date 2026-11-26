@@ -75,6 +75,14 @@ Documentation/Evidence/Suntemple/*.png filter=lfs diff=lfs merge=lfs -text
 # Native color-map subassets and disposable TerrainData are binary Unity assets.
 Assets/WindrunnerTerrain/ColorMaps/**/*.asset -text
 Assets/WindrunnerTerrain/ColorMaps/*.asset -text
+# BK regional foliage source dependencies and project-owned anchor meshes.
+Assets/BK/PureNature_Oasis/**/*.png filter=lfs diff=lfs merge=lfs -text
+Assets/BK/PureNature_MesaDesert/**/*.png filter=lfs diff=lfs merge=lfs -text
+Assets/BK/PureNature_Oasis/**/*.fbx filter=lfs diff=lfs merge=lfs -text
+Assets/BK/PureNature_MesaDesert/**/*.fbx filter=lfs diff=lfs merge=lfs -text
+Assets/BK/PureNature_Oasis/**/*.tga filter=lfs diff=lfs merge=lfs -text
+Assets/BK/PureNature_MesaDesert/**/*.tga filter=lfs diff=lfs merge=lfs -text
+Assets/FoliageRegions/BK/Library/Meshes/*.asset filter=lfs diff=lfs merge=lfs -text
 Assets/BK/PureNature_Glacier/Models/Terrains/Glacier_Terrain.asset filter=lfs diff=lfs merge=lfs -text
 Assets/BK/PureNature_Glacier/Scenes/Glacier_Demo/OcclusionCullingData.asset filter=lfs diff=lfs merge=lfs -text
 Assets/BK/PureNature_MesaDesert/Models/Terrains/Terrain_Mesa.asset filter=lfs diff=lfs merge=lfs -text
