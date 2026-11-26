@@ -28,7 +28,7 @@ namespace Windrunner.Production.Tests
             var camera=actor.GetComponent<PlayerInteractionController>().view;var orbit=camera.GetComponent(Type.GetType("AirflowPrototype.PlayerOrbitCamera, Assembly-CSharp",true)) as Behaviour;if(orbit)orbit.enabled=false;return camera;
         }
         static void Place(ProgressionActor actor,Vector3 p)
-        {var cc=actor.GetComponent<CharacterController>();cc.enabled=false;p.y=Terrain.activeTerrain.SampleHeight(p)+Terrain.activeTerrain.transform.position.y+.12f;actor.transform.position=p;cc.enabled=true;Physics.SyncTransforms();}
+        {var cc=actor.GetComponent<CharacterController>();cc.enabled=false;p.y=UIArtWorldFixture.GroundHeight(p)+.12f;actor.transform.position=p;cc.enabled=true;Physics.SyncTransforms();}
         static void Photo(string name,Vector3 focus)
         {
             var camera=Object.FindAnyObjectByType<ProgressionActor>().GetComponent<PlayerInteractionController>().view;var pos=camera.transform.position;var rot=camera.transform.rotation;var prior=camera.targetTexture;var active=RenderTexture.active;var rt=new RenderTexture(960,540,24);var pixels=new Texture2D(960,540,TextureFormat.RGB24,false);

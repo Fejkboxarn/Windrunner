@@ -35,10 +35,14 @@ Give the artist ArtistHandoff.md plus AnnotatedGuide.html and the entire Referen
 
 Validation evidence for this destination is recorded in IntegrationValidation.json. Historical source-worktree results remain in Validation.json. Windows builds, standalone startup and unrelated shader suites are omitted for this initial integration. Final delivered-art contrast, artist import ergonomics and manual gameplay acceptance remain separate; no desktop control is performed.
 
-## Executed destination validation (2026-11-26)
+## Historical initial destination validation (2026-11-26)
 
 - Unity 6000.6.2f1 compilation and focused Edit Mode: 13/13 passed.
 - Focused Play Mode: 6/7 passed. Passed cases cover menu artwork/focus/keyboard/controller, resource display/fallback, target category/state layers, modal/destroy/reacquire/reload lifecycle, and real-input Cast/Sling perfect-event ordering.
 - The four-story Journal/Wayfinder wrapper failed before its UI assertions at first NPC use. Diagnostic rerun and original-placeholder control both report player (0,275.79,4), NPC (0,19.10,7), outside interaction range 7. This test fixture samples current terrain for its player placement; the original interaction rules and NPC content are unchanged by the UI integration. The test is not skipped or weakened; its assertion now reports the exact rejection. Full current-world quest/UI walkthrough acceptance remains blocked by this authored layout mismatch. The historical source-worktree pass does not count as a destination pass.
 - All eight pre-existing user files remain byte-identical. Source UI commits transfer unchanged; the only subsequent C# change is the diagnostic assertion message. Serialized preservation results are in IntegrationValidation.json.
 - No Windows build, standalone startup or unrelated shader suite was run. No desktop control, push or merge. Existing artist references remain available; they depict the validated source fixture, not an assertion that the current authored layout passes all story flows.
+
+## Terrain blocker correction
+
+The initial 257 m diagnosis above is superseded by [TerrainFixtureFix.md](TerrainFixtureFix.md). The test sampled a newly added, unrelated Terrain.activeTerrain tile outside its bounds. Correct positional terrain selection reports the real spawn/NPC surface at Y=18.00403; no production relocation is required by that failure. Exact reruns are recorded in TerrainFixtureValidation.json.

@@ -1,0 +1,89 @@
+{
+  "baseline": "0234fa91",
+  "branch": "feature/zone01-world-blockout",
+  "runs": [
+    {
+      "label": "ui-art-fixture-repro-01",
+      "result": "Failed(Child)",
+      "total": "1",
+      "passed": "0",
+      "failed": "1",
+      "skipped": "0",
+      "failures": [
+        {
+          "test": "Windrunner.Production.Tests.MainMenuFlowTests.UIArtJournalAndWayfinderPreserveFourStoriesAndBonuses",
+          "message": "  First story interaction rejected: Move closer (range 7,0 m).; actor=(0.00, 275.79, 4.00); NPC=(0.00, 19.10, 7.00); range=7\n  Expected: True\n  But was:  False\n"
+        }
+      ]
+    },
+    {
+      "label": "ui-art-fixture-controlled-01",
+      "result": "Failed(Child)",
+      "total": "1",
+      "passed": "0",
+      "failed": "1",
+      "skipped": "0",
+      "failures": [
+        {
+          "test": "Windrunner.Production.Tests.MainMenuFlowTests.UIArtJournalAndWayfinderPreserveFourStoriesAndBonuses",
+          "message": "  Same verified enemy deaths complete the production bonus\n  Expected: Completed\n  But was:  Active\n"
+        }
+      ]
+    },
+    {
+      "label": "ui-art-fixture-terrain-selection-01",
+      "result": "Passed",
+      "total": "1",
+      "passed": "1",
+      "failed": "0",
+      "skipped": "0",
+      "failures": []
+    },
+    {
+      "label": "ui-art-fixture-final-edit-01",
+      "result": "Passed",
+      "total": "13",
+      "passed": "13",
+      "failed": "0",
+      "skipped": "0",
+      "failures": []
+    },
+    {
+      "label": "ui-art-fixture-final-play-01",
+      "result": "Passed",
+      "total": "8",
+      "passed": "8",
+      "failed": "0",
+      "skipped": "0",
+      "failures": []
+    }
+  ],
+  "preservation": {
+    "failures": [],
+    "userFilesByteIdentical": 8,
+    "metadataChecked": 27,
+    "missingGuids": {
+      "Assets/WindrunnerProduction/World/Scenes/World_Zone01.unity": [],
+      "Assets/WindrunnerProduction/World/Zone01Catalog.asset": [],
+      "Assets/WindrunnerProduction/Runtime/Resources/WindrunnerUITheme.asset": [],
+      "Assets/WindrunnerProduction/Runtime/Resources/UIArtConfiguration.asset": []
+    },
+    "sceneLocalReferences": 998,
+    "unresolvedSceneLocalReferences": [],
+    "restoredImportOnlyFiles": []
+  },
+  "actualSceneAlignment": [
+    "UI_ART_AUTHORED_ALIGNMENT: player=(0.00, 18.15, 0.00); arrival=(0.00, 18.15, 0.00); arrivalGround=18,00403; NPC=(0.00, 19.10, 7.00); npcGround=18,00403; approachGround=18,00403; correctTile=Central basin \u00c2\u00b7 2 km; unrelatedActiveTile=Terrain_(1024.00, 0.00, -1024.00)",
+    "UI_ART_AUTHORED_ALIGNMENT: player=(0.00, 18.15, 0.00); arrival=(0.00, 18.15, 0.00); arrivalGround=18,00403; NPC=(0.00, 19.10, 7.00); npcGround=18,00403; approachGround=18,00403; correctTile=Central basin \u00c2\u00b7 2 km; unrelatedActiveTile=Terrain_(1024.00, 0.00, -1024.00)",
+    "UI_ART_AUTHORED_ALIGNMENT: player=(0.00, 18.15, 0.00); arrival=(0.00, 18.15, 0.00); arrivalGround=18,00403; NPC=(0.00, 19.10, 7.00); npcGround=18,00403; approachGround=18,00403; correctTile=Central basin \u00c2\u00b7 2 km; unrelatedActiveTile=Terrain_(1024.00, 0.00, -1024.00)",
+    "UI_ART_AUTHORED_ALIGNMENT: player=(0.00, 18.15, 0.00); arrival=(0.00, 18.15, 0.00); arrivalGround=18,00403; NPC=(0.00, 19.10, 7.00); npcGround=18,00403; approachGround=18,00403; correctTile=Central basin \u00c2\u00b7 2 km; unrelatedActiveTile=Terrain_(1024.00, 0.00, -1024.00)"
+  ],
+  "scope": "Test-only positional terrain lookup and read-only reload diagnostics. No gameplay assertions removed. Disposable two-tile regression.",
+  "discardedExperiment": "Temporary flat fixture failed bonus qualification; removed, not the final implementation.",
+  "omitted": [
+    "Windows build",
+    "Full project suites",
+    "Unrelated shader validation",
+    "Manual gameplay/art acceptance"
+  ]
+}

@@ -22,7 +22,7 @@ namespace Windrunner.Production.Tests
             var body=actor.GetComponent<CharacterController>();
             body.enabled=false;
             var p=station.position-Vector3.forward*3;
-            p.y=Terrain.activeTerrain.SampleHeight(p)+.1f;
+            p.y=UIArtWorldFixture.GroundHeight(p)+.1f;
             actor.transform.position=p;
             body.enabled=true;Physics.SyncTransforms();
         }
