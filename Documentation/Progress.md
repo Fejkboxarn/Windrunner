@@ -704,3 +704,8 @@ Cherry-picked UI source checkpoints 1121959a/f9bd965b as 6b4abf48/3c4e6a22 on fe
 ## UI artwork terrain test blocker resolved - 2026-11-26
 
 From 0234fa91: reproduced the first NPC interaction failure and established that Terrain.activeTerrain selected a newly added tile outside the NPC/spawn X/Z bounds. The earlier 257 m production-elevation diagnosis was incorrect: actual central-basin ground is Y=18.00403, arrival Y=18.15 and NPC Y=19.10. Test-only positioning now selects the containing terrain and includes its world Y offset; disposable multi-tile coverage rejects absent/ambiguous ground. No gameplay assertions removed or production objects moved. Final UI Edit Mode 13/13 and Play Mode 8/8 passed; all eight user files byte-identical, serialized validation passed. No build, unrelated shader suite, push or merge. See UIArt/TerrainFixtureFix.md and UIArt/TerrainFixtureValidation.json.
+
+
+## UI Layout Studio - 2026-11-26
+
+From edbf6a84 on feature/zone01-world-blockout: theme-owned optional layout profile, visual draft Studio, anchors/resizing/presets/safe insets, production uGUI and constrained IMGUI bindings, paused temporary gameplay preview. Empty saved profile retains defaults; targeting and Wayfinder untouched. Final focused Edit Mode 23/23, Play Mode 13/13, separate-Editor persistence probe and serialized checks passed. Eight user-authored files byte-identical. Human mouse/controller and final visual acceptance remain pending; no Windows build or unrelated shader sweep. See UILayoutStudio.md and UILayoutValidation.json. No push or merge.

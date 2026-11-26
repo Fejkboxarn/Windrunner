@@ -14,6 +14,7 @@ namespace Windrunner.Production
         public bool generatedAtmosphere=true;
         [Header("Artist artwork (optional; original presentation is the fallback)")]
         public UIArtConfiguration artwork;
+        [Header("Visual layout (optional; original geometry is the fallback)")] public UILayoutProfile layout;
         [Header("UI style")]
         public Color background=new Color(.025f,.038f,.058f,1);
         public Color panel=new Color(.055f,.085f,.12f,.94f);

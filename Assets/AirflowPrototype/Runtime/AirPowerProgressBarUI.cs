@@ -117,6 +117,7 @@ namespace AirflowPrototype
             {
                 var layers=image.GetComponent<ResourceArtLayers>();if(!layers)layers=image.gameObject.AddComponent<ResourceArtLayers>();
                 layers.Bind(image,Windrunner.Production.UIArtScreen.AirPower);_artBar=proceduralProgressBar;
+                Windrunner.Production.UILayoutRectBinding.Bind(image.rectTransform,Windrunner.Production.UIArtScreen.Hud,"airpower",new Vector2(.75f,.04f));
             }
 
             if (!Application.isPlaying || _leasedBar == proceduralProgressBar) return;

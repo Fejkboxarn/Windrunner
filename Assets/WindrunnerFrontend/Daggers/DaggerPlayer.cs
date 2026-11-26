@@ -186,6 +186,7 @@ namespace Windrunner.Daggers
                 reserveCaption.font=Windrunner.Production.WindrunnerUITheme.Current.Font; reserveCaption.color=Windrunner.Production.WindrunnerUITheme.Current.ink; reserveCaption.fontSize=16;
                 reserveFill.gameObject.AddComponent<ResourceArtLayers>().Bind(reserveFill,Windrunner.Production.UIArtScreen.SecondWind);
                 reserveCaption.alignment=TextAnchor.MiddleCenter; reserveCaption.raycastTarget=false;
+                Windrunner.Production.UILayoutRectBinding.Bind(reserveMeter,Windrunner.Production.UIArtScreen.Hud,"reserve",reserveStyle?new Vector2(.75f,.04f):Vector2.one);
                 return;
             }
         }

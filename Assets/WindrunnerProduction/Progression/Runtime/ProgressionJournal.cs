@@ -158,13 +158,17 @@ namespace Windrunner.Production.Progression
         private void DrawJournal()
         {
             UIArtDrawing.Fill(new Rect(0,0,1280,720),UIArtScreen.Journal,UIArtPart.Background,WindrunnerUITheme.Current.background);
-            GUILayout.BeginArea(new Rect(32, 24, 1216, 660), ProgressionUiTheme.Card);
+            var panel=UILayoutRuntime.Resolve(UIArtScreen.Journal,"panel",new Rect(32,24,1216,660));
+            float gap=UILayoutRuntime.Profile?.Find(UIArtScreen.Journal,"panel")?.spacing??24;
+            float navWidth=UILayoutRuntime.Column("navigationColumn",300,panel.width-420);
+            float detailsWidth=UILayoutRuntime.Column("detailsColumn",520,panel.width-navWidth-200-gap*2);
+            GUILayout.BeginArea(panel, ProgressionUiTheme.Card);
             GUILayout.BeginHorizontal(); GUILayout.Label("QUEST JOURNAL", ProgressionUiTheme.Title);
             if (GUILayout.Button("Close  ·  " + Binding("JournalBack"), ProgressionUiTheme.Button, GUILayout.Width(250))) SetOpen(false);
             GUILayout.EndHorizontal();
             GUILayout.Label(Binding("JournalPrevious") + " / " + Binding("JournalNext") + " select   •   " + Binding("JournalCategoryNext") + " category   •   " + Binding("TrackQuest") + " track   •   " + Binding("JournalScrollUp") + " / " + Binding("JournalScrollDown") + " scroll", ProgressionUiTheme.Muted);
             GUILayout.BeginHorizontal();
-            GUILayout.BeginVertical(GUILayout.Width(300));
+            GUILayout.BeginVertical(GUILayout.Width(navWidth));
             SetCategory(GUILayout.Toolbar(category, new[] { "All quests", "Stories", "Challenges" }, ProgressionUiTheme.Tab));
             navigationScroll = GUILayout.BeginScrollView(navigationScroll);
             if (category != 2)
@@ -194,8 +198,8 @@ namespace Windrunner.Production.Progression
                     if (GUILayout.Button((i == selectedChallenge ? "▶  " : "") + d.displayName, ProgressionUiTheme.Button)) { selectedChallenge = i; detailScroll = Vector2.zero; }
                 }
             }
-            GUILayout.EndScrollView(); GUILayout.EndVertical(); GUILayout.Space(24);
-            GUILayout.BeginVertical(GUILayout.Width(520));
+            GUILayout.EndScrollView(); GUILayout.EndVertical(); GUILayout.Space(gap);
+            GUILayout.BeginVertical(GUILayout.Width(detailsWidth));
             detailScroll = GUILayout.BeginScrollView(detailScroll);
             var selectedQuest = catalog.definitions.quests.Find(q => q.id == SelectedQuestId);
             if (category == 2)
@@ -238,7 +242,7 @@ namespace Windrunner.Production.Progression
                     if (GUILayout.Button(snapshot.trackedQuestId == selectedQuest.id ? "Stop tracking" : "Track this quest  ·  " + Binding("TrackQuest"), ProgressionUiTheme.Button))
                         service.Track(snapshot.trackedQuestId == selectedQuest.id ? null : selectedQuest.id);
             }
-            GUILayout.EndScrollView();GUILayout.EndVertical();GUILayout.Space(24);
+            GUILayout.EndScrollView();GUILayout.EndVertical();GUILayout.Space(gap);
             GUILayout.BeginVertical();contextScroll=GUILayout.BeginScrollView(contextScroll);
             GUILayout.Label("YOUR CONNECTIONS", ProgressionUiTheme.Heading);
             foreach (var r in catalog.definitions.relationships)
@@ -259,21 +263,24 @@ namespace Windrunner.Production.Progression
             return $"{relationship.displayName}  ·  Rank {initial+advances} / {initial+relationship.ranks.Count}  {label}";
         }
         public static string StatusLabel(QuestStatus value) => value == QuestStatus.ReadyToTurnIn ? "Ready to turn in" : value.ToString();
+        private Vector2 layoutPromptScroll;
         private void DrawHud()
         {
             Wayfinder.Draw();
-            if (!string.IsNullOrEmpty(hud))
+            if (!string.IsNullOrEmpty(hud) && UILayoutRuntime.Visible(UIArtScreen.Hud,"tracker"))
             {
-                GUILayout.BeginArea(new Rect(940, 32, 308, 210), ProgressionUiTheme.Card);
+                GUILayout.BeginArea(UILayoutRuntime.Resolve(UIArtScreen.Hud,"tracker",new Rect(940,32,308,210)), ProgressionUiTheme.Card);
                 GUILayout.Label("TRACKED QUEST", ProgressionUiTheme.Heading);
                 hudScroll = GUILayout.BeginScrollView(hudScroll); GUILayout.Label(hud, ProgressionUiTheme.Body); GUILayout.EndScrollView();
                 GUILayout.Label(Binding("Journal") + " · full objectives", ProgressionUiTheme.Muted); GUILayout.EndArea();
             }
             if(interaction?.Target==null && interaction?.Candidate==null && Time.unscaledTime>=notificationUntil)return;
-            GUILayout.BeginArea(new Rect(360, 520, 560, 104), ProgressionUiTheme.NotificationCard);
+            if(!UILayoutRuntime.Visible(UIArtScreen.Hud,"prompt"))return;
+            GUILayout.BeginArea(UILayoutRuntime.Resolve(UIArtScreen.Hud,"prompt",new Rect(360,520,560,104)), ProgressionUiTheme.NotificationCard);
+            layoutPromptScroll=GUILayout.BeginScrollView(layoutPromptScroll);
             GUILayout.Label(interaction != null && interaction.Target != null ? interaction.Prompt : interaction?.Candidate != null ? interaction.Candidate.prompt + " · " + interaction.Rejection : "Aim at a nearby character or object • " + Binding("Journal") + " opens your journal", ProgressionUiTheme.Body);
             if (Time.unscaledTime < notificationUntil) UIArtDrawing.Label(notification,UIArtScreen.Notification,UIArtPart.Icon,UIArtState.Completed,ProgressionUiTheme.Muted);
-            GUILayout.EndArea();
+            GUILayout.EndScrollView();GUILayout.EndArea();
         }
         private sealed class GUIEnabledScope : IDisposable
         {

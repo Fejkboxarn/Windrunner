@@ -36,6 +36,7 @@ namespace Windrunner.Frontend
         private readonly Dictionary<string,int> focusMemory=new Dictionary<string,int>();
         private bool? promptPad;
         private bool promptOverflow;
+        private float layoutWidth=-1;
         private int focusIndex=-1,choiceIndex;
         private GameObject lastSelection;
         private static RectTransform Rect(string name,Transform parent)
@@ -99,7 +100,7 @@ namespace Windrunner.Frontend
                     index++;
                 }
             }
-            focusIndex=focusMemory.TryGetValue(title,out var remembered)?remembered:-1;choiceIndex=0;promptPad=null;
+            focusIndex=focusMemory.TryGetValue(title,out var remembered)?remembered:-1;choiceIndex=0;promptPad=null;layoutWidth=-1;
             IsOpen=true;Root.SetActive(true);heading.text=title;message.text=note;first=null;lastSelection=null;
             page=title;explicitScreen=screen;Arrange();motion.Enter();
             for(int i=rows.childCount-1;i>=0;i--)
@@ -144,6 +145,18 @@ namespace Windrunner.Frontend
         internal void RevealSelection()
         {
             ApplySafeArea();
+            var authored=UILayoutRuntime.Profile?.Find(ArtScreen,"navigation");
+            var group=rows.GetComponent<VerticalLayoutGroup>();group.spacing=authored?.spacing??theme.spacing;
+            int padWidth=authored==null?0:Mathf.Max(0,(int)authored.padding);
+            if(group.padding.left!=padWidth){group.padding.left=group.padding.right=padWidth;layoutWidth=-1;}
+            float available=scroll.viewport.rect.width-padWidth*2-32;
+            if(Mathf.Abs(layoutWidth-available)>1)
+            {
+                layoutWidth=available;
+                foreach(Transform child in rows)if(child.TryGetComponent<Button>(out _))
+                {var label=child.GetComponentInChildren<Text>();var layout=child.GetComponent<LayoutElement>();if(label&&layout){var settings=label.GetGenerationSettings(new Vector2(Mathf.Max(40,available),0));layout.preferredHeight=Mathf.Max(theme.rowHeight,label.cachedTextGeneratorForLayout.GetPreferredHeight(label.text,settings)/label.pixelsPerUnit+14);}}
+            }
+            foreach(Transform child in rows){var label=child.GetComponentInChildren<Text>();if(label)label.alignment=authored?.alignment??TextAnchor.MiddleLeft;}
             bool pad=Gamepad.current!=null && Gamepad.current.lastUpdateTime>Math.Max(Mouse.current?.lastUpdateTime??0,Keyboard.current?.lastUpdateTime??0);
             bool overflow=rows.rect.height>scroll.viewport.rect.height+1;
             if(promptPad!=pad || promptOverflow!=overflow)
@@ -214,6 +227,7 @@ namespace Windrunner.Frontend
             var area=Rect("Portrait area",surface);Bounds(area,.32f,.12f,.68f,.84f);
             frame.SetParent(area,false);
             Bounds(message.rectTransform,.71f,.16f,.94f,.76f);
+            UILayoutRectBinding.Bind(area,UIArtScreen.Arsenal,"portrait");UILayoutRectBinding.Bind(message.rectTransform,UIArtScreen.Arsenal,"details");
             return image;
         }
         internal void RestoreMessage()=>Arrange();
@@ -255,6 +269,11 @@ namespace Windrunner.Frontend
             Bounds(scroll.GetComponent<RectTransform>(),.075f,.12f,arsenal?.30f:slots?.70f:.47f,home?.59f-shift:.79f);
             Bounds(message.rectTransform,arsenal?.71f:slots?.75f:.61f,.18f,.94f,.70f);message.fontSize=slots?18:theme.bodySize;
             message.color=muted;ApplySafeArea();
+            UILayoutRectBinding.Bind(scroll.GetComponent<RectTransform>(),ArtScreen,"navigation");
+            UILayoutRectBinding.Bind(message.rectTransform,ArtScreen,"details");
+            UILayoutRectBinding.Bind(heading.rectTransform,ArtScreen,"heading");
+            UILayoutRectBinding.Bind(prompts.rectTransform,ArtScreen,"hints");
+            if(home){UILayoutRectBinding.Bind(title.rectTransform,ArtScreen,"title");UILayoutRectBinding.Bind(logoImage.rectTransform,ArtScreen,"title");}
         }
     }
 }

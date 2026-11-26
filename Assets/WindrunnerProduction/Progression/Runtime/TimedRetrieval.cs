@@ -74,9 +74,9 @@ namespace Windrunner.Production.Progression
         }
         void OnGUI()
         {
-            if (Windrunner.Production.Input.WindrunnerInputHost.GameplayPresentationBlocked) return;
+            if (Windrunner.Production.Input.WindrunnerInputHost.GameplayPresentationBlocked || !UILayoutRuntime.Visible(UIArtScreen.Hud,"retrieval")) return;
             if (Carrying || Time.unscaledTimeAsDouble < noticeUntil)
-                UIArtDrawing.Box(new Rect(Screen.width / 2 - 210, 22, 420, 34), Carrying ?
+                UIArtDrawing.Box(UILayoutRuntime.Pixels(UIArtScreen.Hud,"retrieval",new Rect(Screen.width / 2 - 210, 22, 420, 34)), Carrying ?
                     $"Carrying {itemModel.name}   ·   Return in {Mathf.CeilToInt((float)Remaining)} s" : notice,UIArtScreen.Notification);
         }
     }

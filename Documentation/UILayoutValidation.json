@@ -1,0 +1,465 @@
+{
+  "baseline": "edbf6a84",
+  "branch": "feature/zone01-world-blockout",
+  "runs": [
+    {
+      "label": "ui-layout-play-01",
+      "result": "Failed(Child)",
+      "total": "11",
+      "passed": "10",
+      "failed": "1",
+      "failures": [
+        {
+          "test": "Windrunner.Production.Tests.MainMenuFlowTests.UILayoutBonusLongObjectivesStayInScrollableContainer",
+          "message": "  Expected: (x:843.10, y:36.00, width:360.00, height:260.00)\n  But was:  (x:850.00, y:36.00, width:360.00, height:260.00)\n"
+        }
+      ]
+    },
+    {
+      "label": "ui-layout-play-02",
+      "result": "Passed",
+      "total": "11",
+      "passed": "11",
+      "failed": "0",
+      "failures": []
+    },
+    {
+      "label": "ui-layout-play-final",
+      "result": "Failed(Child)",
+      "total": "12",
+      "passed": "11",
+      "failed": "1",
+      "failures": [
+        {
+          "test": "Windrunner.Production.Tests.MainMenuFlowTests.UILayoutPausedDraftRestoresWithoutSaving",
+          "message": "System.NullReferenceException : Object reference not set to an instance of an object"
+        }
+      ]
+    },
+    {
+      "label": "ui-layout-edit-final",
+      "result": "Passed",
+      "total": "23",
+      "passed": "23",
+      "failed": "0",
+      "failures": []
+    },
+    {
+      "label": "ui-layout-play-final-02",
+      "result": "Passed",
+      "total": "13",
+      "passed": "13",
+      "failed": "0",
+      "failures": []
+    }
+  ],
+  "serialized": {
+    "userFilesByteIdentical": 8,
+    "missingGuids": {
+      "Assets/WindrunnerProduction/World/Scenes/World_Zone01.unity": [],
+      "Assets/WindrunnerProduction/World/Zone01Catalog.asset": [],
+      "Assets/WindrunnerProduction/Runtime/Resources/WindrunnerUITheme.asset": [],
+      "Assets/WindrunnerProduction/Runtime/Resources/UIArtConfiguration.asset": [],
+      "Assets/WindrunnerProduction/Runtime/Resources/UILayoutProfile.asset": []
+    },
+    "sceneLocalReferences": 998,
+    "unresolvedSceneReferences": [],
+    "uniqueNewMetadata": 6
+  },
+  "persistence": [
+    "ui-layout-persist-write.log",
+    "ui-layout-persist-restart.log"
+  ],
+  "renderedCaptures": [
+    {
+      "path": "Logs/UIArt/Captures/639312816795957572/04-arsenal-1280.png",
+      "actualPixels": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312816795957572/04-arsenal-1920.png",
+      "actualPixels": [
+        2560,
+        1440
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312816795957572/04-arsenal-2560.png",
+      "actualPixels": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312816795957572/11-four-quest-journal-1280.png",
+      "actualPixels": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312816795957572/11-four-quest-journal-1920.png",
+      "actualPixels": [
+        2560,
+        1440
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312816795957572/11-four-quest-journal-2560.png",
+      "actualPixels": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312816795957572/layout-bonus-long-1280.png",
+      "actualPixels": [
+        1280,
+        720
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312816795957572/layout-bonus-long-1920.png",
+      "actualPixels": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312816795957572/layout-bonus-long-2560.png",
+      "actualPixels": [
+        2560,
+        1440
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312816795957572/layout-bonus-scrolled-1280.png",
+      "actualPixels": [
+        1280,
+        720
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312816795957572/layout-bonus-scrolled-1920.png",
+      "actualPixels": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312816795957572/layout-bonus-scrolled-2560.png",
+      "actualPixels": [
+        2560,
+        1440
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312816795957572/layout-bonus-short-1280.png",
+      "actualPixels": [
+        1280,
+        720
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312816795957572/layout-bonus-short-1920.png",
+      "actualPixels": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312816795957572/layout-bonus-short-2560.png",
+      "actualPixels": [
+        2560,
+        1440
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312816795957572/layout-main-moved-1280.png",
+      "actualPixels": [
+        1280,
+        720
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312816795957572/layout-main-moved-1920.png",
+      "actualPixels": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312816795957572/layout-main-moved-2560.png",
+      "actualPixels": [
+        2560,
+        1440
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312815136855144/04-arsenal-1280.png",
+      "actualPixels": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312815136855144/04-arsenal-1920.png",
+      "actualPixels": [
+        2560,
+        1440
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312815136855144/04-arsenal-2560.png",
+      "actualPixels": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312815136855144/11-four-quest-journal-1280.png",
+      "actualPixels": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312815136855144/11-four-quest-journal-1920.png",
+      "actualPixels": [
+        2560,
+        1440
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312815136855144/11-four-quest-journal-2560.png",
+      "actualPixels": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312815136855144/layout-bonus-long-1280.png",
+      "actualPixels": [
+        1280,
+        720
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312815136855144/layout-bonus-long-1920.png",
+      "actualPixels": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312815136855144/layout-bonus-long-2560.png",
+      "actualPixels": [
+        2560,
+        1440
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312815136855144/layout-bonus-scrolled-1280.png",
+      "actualPixels": [
+        1280,
+        720
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312815136855144/layout-bonus-scrolled-1920.png",
+      "actualPixels": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312815136855144/layout-bonus-scrolled-2560.png",
+      "actualPixels": [
+        2560,
+        1440
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312815136855144/layout-bonus-short-1280.png",
+      "actualPixels": [
+        1280,
+        720
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312815136855144/layout-bonus-short-1920.png",
+      "actualPixels": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312815136855144/layout-bonus-short-2560.png",
+      "actualPixels": [
+        2560,
+        1440
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312815136855144/layout-main-moved-1280.png",
+      "actualPixels": [
+        1280,
+        720
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312815136855144/layout-main-moved-1920.png",
+      "actualPixels": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312815136855144/layout-main-moved-2560.png",
+      "actualPixels": [
+        2560,
+        1440
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312813293339060/04-arsenal-1280.png",
+      "actualPixels": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312813293339060/04-arsenal-1920.png",
+      "actualPixels": [
+        2560,
+        1440
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312813293339060/04-arsenal-2560.png",
+      "actualPixels": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312813293339060/11-four-quest-journal-1280.png",
+      "actualPixels": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312813293339060/11-four-quest-journal-1920.png",
+      "actualPixels": [
+        2560,
+        1440
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312813293339060/11-four-quest-journal-2560.png",
+      "actualPixels": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312813293339060/layout-bonus-long-1280.png",
+      "actualPixels": [
+        1280,
+        720
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312813293339060/layout-bonus-long-1920.png",
+      "actualPixels": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312813293339060/layout-bonus-long-2560.png",
+      "actualPixels": [
+        2560,
+        1440
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312813293339060/layout-bonus-scrolled-1280.png",
+      "actualPixels": [
+        1280,
+        720
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312813293339060/layout-bonus-scrolled-1920.png",
+      "actualPixels": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312813293339060/layout-bonus-scrolled-2560.png",
+      "actualPixels": [
+        2560,
+        1440
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312813293339060/layout-bonus-short-1280.png",
+      "actualPixels": [
+        1280,
+        720
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312813293339060/layout-bonus-short-1920.png",
+      "actualPixels": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312813293339060/layout-bonus-short-2560.png",
+      "actualPixels": [
+        2560,
+        1440
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312813293339060/layout-main-moved-1280.png",
+      "actualPixels": [
+        1280,
+        720
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312813293339060/layout-main-moved-1920.png",
+      "actualPixels": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "path": "Logs/UIArt/Captures/639312813293339060/layout-main-moved-2560.png",
+      "actualPixels": [
+        2560,
+        1440
+      ]
+    }
+  ],
+  "limitations": [
+    "Human mouse/controller usability and final artwork acceptance remain manual. Editor SendEvent and runtime pointer/raycast tests were automated; no desktop takeover.",
+    "Geometry preview is not a live rendered game replica. Real content is inspected through paused production Game View.",
+    "Journal columns are constrained width-only. Display order stays with existing modal owners.",
+    "Capture filenames inherit the older test helper naming; actual PNG dimensions are reported, not inferred from names.",
+    "No full Windows build, full-project regression run or unrelated shader sweep."
+  ],
+  "initialTestFailures": [
+    "Dynamic objective fixture compared rect origin across a screenshot-induced resolution change; fixed to compare effective rect at current resolution and preserve container size.",
+    "Disposable EditorWindow test closed a window never shown; fixture now shows it before checking temporary preview lifecycle."
+  ],
+  "sourceScope": "Presentation layout and validation only. Empty saved profile retains production defaults. No world/targeting/ability/save rules changed."
+}

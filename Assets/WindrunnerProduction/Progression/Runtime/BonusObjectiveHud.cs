@@ -12,11 +12,12 @@ namespace Windrunner.Production.Progression
         ProgressionState snapshot;
         string completed = "";
         float completedUntil;
+        Vector2 contentScroll;
         public string DisplayedQuestId { get; private set; }
         public bool Visible => actor && actor.Input != null && !actor.Input.IsGameplayBlocked && !string.IsNullOrEmpty(DisplayedQuestId);
         public bool OccupiesHud => actor && actor.Input != null && !actor.Input.IsGameplayBlocked &&
             (!string.IsNullOrEmpty(DisplayedQuestId) || (!string.IsNullOrEmpty(completed) && Time.unscaledTime < completedUntil));
-        public static Rect ScreenRect => new Rect(28, 170, 310, 260);
+        public static Rect ScreenRect => UILayoutRuntime.Resolve(UIArtScreen.Hud,"bonus",new Rect(28,170,310,260));
         void Update()
         {
             if (owner != actor?.Service)
@@ -39,12 +40,13 @@ namespace Windrunner.Production.Progression
         void OnDisable() => Unbind();
         void OnGUI()
         {
-            if (!catalog || !actor || actor.Input == null || actor.Input.IsGameplayBlocked || snapshot == null) return;
+            if (!UILayoutRuntime.Visible(UIArtScreen.Hud,"bonus") || !catalog || !actor || actor.Input == null || actor.Input.IsGameplayBlocked || snapshot == null) return;
             var q = catalog.definitions.quests.Find(x => x.id == DisplayedQuestId);
             if (q == null && Time.unscaledTime >= completedUntil) return;
             var matrix = ProgressionUiTheme.BeginCanvas(UIArtScreen.BonusObjective);
             UIArtDrawing.Draw(ScreenRect,UIArtScreen.BonusObjective,UIArtPart.Panel);
             GUILayout.BeginArea(ScreenRect);
+            contentScroll=GUILayout.BeginScrollView(contentScroll);
             UIArtDrawing.Label("BONUS OBJECTIVE",UIArtScreen.BonusObjective,UIArtPart.Icon,q==null?UIArtState.Completed:UIArtState.Normal,ProgressionUiTheme.Muted);
             if (q != null)
             {
@@ -61,7 +63,7 @@ namespace Windrunner.Production.Progression
                 }
             }
             else GUILayout.Label(completed + " — Complete", ProgressionUiTheme.Heading);
-            GUILayout.EndArea(); GUI.matrix = matrix;
+            GUILayout.EndScrollView();GUILayout.EndArea(); GUI.matrix = matrix;
         }
     }
 }
