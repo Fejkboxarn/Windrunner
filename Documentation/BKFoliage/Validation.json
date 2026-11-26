@@ -90,6 +90,14 @@
       "passed": "1",
       "failed": "0",
       "failures": []
+    },
+    {
+      "label": "bk-foliage-settings-safe-final",
+      "result": "Passed",
+      "total": "5",
+      "passed": "5",
+      "failed": "0",
+      "failures": []
     }
   ],
   "compilation": "bk-foliage-dependencies-01 exit 0 after final source changes",
@@ -136,5 +144,7 @@
   "developmentCompileFailure": {
     "label": "bk-foliage-final-edit-01",
     "cause": "UnityStats.batches is not available in this Editor; benchmark changed to available drawCalls. Final compilation and tests passed."
-  }
+  },
+  "validationCleanupFix": "Temporary pipeline test cleanup now reloads the original Quality Settings pipeline by asset path after scene unloading. The one uncommitted cleared reference was restored exactly; final five BK tests passed and QualitySettings.asset has no Git diff.",
+  "integrationCheckpoint": "c0ffa08b"
 }

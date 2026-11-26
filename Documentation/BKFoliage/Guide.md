@@ -57,3 +57,5 @@ A 128-grass workload measured original versus regional CPU Publish+Camera.Render
 - Review the looping captures, then exercise gusts/direction in real time using temporary profile copies. Approve all five region transitions in the actual intended placement areas.
 - Inspect close/far mesh-to-impostor transitions and shadow behavior under your final lighting and camera distances.
 - Use the isolated original/proposed preview, explicitly create a copy, register its source folder in Environment Authoring Studio and place it manually. No automated scatter or production prototype replacement is included.
+
+Final validation cleanup: Unity unloaded the saved pipeline object during disposable scene transitions, leaving one Quality Settings override cleared in the working tree. This test-only side effect was never committed. It was restored, and the fixtures now reload the original pipeline by asset path. The final BK suite rerun passed **5/5**, with **no Quality Settings diff after Editor exit**. The earlier global fallback and quality override reference the same pipeline asset, so this does not invalidate the rendered comparisons.

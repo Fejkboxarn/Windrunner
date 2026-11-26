@@ -78,7 +78,7 @@ namespace Windrunner.Foliage.Tests
         }
         [UnityTest] public IEnumerator TerrainInstancesAndComparableSubmission()
         {
-            Directory.CreateDirectory(Output);var old=QualitySettings.renderPipeline;
+            Directory.CreateDirectory(Output);var oldPath=AssetDatabase.GetAssetPath(QualitySettings.renderPipeline);
             var pipe=Object.Instantiate((UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline);pipe.hideFlags=HideFlags.HideAndDontSave;
             var resources=new List<Object>{pipe};var results=new List<string>();
             try
@@ -123,11 +123,11 @@ namespace Windrunner.Foliage.Tests
                 }
                 File.WriteAllLines(Output+"/terrain-and-submission.txt",results);
             }
-            finally{QualitySettings.renderPipeline=old;EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);foreach(var resource in resources)if(resource)Object.DestroyImmediate(resource);}
+            finally{QualitySettings.renderPipeline=string.IsNullOrEmpty(oldPath)?null:AssetDatabase.LoadAssetAtPath<RenderPipelineAsset>(oldPath);EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);foreach(var resource in resources)if(resource)Object.DestroyImmediate(resource);}
         }
         [UnityTest] public IEnumerator RenderedPaletteWindAndDrawerCompatibility()
         {
-            Directory.CreateDirectory(Output);var old=QualitySettings.renderPipeline;var async=ShaderUtil.allowAsyncCompilation;
+            Directory.CreateDirectory(Output);var oldPath=AssetDatabase.GetAssetPath(QualitySettings.renderPipeline);var async=ShaderUtil.allowAsyncCompilation;
             var pipe=Object.Instantiate((UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline);pipe.hideFlags=HideFlags.HideAndDontSave;RenderTexture rt=null;var records=new List<string>();
             try
             {
@@ -188,7 +188,7 @@ namespace Windrunner.Foliage.Tests
                 }
                 Object.DestroyImmediate(profile);
             }
-            finally{OriginalWind(0);QualitySettings.renderPipeline=old;ShaderUtil.allowAsyncCompilation=async;EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);if(rt){rt.Release();Object.DestroyImmediate(rt);}Object.DestroyImmediate(pipe);}
+            finally{OriginalWind(0);QualitySettings.renderPipeline=string.IsNullOrEmpty(oldPath)?null:AssetDatabase.LoadAssetAtPath<RenderPipelineAsset>(oldPath);ShaderUtil.allowAsyncCompilation=async;EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);if(rt){rt.Release();Object.DestroyImmediate(rt);}Object.DestroyImmediate(pipe);}
         }
     }
 }
