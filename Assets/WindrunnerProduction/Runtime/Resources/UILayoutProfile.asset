@@ -12,5 +12,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8e960ef274964a70b7c41a43e889133c, type: 3}
   m_Name: UILayoutProfile
   m_EditorClassIdentifier: Windrunner.Production.Runtime::Windrunner.Production.UILayoutProfile
-  entries: []
+  entries:
+  - screen: 7
+    id: bonus
+    anchor: {x: 0.5, y: 0.5}
+    pivot: {x: 0.5, y: 0.5}
+    offset: {x: 456, y: -32}
+    size: {x: 312, y: 144}
+    minimum: {x: 40, y: 24}
+    maximum: {x: 2400, y: 1400}
+    visible: 1
+    lockAspect: 0
+    padding: 12
+    spacing: 8
+    alignment: 3
   safeMargin: 0
