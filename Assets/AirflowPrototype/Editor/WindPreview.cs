@@ -1,17 +1,40 @@
 using System;
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 using Windrunner.Production.Animation;
 using Windrunner.Production.Feedback;
+using Windrunner.Daggers;
 using Object=UnityEngine.Object;
 
 namespace AirflowPrototype.Editor
 {
-    internal enum WindMove { Idle, Run, Sprint, Jump, Sling }
+    internal enum WindMove { Idle, Run, Sprint, Jump, Sling, Fall, AirDash }
 
     // Isolated presentation harness. No player controllers, progression services or gameplay input.
     internal sealed class WindStage : IDisposable
     {
+        // Several manual graph evaluations can happen during one Editor frame.
+        // Render the current skin explicitly rather than reusing the first GPU skin of the frame.
+        // Only used on the disposable preview clone, never on a gameplay renderer.
+        readonly List<(SkinnedMeshRenderer source,Mesh mesh)> surfaces=new List<(SkinnedMeshRenderer,Mesh)>();
+
+        void PrepareSkins()
+        {
+            foreach(var skin in rig.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                if(!skin.enabled || !skin.sharedMesh)continue;
+                var proxy=new GameObject("Preview skin",typeof(MeshFilter),typeof(MeshRenderer));
+                proxy.transform.SetParent(skin.transform,false);
+                proxy.layer=skin.gameObject.layer;
+                var mesh=new Mesh {name="Preview deformation",hideFlags=HideFlags.HideAndDontSave};
+                mesh.MarkDynamic();
+                surfaces.Add((skin,mesh));
+                proxy.GetComponent<MeshFilter>().sharedMesh=mesh;
+                proxy.GetComponent<MeshRenderer>().sharedMaterials=skin.sharedMaterials;
+                skin.enabled=false;
+            }
+        }
         readonly PreviewRenderUtility studio=new PreviewRenderUtility();
         readonly FeedbackService events=new FeedbackService(null,null,null,null,null,false);
         readonly AirCastSettings cast;
@@ -19,6 +42,17 @@ namespace AirflowPrototype.Editor
         readonly WindrunnerAnimationSession animation;
         readonly Transform pulse;
         readonly Animator rig;
+        readonly DaggerPair pair;
+        readonly Transform[] blades=new Transform[2], grips=new Transform[2];
+        readonly float gameplayFov;
+        public readonly float gameplayDistance;
+        public bool Sheathed { get; private set; }
+        public bool gameplayView;
+        public int Vertices => flow.Vertices+flow.StudyVertices;
+        public Vector3 Foot => rig.GetBoneTransform(HumanBodyBones.LeftFoot).position-rig.transform.position;
+        public Vector3 Wrist => rig.GetBoneTransform(HumanBodyBones.RightHand).position-rig.transform.position;
+        internal Transform Actor => rig.transform;
+        internal float GameplayFov => gameplayFov;
         public readonly WindFlow flow;
         public readonly WindPresentation draft;
         public float yaw=144, distance=3.65f, power=1;
@@ -42,15 +76,29 @@ namespace AirflowPrototype.Editor
                 var actor=studio.InstantiatePrefabInScene(AssetDatabase.LoadAssetAtPath<GameObject>(WindSurface.Hero));
                 rig=actor.GetComponent<Animator>();
                 rig.cullingMode=AnimatorCullingMode.AlwaysAnimate;
+                var tuning=AssetDatabase.LoadAssetAtPath<AirflowMovementSettings>(
+                    "Assets/AirflowPrototype/Generated/Batch1_MovementSettings.asset");
+                gameplayDistance=tuning.cameraDistance;
+                gameplayFov=tuning.baseFov;
+                pair=AssetDatabase.LoadAssetAtPath<DaggerPair>("Assets/WindrunnerFrontend/Daggers/Defaults/Training Daggers.asset");
+                for(int i=0;i<2;i++)
+                {
+                    var hand=rig.GetBoneTransform(i==0?HumanBodyBones.RightHand:HumanBodyBones.LeftHand);
+                    grips[i]=DaggerPlayer.CreateHandGrip(rig,hand,
+                        i==0?HumanBodyBones.RightMiddleProximal:HumanBodyBones.LeftMiddleProximal,hand);
+                    blades[i]=DaggerPlayer.Mount(i==0?pair.rightModel:pair.leftModel,grips[i],Vector3.zero,Vector3.zero).transform;
+                }
                 var profile=AssetDatabase.LoadAssetAtPath<WindrunnerAnimationProfile>(
                     "Assets/WindrunnerProduction/Animation/Generated/WindrunnerAnimationProfile.asset");
                 animation=new WindrunnerAnimationSession(rig,profile,null);
                 if(!animation.TryStartPortable())throw new InvalidOperationException(animation.LastError);
                 animation.BindFeedback(events);
+                Carry(true);
                 request=FeedbackRequest.At(actor.transform);
                 pulse=new GameObject("Preview shot").transform;
                 studio.AddSingleGO(pulse.gameObject);
                 flow=new WindFlow(rig,draft);
+                PrepareSkins();
                 studio.camera.fieldOfView=38;
                 studio.camera.nearClipPlane=.04f;
                 studio.camera.clearFlags=CameraClearFlags.SolidColor;
@@ -63,6 +111,23 @@ namespace AirflowPrototype.Editor
                 for(int i=0;i<30;i++)Tick(1f/60);
             }
             catch {Dispose();throw;}
+        }
+
+        public void Carry(bool back)
+        {
+            Sheathed=back;
+            animation.DaggersSheathed=back;
+            var chest=rig.GetBoneTransform(HumanBodyBones.Chest);
+            for(int i=0;i<2;i++)
+            {
+                var blade=blades[i];
+                bool l=i==1;
+                blade.SetParent(back?chest:grips[i],false);
+                blade.localPosition=back?(l?pair.leftBackOffset:pair.rightBackOffset):(l?pair.leftOffset:pair.rightOffset);
+                blade.localRotation=Quaternion.Euler(back?(l?pair.leftBackEuler:pair.rightBackEuler):(l?pair.leftEuler:pair.rightEuler));
+                var scale=back?(l?pair.leftBackScale:pair.rightBackScale):(l?pair.leftScale:pair.rightScale);
+                blade.localScale=Vector3.Scale((l?pair.leftModel:pair.rightModel).transform.localScale,scale);
+            }
         }
 
         public void Charge()
@@ -81,7 +146,7 @@ namespace AirflowPrototype.Editor
             if(!Charging)return;
             Charging=false;
             Flying=true;
-            pulse.position=Origin;
+            pulse.position=rig.transform.position+Origin;
             travel=0;
             flow.Launch(pulse,Vector3.forward,animation.CastingLeft,perfect,Mathf.Clamp01(hold/cast.fullTimingTime));
             events.Publish(FeedbackKey.CastReleased,request);
@@ -97,28 +162,32 @@ namespace AirflowPrototype.Editor
 
         public void Tick(float dt)
         {
-            float speed=move==WindMove.Idle?0:move==WindMove.Sprint?15:move==WindMove.Sling?26:7.5f;
+            bool dash=move==WindMove.Sprint || move==WindMove.AirDash;
+            float speed=move==WindMove.Idle?0:dash?15:move==WindMove.Sling?26:7.5f;
             bool jump=move==WindMove.Jump, sling=move==WindMove.Sling;
+            bool grounded=!jump && !sling && move!=WindMove.Fall && move!=WindMove.AirDash;
             bool changed=lastMove!=move;
             if(changed)
             {
-                if(lastMove==WindMove.Sprint)events.Publish(FeedbackKey.DashStopped,request);
+                if(lastMove==WindMove.Sprint || lastMove==WindMove.AirDash)events.Publish(FeedbackKey.DashStopped,request);
                 if(lastMove==WindMove.Sling)events.Publish(FeedbackKey.SlingCanceled,request);
-                if(move==WindMove.Sprint)events.Publish(FeedbackKey.DashStarted,request);
+                if(dash)events.Publish(FeedbackKey.DashStarted,request);
                 if(jump)events.Publish(FeedbackKey.Jump,request);
                 if(sling)events.Publish(FeedbackKey.SlingDashStarted,request);
                 lastMove=move;
             }
-            float vertical=jump?4:0;
+            float vertical=jump?4:move==WindMove.Fall?-7:0;
             Vector3 velocity=new Vector3(0,vertical,speed);
-            var motion=new WindrunnerMotionFrame(frame++,dt,velocity,speed,vertical,0,0,0,!jump&&!sling,
+            rig.transform.position+=velocity*dt;
+            var motion=new WindrunnerMotionFrame(frame++,dt,velocity,speed,vertical,0,0,0,grounded,
                 jump&&changed,sling,castDirection:Vector3.forward);
             animation.Evaluate(in motion,false);
+            if(!animation.PortableActive)throw new InvalidOperationException(animation.LastError);
             if(Charging)hold+=dt;
             if(Flying)
             {
                 travel=Mathf.Min(11,travel+cast.pulseSpeed*dt);
-                pulse.position=Origin+Vector3.forward*travel;
+                pulse.position+=Vector3.forward*(cast.pulseSpeed*dt);
                 focus=travel;
                 if(travel>=11)
                 {
@@ -130,26 +199,29 @@ namespace AirflowPrototype.Editor
             else if(linger>0)linger-=dt;
             else if(!Charging)focus=Mathf.MoveTowards(focus,0,dt*12);
             long start=System.Diagnostics.Stopwatch.GetTimestamp();
-            flow.Step(dt,power,velocity,!jump&&!sling,move==WindMove.Sprint,sling,
+            flow.Step(dt,power,velocity,grounded,dash,sling,
                 Charging,animation.CastingLeft,Mathf.Clamp01(hold/cast.fullTimingTime),Vector3.forward);
             drawTime=(float)((System.Diagnostics.Stopwatch.GetTimestamp()-start)*1000000.0/System.Diagnostics.Stopwatch.Frequency);
         }
 
         public void Draw()
         {
+            foreach(var surface in surfaces)surface.source.BakeMesh(surface.mesh);
             var c=studio.camera.transform;
-            Vector3 center=new Vector3(0,1.05f,follow?focus:0);
+            studio.camera.fieldOfView=gameplayView?gameplayFov:38;
+            Vector3 center=rig.transform.position+Vector3.up*1.05f;
+            if(follow && focus>0)center=Vector3.Lerp(center,pulse.position,Mathf.Clamp01(focus/3));
             if(move==WindMove.Sling && !Flying)center=rig.GetBoneTransform(HumanBodyBones.Hips).position;
             float zoom=follow?Mathf.Clamp01(focus/4):0;
             center-=Vector3.forward*zoom*(Flying?1.04f:.2f);
-            c.position=center-Quaternion.Euler(8,yaw,0)*Vector3.forward*(distance+zoom*1.9f);
+            c.position=center-Quaternion.Euler(gameplayView?16:8,yaw,0)*Vector3.forward*(distance+zoom*1.9f);
             c.LookAt(center);
             studio.Render(true);
         }
 
-        public Texture2D Snapshot()
+        public Texture2D Snapshot(int width=768,int height=512)
         {
-            studio.BeginStaticPreview(new Rect(0,0,768,512));
+            studio.BeginStaticPreview(new Rect(0,0,width,height));
             Draw();
             return studio.EndStaticPreview();
         }
@@ -163,6 +235,8 @@ namespace AirflowPrototype.Editor
 
         public void Dispose()
         {
+            foreach(var surface in surfaces)Object.DestroyImmediate(surface.mesh);
+            surfaces.Clear();
             flow?.Dispose();
             animation?.Dispose();
             events.Dispose();
@@ -178,11 +252,42 @@ namespace AirflowPrototype.Editor
         float scale=1;
         double last;
         string issue;
+        int choice;
+        WindPlayer player;
+        WindFlow live;
+        void ClearLive()
+        {
+            if(live!=null && !live.IsDisposed)live.SetStudy(null);
+            live=null;
+        }
+
+        void LiveCompare()
+        {
+            EditorGUILayout.HelpBox("Optional Play Mode comparison uses this player's real AirPower and movement. Closing the window restores Original.",MessageType.Info);
+            var next=(WindPlayer)EditorGUILayout.ObjectField("Player",player,typeof(WindPlayer),true);
+            if(next!=player){ClearLive();player=next;}
+            if(!player && GUILayout.Button("Find active wind player"))player=FindAnyObjectByType<WindPlayer>();
+            using(new EditorGUI.DisabledScope(!player || !player.Active))
+            {
+                int id=live==null || live.IsDisposed || !live.Study?0:(int)live.Study.direction+1;
+                int selected=EditorGUILayout.Popup("Compare aura",id,WindStudies.Names);
+                if(selected!=id)
+                {
+                    ClearLive();
+                    if(selected>0)
+                    {
+                        live=player.Flow;
+                        live.SetStudy(WindStudies.Get(selected));
+                    }
+                }
+            }
+            if(live!=null && GUILayout.Button("Restore original"))ClearLive();
+        }
         [MenuItem("Tools/Windrunner/Wind Preview")]
         static void Open()=>GetWindow<WindPreview>("Wind preview");
         void OnEnable()
         {
-            minSize=new Vector2(510,575);
+            minSize=new Vector2(555,660);
             EditorApplication.playModeStateChanged+=Mode;
         }
         void Mode(PlayModeStateChange state)=>CloseStage();
@@ -191,18 +296,24 @@ namespace AirflowPrototype.Editor
             EditorApplication.playModeStateChanged-=Mode;
             CloseStage();
         }
-        void CloseStage(){stage?.Dispose();stage=null;}
+        void CloseStage(){ClearLive();stage?.Dispose();stage=null;}
         void Update()
         {
             double now=EditorApplication.timeSinceStartup;
             if(!EditorApplication.isPlayingOrWillChangePlaymode && !EditorApplication.isCompiling && issue==null && stage==null)
             {
-                try{stage=new WindStage();}
+                try
+                {
+                    stage=new WindStage {yaw=0,gameplayView=true};
+                    stage.distance=stage.gameplayDistance;
+                    stage.flow.SetStudy(WindStudies.Get(choice));
+                }
                 catch(Exception e){issue=e.Message;Debug.LogException(e);}
                 Repaint();
             }
-            if(stage!=null && !paused && now-last>=1.0/60)
+            if(stage!=null && !paused)
             {
+                if(now-last<1.0/60)return;
                 stage.Tick(Mathf.Min(.05f,(float)(now-last))*scale);
                 Repaint();
             }
@@ -210,6 +321,7 @@ namespace AirflowPrototype.Editor
         }
         void OnGUI()
         {
+            if(Application.isPlaying){LiveCompare();return;}
             if(stage==null)
             {
                 EditorGUILayout.HelpBox(issue??"Preparing the preview in Edit Mode",MessageType.Info);
@@ -217,6 +329,19 @@ namespace AirflowPrototype.Editor
                 return;
             }
             var p=stage.draft;
+            using(new EditorGUILayout.HorizontalScope())
+            {
+                int next=EditorGUILayout.Popup("Compare aura",choice,WindStudies.Names);
+                if(next!=choice)
+                {
+                    choice=next;
+                    stage.flow.SetStudy(WindStudies.Get(choice));
+                    stage.Tick(0);
+                    Repaint();
+                }
+                if(GUILayout.Button("Inspect profile",GUILayout.Width(114)))
+                    Selection.activeObject=choice==0?(Object)Resources.Load<WindPresentation>("WindPresentation"):WindStudies.Get(choice);
+            }
             Rect rect=GUILayoutUtility.GetRect(200,218,GUILayout.ExpandHeight(true),GUILayout.ExpandWidth(true));
             if(Event.current.type==EventType.Repaint)stage.View(rect);
             if(Event.current.type==EventType.MouseDrag && rect.Contains(Event.current.mousePosition))
@@ -225,14 +350,25 @@ namespace AirflowPrototype.Editor
                 Event.current.Use();
                 Repaint();
             }
-            EditorGUILayout.LabelField($"AirPower {stage.flow.Power:P0}    •    {stage.flow.Particles} wisps    •    {stage.flow.Vertices} vertices    •    {stage.drawTime:0} μs CPU");
-            stage.move=(WindMove)GUILayout.Toolbar((int)stage.move,new[]{"Idle","Run","Sprint","Jump","Sling"});
+            EditorGUILayout.LabelField($"AirPower {stage.flow.Power:P0}    •    {stage.flow.Particles} wisps    •    {stage.Vertices} vertices    •    {stage.drawTime:0} μs CPU");
+            stage.move=(WindMove)GUILayout.Toolbar((int)stage.move,new[]{"Idle","Run","Sprint","Jump","Sling","Fall","Air Dash"});
+            using(new EditorGUILayout.HorizontalScope())
+            {
+                if(GUILayout.Button("Gameplay distance")){stage.gameplayView=true;stage.distance=stage.gameplayDistance;stage.yaw=0;}
+                if(GUILayout.Button("Close view")){stage.gameplayView=false;stage.distance=3.58f;stage.yaw=147;}
+                if(GUILayout.Button(stage.Sheathed?"Draw daggers":"Sheathe daggers"))stage.Carry(!stage.Sheathed);
+            }
             stage.yaw=EditorGUILayout.Slider("Orbit",stage.yaw,0,360);
             stage.distance=EditorGUILayout.Slider("Camera distance",stage.distance,1.5f,10);
             stage.power=EditorGUILayout.Slider("Main AirPower",stage.power,0,1);
-            p.ribbonStrength=EditorGUILayout.Slider("Aura ribbons",p.ribbonStrength,0,3);
-            p.air=EditorGUILayout.ColorField("Air",p.air);
-            p.highlight=EditorGUILayout.ColorField("Highlight",p.highlight);
+            if(choice==0)
+            {
+                p.ribbonStrength=EditorGUILayout.Slider("Aura ribbons",p.ribbonStrength,0,3);
+                p.air=EditorGUILayout.ColorField("Air",p.air);
+                p.highlight=EditorGUILayout.ColorField("Highlight",p.highlight);
+            }
+            else
+                EditorGUILayout.HelpBox("Use Inspect profile for this study’s saved colors, strength and motion. Quality below affects the original cast effects.",MessageType.Info);
             p.quality=(WindDetail)EditorGUILayout.EnumPopup("Detail",p.quality);
             using(new EditorGUI.DisabledScope(stage.Charging || stage.Flying))
                 p.castingHands=(WindHands)EditorGUILayout.EnumPopup("Cast hand",p.castingHands);
@@ -252,10 +388,9 @@ namespace AirflowPrototype.Editor
                 { if(stage.Charging)stage.Release();else stage.Charge(); }
                 if(GUILayout.Button("Cancel"))stage.Cancel();
                 if(GUILayout.Button("Reset preview")){CloseStage();scale=1;paused=false;return;}
-                if(GUILayout.Button("Select saved profile"))Selection.activeObject=Resources.Load<WindPresentation>("WindPresentation");
-                if(GUILayout.Button("Before / after"))EditorUtility.OpenWithDefaultApp(System.IO.Path.GetFullPath("Documentation/WindComparison.jpg"));
+                if(GUILayout.Button("Comparison gallery"))EditorUtility.OpenWithDefaultApp(System.IO.Path.GetFullPath("Documentation/WindStudies.html"));
             }
-            EditorGUILayout.LabelField("Preview overrides are temporary. Edit the saved profile separately, then reset.");
+            EditorGUILayout.LabelField("Window adjustments are temporary. Edits made in the Inspector persist.");
         }
     }
 }

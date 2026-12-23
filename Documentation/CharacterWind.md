@@ -1,11 +1,13 @@
 # Character wind • artist guide
 
+For the optional original, A, B and C comparison, see [Wind direction studies](WindDirectionStudies.md) and the [synchronized gallery](WindStudies.html). The saved production configuration remains the original.
+
 Open **Tools → Windrunner → Wind Preview** in Edit Mode. The preview loads the Thief prefab and the production portable profile into a separate preview scene. No player controllers, save session, inventory, camera input or quest services are started.
 
 1. Choose Idle, Run, Sprint, Jump or Sling. Drag the image to orbit. Use Camera distance to check the silhouette. Use Drain and Refill or scrub Main AirPower.
 2. Choose a hand and press Charge. Let the hold settle. Select Perfect if desired, then Release. Track shot pans to the effect. Turn it off for a fixed composition. Use 0.1 playback and Step for the first few frames. Cancel discards the synthetic shot. The preview flies straight for 11 m at the project settings speed. Perfect here is a visual switch, independent of gameplay timing.
 3. Test the three quality levels, ribbon strength and both colors. The statistics cover active detached wisps, submitted vertices and CPU time to update presentation. The isolated graph can pose locomotion and actions. Its synthetic movement does not reproduce gameplay collision, target motion, equipment or cloth physics.
-4. **Select saved profile** opens [WindPresentation.asset](../Assets/AirflowPrototype/Runtime/Wind/Resources/WindPresentation.asset). Make intentional changes there. **Reset preview** reloads the asset, clears temporary changes and resets playback. To restore shipped tuning after saving asset edits, restore only that asset from the local checkpoint. Before / after opens [the captured comparison](WindComparison.jpg).
+4. With **Original** selected, **Inspect profile** opens [WindPresentation.asset](../Assets/AirflowPrototype/Runtime/Wind/Resources/WindPresentation.asset). Its Inspector edits persist. **Reset preview** reloads the asset, clears temporary adjustments and resets playback. **Comparison gallery** opens the latest studies. The [earlier captured comparison](WindComparison.jpg) remains available.
 5. In Play Mode use the traversal acceptance lane. Compare both wrists at normal speed and while jumping, hold on a near and a distant node, release early, at perfect timing and late, then interrupt by losing the target. Confirm the reward and audio arrive once. Test changing direction during a dash and an offensive Sling. Check the clothing, hair, drawn and stowed daggers in shade and against bright sky. Drain the main meter while a reserve is available and verify a clean silhouette after the last wisp dies.
 
 ## Tuning

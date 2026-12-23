@@ -605,14 +605,35 @@ namespace Windrunner.Production.Tests
                 for(int i=0;i<60;i++)yield return null;
                 flow=Prop<object>(wind,"Flow");
                 Assert.AreEqual(Prop<float>(power,"Normalized"),ReadWind<float>("Power"),.005f);
+                // Compare on the real bound player. The selector must never edit the resource or
+                // survive destruction of its presentation owner.
+                Assert.IsNull(ReadWind<Object>("Study"));
+                foreach(string name in new[]{"WhisperingCurrents","StormThreads","TempestEnergy"})
+                {
+                    var study=UnityEditor.AssetDatabase.LoadMainAssetAtPath(
+                        "Assets/AirflowPrototype/Editor/WindStudies/"+name+".asset");
+                    Assert.IsNotNull(study);
+                    flow.GetType().GetMethod("SetStudy").Invoke(flow,new object[]{study});
+                    yield return null;
+                    yield return null;
+                    Assert.AreSame(study,ReadWind<Object>("Study"));
+                    Assert.Greater(ReadWind<int>("StudyVertices"),0);
+                    Assert.Zero(ReadWind<int>("Vertices"));
+                    Assert.AreEqual(1f,Prop<float>(power,"Normalized"),.005f);
+                    Assert.AreEqual(Prop<float>(power,"Normalized"),ReadWind<float>("Power"),.005f);
+                    Assert.AreEqual(1,rig.GetComponentsInChildren<MeshRenderer>(true).Count(r=>r.name=="Wind currents" && r.enabled));
+                }
                 for(int i=0;i<2;i++)
                 {
                     presentation.enabled=false;
                     yield return null;
                     Assert.IsNull(Prop<object>(wind,"Flow"));
+                    Assert.IsTrue(ReadWind<bool>("IsDisposed"));
                     presentation.enabled=true;
                     yield return null;yield return null;
                     Assert.IsTrue(Prop<bool>(wind,"Active"));
+                    flow=Prop<object>(wind,"Flow");
+                    Assert.IsNull(ReadWind<Object>("Study"));
                     Assert.AreEqual(1,rig.GetComponentsInChildren<MeshRenderer>(true).Count(r=>r.name=="Wind currents"));
                 }
             }

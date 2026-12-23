@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wind studies · Character VFX review</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--a:#91e7db;--dim:#a5b8c5;--border:#2c414e}
+body{margin:0;background:#0b141b;color:#eff8f8;font:14px/1.35 "Segoe UI",sans-serif}
+main{width:min(1650px,96%);margin:auto;padding:16px 0}
+header,nav,footer,.transport,.pair{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header{margin-bottom:13px;gap:14px}
+h1{font-size:23px;margin:0;font-weight:600;letter-spacing:-.6px}
+small,.tag{font:600 11px/1.2 "Segoe UI",sans-serif;letter-spacing:1.55px;color:var(--a);text-transform:uppercase}
+#shot{margin-left:auto;color:var(--dim);font-size:13px}
+button,select{cursor:pointer;background:#14222c;color:inherit;font:inherit;border:1px solid var(--border);padding:7px 12px;border-radius:6px}
+button:hover,select:hover{border-color:var(--a)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+button[aria-pressed=true],#play{background:var(--a);color:#082129;border-color:transparent;font-weight:600}
+nav{gap:5px}
+nav button{padding:6px 10px;font-size:13px}
+.grid{margin:12px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;height:max(420px,calc(100dvh - 211px));grid-template-rows:repeat(2,minmax(0,1fr))}
+.grid.solo{grid-template-columns:100%;grid-template-rows:100%}
+.grid.duo{grid-template-rows:100%}
+.view{position:relative;overflow:hidden;padding:0;background:#212d3b;display:flex;align-items:center;justify-content:center;border-radius:8px}
+[hidden]{display:none!important}
+canvas{width:100%;height:100%;object-fit:contain;transform:scale(var(--zoom,1))}
+.title{display:flex;align-items:center;gap:9px;position:absolute;top:11px;left:13px;font-size:14px;font-weight:600;text-shadow:0 1px 3px #111}
+.tag{color:#0e2230;background:#9fc1da;letter-spacing:0;border-radius:4px;padding:4px 7px;text-shadow:none}
+.view:nth-child(2) .tag{background:#dce7dc}.view:nth-child(3) .tag{background:#81e7d9}.view:nth-child(4) .tag{background:#bcc6ff}
+.transport input{min-width:100px;flex:1;accent-color:var(--a);cursor:pointer}
+output{color:var(--a);font:13px Consolas,monospace;text-align:center;min-width:64px}
+#play{min-width:74px}
+footer{justify-content:space-between;font-size:12px;color:var(--dim);margin-top:11px}
+#error{color:#ffc991;display:block;margin:10px 0}
+@media(max-width:850px){.grid{height:59vh}.grid.duo{grid-template-columns:1fr;grid-template-rows:repeat(2,1fr)}.title{font-size:11px;top:5px;left:4px;gap:4px}#shot{margin:0}.transport{gap:4px}.pair{flex:1 0 100%}nav button{font-size:12px;padding:5px}main{padding-top:8px}}
+</style>
+<main>
+<header><small>Character VFX</small><h1>Wind studies</h1><span id="shot"></span><output id="power"></output></header>
+<nav aria-label="Motion and angle" id="cases"></nav>
+<div role="alert" id="error" hidden>
+  Motion files unavailable. The comparison below shows matching crops from idle, run and sprint.
+  See <a href="WindDirectionStudies.md">capture instructions</a> to rebuild Logs/AuraStudies.
+  <img src="WindStudies.png" alt="Original and studies A, B and C at full AirPower" style="display:block;width:100%;max-width:1430px;margin:12px auto">
+</div>
+<section class="grid" id="grid" aria-label="Synchronized Unity captures"></section>
+<div class="transport">
+  <button id="play">Pause</button>
+  <button id="prev" aria-label="Previous frame">‹</button><button id="next" aria-label="Next frame">›</button>
+  <input id="frame" aria-label="Frame" type="range" min="0" max="59" value="0">
+  <output id="index"></output>
+  <div class="pair">
+    <select aria-label="Playback speed" id="speed"><option value="1">1× speed</option><option value=".5">½ speed</option><option value=".25">¼ speed</option></select>
+    <select aria-label="Frame crop" id="zoom"><option value="1">Full frame</option><option value="2.25">2.25× crop</option><option value="3.1">3.1× crop</option></select>
+    <select aria-label="Versions" id="compare">
+      <option value="0123">All four</option><option value="01">Original + A</option><option value="02">Original + B</option><option value="03">Original + C</option>
+      <option value="12">A + B</option><option value="23">B + C</option><option value="13">A + C</option>
+      <option value="0">Original</option><option value="1">Whispering Currents</option><option value="2">Storm Threads</option><option value="3">Tempest Energy</option>
+    </select>
+  </div>
+</div>
+<footer><span>Click a view to isolate or return · Space to pause · ← → to step · Clips restart at the cut</span><span>Unity 6000.6.2f1 &nbsp; / &nbsp; 1152 × 864 &nbsp; / &nbsp; 20 fps</span></footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const clips=[
+ ['Idle25','Idle 25%','Rear',60],['Idle50','Idle 50%','Rear',60],['Idle100','Idle 100%','Rear',60],
+ ['Run','Run','Rear 30° · 7.5 m/s',60],['Sprint','Sprint','Rear 30° · 15 m/s',60],
+ ['Airborne','Jump → fall','Rear · airborne',30],['Drain','Drain','Rear · 100% → 0%',44],
+ ['Front','Front','Front · idle',30],['Side','Side','Side · idle',30],['Close','Detail','Front 147° · idle',30],
+ ['Dash','Air Dash','Rear · 15 m/s',30],['Sling','Air Sling','Side 62° · 26 m/s',30],
+ ['Cast','Air Cast','Charge → cancel · −135°',30],['Drawn','Daggers out','Rear 30° · 15 m/s',30]
+];
+const names=['Original','Whispering Currents','Storm Threads','Tempest Energy'];
+const grid=$('grid'),frame=$('frame'),zoom=$('zoom'),compare=$('compare');
+let clip,index=0,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,last=0;
+let cache=new Map(),previous='0123',pending=true;
+const views=names.map((name,i)=>{
+ const b=document.createElement('button');
+ b.className='view';
+ b.innerHTML='<canvas width="1152" height="864"></canvas><span class="title"><span class="tag">'+['REF','A','B','C'][i]+'</span>'+name+'</span>';
+ grid.append(b);
+ b.onclick=()=>{
+   if(compare.value.length===1)compare.value=previous;
+   else {previous=compare.value;compare.value=String(i);}
+   layout();
+ };
+ return b;
+});
+const ctx=views.map(b=>b.firstChild.getContext('2d',{alpha:false}));
+const tabs=clips.map(c=>{
+ const b=document.createElement('button');
+ b.textContent=c[1]; b.onclick=()=>load(c); $('cases').append(b);
+ return b;
+});
+function layout(){
+ views.forEach((v,i)=>v.hidden=!compare.value.includes(i));
+ grid.className='grid '+(compare.value.length===1?'solo':compare.value.length===2?'duo':'');
+ grid.style.setProperty('--zoom',zoom.value);
+}
+compare.onchange=()=>{previous='0123';layout();};
+zoom.onchange=layout;
+function load(c){
+ clip=c; index=0; last=0; cache.clear(); pending=true;
+ $('error').hidden=true;grid.hidden=false;
+ tabs.forEach((t,i)=>t.setAttribute('aria-pressed',String(clips[i]===c)));
+ frame.max=c[3]-1; frame.value=0;
+ const near=c[0]==='Close'||c[0]==='Cast';
+ $('shot').textContent=c[2]+(near?' · 3.58 m · 38° FOV':' · 6 m · 65° FOV');
+ zoom.value=near?'1':'2.25';
+ layout();
+ for(const x of ctx)x.clearRect(0,0,1152,864);
+}
+function row(f){
+ if(!cache.has(f)){
+  const images=names.map((_,i)=>{
+   const img=new Image();
+   img.src='../Logs/AuraStudies/'+clip[0]+'/'+i+'-'+String(f).padStart(2,'0')+'.png';
+   return img;
+  });
+  cache.set(f,images);
+ }
+ return cache.get(f);
+}
+// Bound the lookahead and never present a mixture of two sample times.
+function draw(){
+ const images=row(index);
+ if(images.some(im=>im.complete&&!im.naturalWidth)){
+   $('error').hidden=false;
+   grid.hidden=true;
+   pending=false; setPlaying(false);return false;
+ }
+ for(let n=1;n<7;n++)row((index+n)%clip[3]);
+ for(const key of cache.keys())if((key-index+clip[3])%clip[3]>=7)cache.delete(key);
+ if(images.some(im=>!im.complete))return false;
+ images.forEach((im,i)=>ctx[i].drawImage(im,0,0));
+ frame.value=index;
+ $('index').textContent=(index+1)+' / '+clip[3];
+ const p=clip[0]==='Drain'?Math.max(0,100-index*100/28):clip===clips[0]?25:clip===clips[1]?50:100;
+ $('power').textContent=Math.round(p)+'% AirPower';
+ pending=false;return true;
+}
+function setPlaying(on){playing=on;$('play').textContent=on?'Pause':'Play';last=0;}
+function seek(f){setPlaying(false);index=(f+clip[3])%clip[3];pending=true;}
+$('play').onclick=()=>setPlaying(!playing);
+$('prev').onclick=()=>seek(index-1); $('next').onclick=()=>seek(index+1);
+frame.oninput=()=>seek(Number(frame.value));
+document.addEventListener('keydown',e=>{
+ if(e.target.matches('input,select')||e.ctrlKey||e.altKey||e.metaKey)return;
+ if(e.code==='Space')setPlaying(!playing);
+ else if(e.key==='ArrowRight')seek(index+1);
+ else if(e.key==='ArrowLeft')seek(index-1);
+ else return;
+ e.preventDefault();
+});
+function loop(now){
+ const interval=50/Number($('speed').value);
+ if(!pending && playing && now-last>=interval){
+   index=(index+1)%clip[3]; pending=true;
+ }
+ if(pending && draw())last=last && now-last<2*interval?last+interval:now;
+ requestAnimationFrame(loop);
+}
+load(clips[2]);setPlaying(playing);requestAnimationFrame(loop);
+</script>
+</html>

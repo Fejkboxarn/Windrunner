@@ -108,9 +108,19 @@ namespace AirflowPrototype
             right=(arms[0].shoulder.position-arms[1].shoulder.position).normalized;
             up=(chest.position-hips.position).normalized;
             forward=Vector3.Cross(right,up).normalized;
-            if(Power>0)
-                Body(grounded,charging,Left(animatedLeft),target>0,dt);
-            Drift(dt);
+#if UNITY_EDITOR
+            if(studyStrips!=null && study && study.material && study.material.shader.isSupported)
+                StudyBody(dt,velocity,grounded,charging,Left(animatedLeft),target>0);
+            else
+#endif
+            {
+#if UNITY_EDITOR
+                if(studyStrips!=null)SetStudy(null);
+#endif
+                if(Power>0)
+                    Body(grounded,charging,Left(animatedLeft),target>0,dt);
+                Drift(dt);
+            }
             if(charging)
             {
                 Gather(Left(animatedLeft),charge,aim);
@@ -259,6 +269,9 @@ namespace AirflowPrototype
 
         public void Reset()
         {
+#if UNITY_EDITOR
+            ResetStudy();
+#endif
             Power=emission=surge=0;
             ActiveShots=0;
             Particles=0;
@@ -268,6 +281,13 @@ namespace AirflowPrototype
             strips.Clear();
             strips.Upload();
         }
-        public void Dispose() => strips.Dispose();
+        public void Dispose()
+        {
+#if UNITY_EDITOR
+            SetStudy(null);
+            IsDisposed=true;
+#endif
+            strips.Dispose();
+        }
     }
 }
