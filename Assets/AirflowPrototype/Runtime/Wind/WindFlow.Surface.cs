@@ -15,6 +15,7 @@ namespace AirflowPrototype
         public bool RegionView { get; set; }
         public float SurfaceClock=>layer?.Clock??0;
         public int SurfaceCount=>layer?.Visible??0;
+        public float? PreviewLift { get; set; }
         public void SetSurface(SurfaceWindProfile profile)
         {
             if(IsDisposed)return;
@@ -46,6 +47,7 @@ namespace AirflowPrototype
             static readonly int Controls=Shader.PropertyToID("_Controls");
             static readonly int Travel=Shader.PropertyToID("_Travel");
             static readonly int Map=Shader.PropertyToID("_Map");
+            static readonly int Lift=Shader.PropertyToID("_Lift");
 
             public SurfaceLayer(Animator rig,SurfaceWindProfile profile)
             {
@@ -73,6 +75,12 @@ namespace AirflowPrototype
                         copy.updateWhenOffscreen=source.updateWhenOffscreen;
                         copy.forceMatrixRecalculationPerRender=source.forceMatrixRecalculationPerRender;
                         copy.localBounds=source.localBounds;
+                        if(map.region==SurfaceBinding.Region.Exposed)
+                        {
+                            var bounds=copy.localBounds;
+                            bounds.Expand(.05f/Mathf.Max(.001f,Mathf.Abs(copy.transform.lossyScale.x)));
+                            copy.localBounds=bounds;
+                        }
                         copy.renderingLayerMask=source.renderingLayerMask;
                         copy.shadowCastingMode=ShadowCastingMode.Off;
                         copy.receiveShadows=false;
@@ -100,7 +108,7 @@ namespace AirflowPrototype
                 foreach(var pair in pairs)if(pair.copy)pair.copy.enabled=false;
             }
 
-            public void Step(float dt,float power,bool diagnostic)
+            public void Step(float dt,float power,bool diagnostic,float? previewLift)
             {
                 Visible=0;
                 var profile=Profile;
@@ -114,6 +122,8 @@ namespace AirflowPrototype
                 var controls=new Vector4(profile.coverage.Evaluate(power),profile.opacity.Evaluate(power),
                     profile.brightness.Evaluate(power),diagnostic?1:0);
                 block.SetVector(Controls,controls);
+                block.SetVector(Lift,new Vector4(diagnostic?0:Mathf.Clamp(previewLift??profile.liftMillimetres,0,25)*.001f*power,
+                    profile.alongFingers*Clock,profile.upNeck*Clock,0));
                 block.SetVector(Travel,new Vector4(profile.wristToShoulder,profile.aroundScarf,
                     profile.acrossLeather,profile.downCloth)*Clock);
                 foreach(var pair in pairs)
@@ -132,7 +142,9 @@ namespace AirflowPrototype
                     block.SetTexture(PaintMask,map.paint?map.paint:Texture2D.whiteTexture);
                     float cloth=map.region==SurfaceBinding.Region.Sash?profile.sash:
                         map.region==SurfaceBinding.Region.Hood?profile.hood:profile.scarf;
-                    block.SetVector(Weights,new Vector4(profile.arms,profile.shoulders,profile.chest,cloth));
+                    block.SetVector(Weights,map.region==SurfaceBinding.Region.Exposed?
+                        new Vector4(profile.arms,profile.fingers,profile.neck,0):
+                        new Vector4(profile.arms,profile.shoulders,profile.chest,cloth));
                     block.SetVector(Map,new Vector4((int)map.region,profile.deflection,profile.scale,Clock));
                     r.SetPropertyBlock(block);
                 }

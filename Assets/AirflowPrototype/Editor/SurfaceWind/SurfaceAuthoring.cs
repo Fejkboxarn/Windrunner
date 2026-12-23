@@ -25,10 +25,10 @@ namespace AirflowPrototype.Editor
             return t;
         }
 
-        static SurfaceBinding Chart(Animator rig,SkinnedMeshRenderer skin,SurfaceBinding.Region region)
+        internal static SurfaceBinding Chart(Animator rig,SkinnedMeshRenderer skin,SurfaceBinding.Region region,byte[] regions=null)
         {
             var mesh=skin.sharedMesh;
-            var data=Data(skin.name+" Field",256,(mesh.vertexCount*2+255)/256,TextureFormat.RGBAHalf,false);
+            var data=Data(skin.name+(regions==null?" Field":" Skin"),256,(mesh.vertexCount*2+255)/256,TextureFormat.RGBAHalf,false);
             var positions=new Mesh();
             skin.BakeMesh(positions);
             var points=positions.vertices;
@@ -63,7 +63,7 @@ namespace AirflowPrototype.Editor
                     Vector3.LerpUnclamped(elbow,shoulder,(t-joint)/(1-joint));
                 var radial=v-center;
                 var longitudinal=t*line;
-                pixels[i*2]=new Color(p.x,p.y,p.z,Clamp01(arm));
+                pixels[i*2]=new Color(p.x,p.y,p.z,regions==null?Clamp01(arm):regions[i]);
                 pixels[i*2+1]=new Color(longitudinal,Vector3.Dot(radial,across),radial.z,v.x);
             }
             data.SetPixels(pixels);

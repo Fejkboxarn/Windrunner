@@ -159,6 +159,87 @@ namespace Windrunner.Production.Tests
         }
 
         [Test]
+        public void SkinOnlyIslandsExcludeSleevesGlovesAndClothAcrossOutfits()
+        {
+            var skin=AssetDatabase.LoadMainAssetAtPath(Root+"SkinWind.asset");
+            Assert.IsNotNull(skin);
+            Call("SetSurface",skin);
+            Assert.AreEqual(3,Copies().Length);
+            var block=new MaterialPropertyBlock();
+            var outfit=actor.GetComponent<ThiefAppearance>();
+            foreach(var variant in new[]{ThiefAppearance.Outfit.HoodDown,ThiefAppearance.Outfit.HoodUp,ThiefAppearance.Outfit.Unclothed})
+            {
+                outfit.SetOutfit(variant);
+                Tick(1);
+                bool bare=variant==ThiefAppearance.Outfit.Unclothed;
+                var active=Copies().Where(c=>c.enabled && c.gameObject.activeInHierarchy).ToArray();
+                Assert.AreEqual(bare?1:2,active.Length);
+                foreach(var copy in active)
+                {
+                    var src=copy.transform.parent.GetComponent<SkinnedMeshRenderer>();
+                    bool main=src.name=="Thief_Main";
+                    Assert.AreEqual(bare?"Thief_BodyNude":main?"Thief_Main":"Thief_Head (NON-NUDE BODY)",src.name);
+                    Assert.AreSame(src.sharedMesh,copy.sharedMesh);
+                    CollectionAssert.AreEqual(src.bones,copy.bones);
+                    var material=copy.sharedMaterial;
+                    Assert.IsTrue(material.IsKeywordEnabled("_EXPOSED_SKIN"));
+                    Assert.IsFalse(ShaderUtil.ShaderHasError(material.shader));
+                    Assert.AreEqual(4,material.GetFloat("_WindDepth"));
+                    Assert.AreEqual(2,material.GetFloat("_WindCull"));
+                    copy.GetPropertyBlock(block);
+                    var chart=(Texture2D)block.GetTexture("_Coordinates");
+                    var data=chart.GetPixels();
+                    var tags=Enumerable.Range(0,src.sharedMesh.vertexCount).Select(i=>(int)data[2*i].a).ToArray();
+                    int[] counts=Enumerable.Range(1,4).Select(k=>tags.Count(t=>t==k)).ToArray();
+                    CollectionAssert.AreEqual(bare?new[]{514,0,340,1196}:main?new[]{232,730,0,0}:new[]{0,0,331,0},counts);
+                    var triangles=src.sharedMesh.triangles;
+                    for(int i=0;i<triangles.Length;i+=3)
+                        if(tags[triangles[i]]!=tags[triangles[i+1]] || tags[triangles[i]]!=tags[triangles[i+2]])
+                            Assert.Fail($"Mixed region triangle on {src.name} at {i}");
+                }
+            }
+        }
+
+        [Test]
+        public void LiftIsBoundedPowerScaledAndTemporaryWithFlatDiagnosticAndBackup()
+        {
+            var skin=AssetDatabase.LoadMainAssetAtPath(Root+"SkinWind.asset");
+            Call("SetSurface",skin);
+            var arm=Copies().Single(c=>c.name.EndsWith("Thief_Main"));
+            var block=new MaterialPropertyBlock();
+            float Lift(float power)
+            {
+                Tick(power,2);
+                arm.GetPropertyBlock(block);
+                return block.GetVector("_Lift").x;
+            }
+            float initial=Lift(1);
+            using var config=new SerializedObject(skin);
+            Assert.AreEqual(config.FindProperty("liftMillimetres").floatValue*.001f,initial,.00001f);
+            Assert.AreEqual(initial*.5f,Lift(.5f),.00001f);
+            var slider=type.GetProperty("PreviewLift");
+            slider.SetValue(flow,99f);
+            Assert.AreEqual(.025f,Lift(1),.00001f);
+            type.GetProperty("RegionView").SetValue(flow,true);
+            Assert.Zero(Lift(1));
+            type.GetProperty("RegionView").SetValue(flow,false);
+            slider.SetValue(flow,-1f);
+            Assert.Zero(Lift(1));
+            slider.SetValue(flow,null);
+            Assert.AreEqual(initial,Lift(1));
+            Tick(0);
+            Assert.Zero(Read<int>("SurfaceCount"));
+            slider.SetValue(flow,21f);
+            Call("SetSurface",profile);
+            Assert.IsNull(slider.GetValue(flow));
+            Tick(1);
+            var backup=Copies().First().sharedMaterial;
+            Assert.IsFalse(backup.IsKeywordEnabled("_EXPOSED_SKIN"));
+            Assert.AreEqual(3,backup.GetFloat("_WindDepth"));
+            Assert.AreEqual(5,Read<int>("SurfaceCount"));
+        }
+
+        [Test]
         public void RepeatedSwitchingDoesNotReplaceMaterialsOrAccumulateOverlays()
         {
             var src=rig.GetComponentsInChildren<SkinnedMeshRenderer>().Single(r=>r.name=="Thief_Main");

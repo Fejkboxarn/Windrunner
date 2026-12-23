@@ -14,6 +14,8 @@ Shader "Windrunner/Studies/Surface Wind"
         _FarContrast("Gameplay distance contrast",Range(0,1))=.71
         [HideInInspector] _Coordinates("Rest chart",2D)="black"{}
         [HideInInspector] _PaintMask("Region paint",2D)="white"{}
+        [HideInInspector] _WindDepth("Depth comparison",Float)=3
+        [HideInInspector] _WindCull("Cull mode",Float)=0
     }
     SubShader
     {
@@ -21,12 +23,13 @@ Shader "Windrunner/Studies/Surface Wind"
         Pass
         {
             Name "Surface"
-            ZTest Equal ZWrite Off Cull Off
+            ZTest [_WindDepth] ZWrite Off Cull [_WindCull]
             Blend One OneMinusSrcAlpha
             HLSLPROGRAM
             #pragma target 4.5
             #pragma vertex Vert
             #pragma fragment Frag
+            #pragma multi_compile_local _ _EXPOSED_SKIN
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             TEXTURE2D(_Coordinates);
             TEXTURE2D(_Stroke); SAMPLER(sampler_Stroke);
@@ -37,7 +40,7 @@ Shader "Windrunner/Studies/Surface Wind"
             TEXTURE2D(_Leather); SAMPLER(sampler_Leather);
             TEXTURE2D(_PaintMask); SAMPLER(sampler_PaintMask);
             CBUFFER_START(UnityPerMaterial)
-                float4 _Weights, _Controls, _Map, _Travel, _Wash, _Tip;
+                float4 _Weights, _Controls, _Map, _Travel, _Wash, _Tip, _Lift;
                 float _Erosion, _FarContrast;
             CBUFFER_END
             struct Varyings
@@ -47,13 +50,49 @@ Shader "Windrunner/Studies/Surface Wind"
                 float4 arm:TEXCOORD1;
                 float2 uv:TEXCOORD2;
             };
-            Varyings Vert(float3 position:POSITION,float2 uv:TEXCOORD0,uint id:SV_VertexID)
+            #if defined(_EXPOSED_SKIN)
+            // The tag is constant across each connected island. Region edges therefore
+            // cannot bleed between glove and fingertip, or from the neck onto the face.
+            float3 SkinAreas(float4 rest)
+            {
+                float3 p=rest.xyz;
+                float tag=round(rest.w);
+                float side=smoothstep(.019,.046,abs(p.x))*smoothstep(-.07,-.029,p.z)*(1-smoothstep(.04,.073,p.z));
+                side*=smoothstep(1.38,1.42,p.y)*(1-smoothstep(1.477,1.508,p.y));
+                float fingers=tag==2?1:0;
+                // The gloveless mesh has fingers joined to the palm.
+                if(tag==4)fingers=1-smoothstep(.93,.957,p.y-.036*smoothstep(.115,.155,-p.z));
+                return float3(tag==1?smoothstep(.19,.235,abs(p.x)):0,fingers,tag==3?side:0)*_Weights.xyz;
+            }
+            float3 SkinTravel(float3 p,float alongArm)
+            {
+                return float3(alongArm*3.6,(p.y-.85)*9,(p.y-1.39)*8.5)*_Map.z;
+            }
+            #endif
+            Varyings Vert(float3 position:POSITION,float3 normal:NORMAL,float2 uv:TEXCOORD0,uint id:SV_VertexID)
             {
                 Varyings o;
                 o.pos=GetVertexPositionInputs(position).positionCS;
                 uint2 texel=uint2((id&127u)*2u,id>>7);
                 o.rest=LOAD_TEXTURE2D(_Coordinates,texel);
                 o.arm=LOAD_TEXTURE2D(_Coordinates,texel+uint2(1,0));
+                #if defined(_EXPOSED_SKIN)
+                float3 weights=SkinAreas(o.rest);
+                if(_Lift.x>0 && any(weights>0))
+                {
+                    float3 phase=SkinTravel(o.rest.xyz,o.arm.x)-float3(_Travel.x,_Lift.yz);
+                    float3 crest=.5+.5*cos(6.283185*(phase-.38));
+                    float3 shape=.14+.86*crest*crest;
+                    // Settle back onto the skin before the sleeve and glove cuffs.
+                    if(o.rest.w==1 && uv.x<1)
+                        shape.x*=smoothstep(.19,.24,o.arm.x)*(1-smoothstep(.262,.302,o.arm.x));
+                    if(o.rest.w==2)
+                        shape.y*=1-smoothstep(.907,.94,o.rest.y-.032*smoothstep(.12,.15,-o.rest.z));
+                    float lift=_Lift.x*dot(weights*shape,float3(1,.22,.28));
+                    float3 ws=TransformObjectToWorld(position)+TransformObjectToWorldNormal(normal)*lift;
+                    o.pos=TransformWorldToHClip(ws);
+                }
+                #endif
                 o.uv=uv;
                 return o;
             }
@@ -90,6 +129,9 @@ Shader "Windrunner/Studies/Surface Wind"
             {
                 float3 p=i.rest.xyz;
                 float4 paint=SAMPLE_TEXTURE2D(_PaintMask,sampler_PaintMask,i.uv);
+                #if defined(_EXPOSED_SKIN)
+                float4 areas=float4(SkinAreas(i.rest)*paint.rgb,0);
+                #else
                 float arm=smoothstep(.04,.87,i.rest.w)*smoothstep(-.085,.024,i.arm.x);
                 float top=smoothstep(.99,1.19,p.y);
                 float3 dye=SAMPLE_TEXTURE2D(_Leather,sampler_Leather,i.uv).rgb;
@@ -100,6 +142,7 @@ Shader "Windrunner/Studies/Surface Wind"
                 if(_Map.x>3.5)areas=float4(arm,0,0,0);
                 else if(_Map.x>.5)areas=float4(0,0,0,1);
                 areas*=paint*_Weights;
+                #endif
                 float mask=dot(areas,float4(1,1,1,1));
                 // Preserve fine crests as a bracer shrinks to a handful of pixels.
                 float distanceFade=smoothstep(3.5,6.0,rcp(i.pos.w))*_FarContrast;
@@ -111,11 +154,35 @@ Shader "Windrunner/Studies/Surface Wind"
                         areas.z*float3(.4,.14,.95)+areas.w*float3(.95,.12,.32);
                     return half4(colors,.78);
                 }
-                float circle=Angle(p.x,.032-p.z);
                 float sleeve=Angle(i.arm.y,i.arm.z);
-                float vertical=(p.y-1.15)*_Map.z;
                 float across=smoothstep(-.05,.05,p.x);
                 float3 ink=0;
+                #if defined(_EXPOSED_SKIN)
+                float3 travel=SkinTravel(p,i.arm.x);
+                if(areas.x>.001)
+                {
+                    float u=travel.x;
+                    float2 uv=float2(u+.058*sin(6.283*sleeve+u*3)+across*.42,
+                        sleeve+.61*u+.072*sin(u*6+across));
+                    // A narrower trailing stroke stays visible between crests on
+                    // the short stretch of exposed skin between the two cuffs.
+                    float2 filament=uv+float2(-.34*_Travel.x,.24+.049*sin(u*4.3-_Travel.x));
+                    float3 accent=SAMPLE_TEXTURE2D_LOD(_Stroke,sampler_Stroke,filament,lod).rgb;
+                    ink+=(Ink(uv,_Travel.x,lod)+accent*accent.y*.83*smoothstep(.26,.9,_Controls.x))*areas.x;
+                }
+                if(areas.y>.001)
+                {
+                    float2 uv=float2(travel.y+across*.39,abs(p.x)*6+p.z*6+.15*travel.y);
+                    ink+=Ink(uv,_Lift.y,lod)*areas.y;
+                }
+                if(areas.z>.001)
+                {
+                    float2 uv=float2(travel.z+across*.43,(p.z-.03)*6-.13*sin(travel.z*5));
+                    ink+=Ink(uv,_Lift.z,lod)*areas.z;
+                }
+                #else
+                float circle=Angle(p.x,.032-p.z);
+                float vertical=(p.y-1.15)*_Map.z;
                 if(areas.x+areas.y>.001)
                 {
                     float u=i.arm.x*_Map.z*2.56;
@@ -140,6 +207,7 @@ Shader "Windrunner/Studies/Surface Wind"
                     if(_Map.x>2.5)ink+=Ink(float2(-vertical*2.4,p.x*5+p.z*6),_Travel.w,lod)*areas.w;
                     else ink+=Ink(uv,_Travel.y,lod)*areas.w;
                 }
+                #endif
                 half a=saturate((ink.r*.89+ink.b*.28+ink.g*.39)*_Controls.y*(1+distanceFade*.69));
                 half3 tint=lerp(_Wash.rgb,_Tip.rgb,saturate(ink.g*1.42+ink.r*.23+distanceFade*ink.r*.87));
                 return half4(tint*_Controls.z*a,a*.83);

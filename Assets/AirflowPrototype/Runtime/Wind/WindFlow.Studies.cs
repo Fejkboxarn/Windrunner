@@ -41,6 +41,7 @@ namespace AirflowPrototype
             layer?.Dispose();
             layer=null;
             RegionView=false;
+            PreviewLift=null;
             studyStrips?.Dispose();
             studyStrips=null;
             study=next;

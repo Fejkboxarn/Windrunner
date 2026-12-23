@@ -260,7 +260,24 @@ namespace AirflowPrototype.Editor
         double last;
         string issue;
         int choice=1;
-        static readonly string[] Choices={"Original","Surface wind"};
+        static readonly string[] Choices={"Original","Exposed skin","Full surface (backup)"};
+        static SurfaceWindProfile Profile(int id)=>id==1?SkinWindReview.Profile:id==2?SurfaceAuthoring.Profile:null;
+
+        static bool Lift(WindFlow flow)
+        {
+            var profile=flow.SurfaceProfile;
+            if(!profile || !profile.SkinOnly)return false;
+            using(new EditorGUILayout.HorizontalScope())
+            using(new EditorGUI.DisabledScope(flow.RegionView))
+            {
+                EditorGUI.BeginChangeCheck();
+                float mm=EditorGUILayout.Slider("Preview lift (mm)",flow.PreviewLift??profile.liftMillimetres,0,25);
+                bool changed=EditorGUI.EndChangeCheck();
+                if(changed)flow.PreviewLift=mm;
+                if(GUILayout.Button("Use profile",GUILayout.Width(100))){flow.PreviewLift=null;return true;}
+                return changed;
+            }
+        }
         WindPlayer player;
         WindFlow live;
         void ClearLive()
@@ -277,7 +294,7 @@ namespace AirflowPrototype.Editor
             if(!player && GUILayout.Button("Find active wind player"))player=FindAnyObjectByType<WindPlayer>();
             using(new EditorGUI.DisabledScope(!player || !player.Active))
             {
-                int id=live!=null && !live.IsDisposed && live.SurfaceProfile?1:0;
+                int id=live!=null && !live.IsDisposed && live.SurfaceProfile?(live.SurfaceProfile.SkinOnly?1:2):0;
                 int selected=EditorGUILayout.Popup("Compare aura",id,Choices);
                 if(selected!=id)
                 {
@@ -285,13 +302,14 @@ namespace AirflowPrototype.Editor
                     if(selected>0)
                     {
                         live=player.Flow;
-                        live.SetSurface(SurfaceAuthoring.Profile);
+                        live.SetSurface(Profile(selected));
                     }
                 }
             }
             if(live!=null && !live.IsDisposed)
             {
                 live.RegionView=EditorGUILayout.Toggle("Show region masks",live.RegionView);
+                Lift(live);
                 if(GUILayout.Button("Restore original"))ClearLive();
             }
         }
@@ -317,7 +335,7 @@ namespace AirflowPrototype.Editor
                 try
                 {
                     stage=new WindStage(true){yaw=147,distance=3.45f};
-                    if(choice==1)stage.flow.SetSurface(SurfaceAuthoring.Profile);
+                    if(choice!=0)stage.flow.SetSurface(Profile(choice));
                 }
                 catch(Exception e){issue=e.Message;Debug.LogException(e);}
                 Repaint();
@@ -346,12 +364,12 @@ namespace AirflowPrototype.Editor
                 if(next!=choice)
                 {
                     choice=next;
-                    stage.flow.SetSurface(choice==1?SurfaceAuthoring.Profile:null);
+                    stage.flow.SetSurface(Profile(choice));
                     stage.Tick(0);
                     Repaint();
                 }
                 if(GUILayout.Button("Inspect profile",GUILayout.Width(114)))
-                    Selection.activeObject=choice==0?(Object)Resources.Load<WindPresentation>("WindPresentation"):SurfaceAuthoring.Profile;
+                    Selection.activeObject=choice==0?(Object)Resources.Load<WindPresentation>("WindPresentation"):Profile(choice);
             }
             Rect rect=GUILayoutUtility.GetRect(200,218,GUILayout.ExpandHeight(true),GUILayout.ExpandWidth(true));
             if(Event.current.type==EventType.Repaint)stage.View(rect);
@@ -368,8 +386,17 @@ namespace AirflowPrototype.Editor
             {
                 if(GUILayout.Button("Gameplay distance")){stage.FrameCamera=null;stage.gameplayView=true;stage.distance=stage.gameplayDistance;stage.yaw=0;}
                 if(GUILayout.Button("Full body")){stage.FrameCamera=null;stage.gameplayView=false;stage.distance=3.45f;stage.yaw=147;}
-                if(GUILayout.Button("Arm"))SurfaceCapture.Frame(stage,"Arm");
-                if(GUILayout.Button("Scarf"))SurfaceCapture.Frame(stage,"Shoulder");
+                if(choice==1)
+                {
+                    if(GUILayout.Button("Arm"))SkinWindReview.Frame(stage,"Arm");
+                    if(GUILayout.Button("Fingers"))SkinWindReview.Frame(stage,"Fingers");
+                    if(GUILayout.Button("Neck"))SkinWindReview.Frame(stage,"Neck");
+                }
+                else
+                {
+                    if(GUILayout.Button("Arm"))SurfaceCapture.Frame(stage,"Arm");
+                    if(GUILayout.Button("Scarf"))SurfaceCapture.Frame(stage,"Shoulder");
+                }
                 if(GUILayout.Button(stage.Sheathed?"Draw daggers":"Sheathe daggers"))stage.Carry(!stage.Sheathed);
             }
             EditorGUI.BeginChangeCheck();
@@ -387,7 +414,9 @@ namespace AirflowPrototype.Editor
             {
                 bool masks=EditorGUILayout.Toggle("Show region masks",stage.flow.RegionView);
                 if(masks!=stage.flow.RegionView){stage.flow.RegionView=masks;stage.Tick(0);Repaint();}
-                EditorGUILayout.LabelField("Cyan arms    •    Gold shoulders    •    Violet torso    •    Rose scarf and cloth");
+                if(Lift(stage.flow)){stage.Tick(0);Repaint();}
+                EditorGUILayout.LabelField(choice==1?"Cyan arms    •    Gold fingers    •    Violet neck sides    •    Masks shown without lift":
+                    "Cyan arms    •    Gold shoulders    •    Violet torso    •    Rose scarf and cloth");
             }
             p.quality=(WindDetail)EditorGUILayout.EnumPopup("Detail",p.quality);
             using(new EditorGUI.DisabledScope(stage.Charging || stage.Flying))

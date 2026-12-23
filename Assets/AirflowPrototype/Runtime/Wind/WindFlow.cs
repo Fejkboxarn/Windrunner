@@ -113,7 +113,7 @@ namespace AirflowPrototype
             forward=Vector3.Cross(right,up).normalized;
 #if UNITY_EDITOR
             if(layer!=null)
-                layer.Step(dt,target<=0?0:Power,RegionView);
+                layer.Step(dt,target<=0?0:Power,RegionView,PreviewLift);
             else if(studyStrips!=null && study && study.material && study.material.shader.isSupported)
                 StudyBody(dt,velocity,grounded,charging,Left(animatedLeft),target>0);
             else

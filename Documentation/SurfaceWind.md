@@ -1,5 +1,22 @@
 # Character surface wind
 
+## Exposed skin
+
+![Unity comparison of three lift settings, elbow flex, fingertips and neck](SkinWind.png)
+
+1. Open **Tools → Windrunner → Wind Preview**. In Edit Mode the default is **Exposed skin**. Use **Arm**, **Fingers** or **Neck** to follow a joint. Pause and drag **Preview lift (mm)** to compare the same pose. **Use profile** clears the temporary override.
+2. **Show region masks** flattens the wind for inspection. Cyan covers bare arms, gold covers fingers and violet covers the sides of the neck. Sleeves, gloves, face, scarf and cloth have no current. The two clothed outfits use separate head and main charts. The third uses its combined body chart.
+3. Use **Inspect profile** to persist settings in [SkinWind.asset](../Assets/AirflowPrototype/Editor/SurfaceWind/SkinWind.asset). **Lift Millimetres** sets the peak at full AirPower, from 0 to 25 mm with a 10 mm default. Fingers use 22% and neck sides use 28% of this peak. Separate weights and signed travel rates adjust all three regions. Optional binding paint uses R for arms, G for fingers and B for neck. White keeps the anatomical weights.
+4. In Play Mode use **Find active wind player → Compare aura → Exposed skin**. Production still starts on **Original**. Closing the window restores it. **Full surface (backup)** selects the previous profile and material. Local tag `backup/surface-wind-full-1e037f93` preserves the complete previous implementation.
+
+The skinned overlay alone moves along its deformed normals. Its travelling crest attenuates near clothing edges and uses back-face culling and a less-or-equal depth test. The previous variant retains exact-depth rendering. High lift can separate a thin strand from the silhouette or reveal the low-poly outline. Check the effect at gameplay distance and during finger curls. Recheck the island classifications if the model, UV atlas or vertex order changes.
+
+[Local motion comparison](../Logs/SkinWind/Motion.png) shows 72 frames of the three views at 30 fps. To regenerate the source frames in a closed, isolated checkout, use the batch command below with `AirflowPrototype.Editor.SkinWindReview.Render` as the execute method. Output goes to `Logs/SkinWind/`. The diagnostic and three lift values use a fixed clock for each pose.
+
+Unity 6000.6.2f1 with D3D11 passed 82/82 targeted Edit Mode and 42/42 targeted Play Mode tests in the isolated checkout. The tests cover region tags and outfit switching, material and bone sharing, AirPower, lift limits, mask view, profile switching and restoration in the gameplay camera fixture. All seven new metadata GUIDs are unique and all 15 distinct external GUIDs in the profile and material resolve. Local evidence is under `Logs/WindCurrents/Logs/` in `skinEdit.xml`, `skinPlay.xml`, `skinFinal.log` and `SkinWind/`. The close-ups use the Editor preview. No standalone build or manual gameplay acceptance was performed for this variant.
+
+## Full surface archive
+
 [Motion gallery](SurfaceWind.html) · [Three-view animated PNG](../Logs/SurfaceWind/Motion.png) · [Still comparison](SurfaceWind.png) · [Local frames](../Logs/SurfaceWind/)
 
 ![Unity renders of the current travelling across the bracer, casting pose, painted scarf, diagnostic weights, run cycle and the actual gameplay camera](SurfaceWind.png)
@@ -8,10 +25,10 @@
 
 1. Open `D:\Fork\Windrunner\Documentation\SurfaceWind.html` in a browser. Start with **Forearm**. The actor and lens are frozen. Watch the current cross the raised edges of the leather bracer. **Elbow flex** uses the actual casting pose at half time. Press **M** when paused to compare its mask at the identical frame. The same shortcut pairs **Idle** and **Regions**.
 2. **Scarf** and **Rear shoulder** show the fold and sleeve. **Run**, **Sprint**, **Jump**, **Power steps** and **Drain** use controlled inputs on the production portable graph. **Gameplay** shows the actual Airflow Camera in Play Mode on the existing disposable traversal deck. Use Full frame for scale or a crop to inspect the arms. The APNG is a synchronized downsample of Forearm, Elbow flex and Scarf. Clips restart at the cut.
-3. In Edit Mode use **Tools → Windrunner → Wind Preview → Surface wind**. **Arm** and **Scarf** follow their respective landmarks. **Full body**, **Gameplay distance**, dragging or changing the orbit and distance sliders return to the manual lens. **Show region masks** displays the drawn surface in cyan for arms, gold for shoulders, violet for torso and rose for the scarf and cloth. Try pause and step, jump, draw daggers and drain. The separate Charge and Release buttons still explicitly exercise the original cast effects. Those effects were excluded from the surface recordings.
+3. In Edit Mode use **Tools → Windrunner → Wind Preview → Full surface (backup)**. **Arm** and **Scarf** follow their respective landmarks. **Full body**, **Gameplay distance**, dragging or changing the orbit and distance sliders return to the manual lens. **Show region masks** displays the drawn surface in cyan for arms, gold for shoulders, violet for torso and rose for the scarf and cloth. Try pause and step, jump, draw daggers and drain. The separate Charge and Release buttons still explicitly exercise the original cast effects. Those effects were excluded from the surface recordings.
 4. **Inspect profile** opens [SurfaceWind.asset](../Assets/AirflowPrototype/Editor/SurfaceWind/SurfaceWind.asset). Changing its Inspector values persists edits to this prototype only. Coverage, opacity, speed and brightness each have a normalized main AirPower curve. Regional sliders weight the anatomical masks. Set a signed travel rate to reverse one region. Scale changes the spacing and Deflection changes the influence of the vector field. The [material](../Assets/AirflowPrototype/Editor/SurfaceWind/SurfaceWind.mat) exposes wash, crest, dissolve and gameplay-distance contrast.
 5. For finer exclusions, each **Bindings → Paint** accepts an optional linear, UV0-aligned RGBA texture. White preserves the procedural mask. Reduce red for arms, green for shoulders, blue for torso or alpha for scarf and cloth. Keep the assigned source mesh and coordinate data together. The data texture is indexed by vertex, so regenerate the bindings after topology, vertex-order or bind-pose changes.
-6. In Play Mode use the window's **Find active wind player**, then choose **Surface wind** explicitly. **Restore original**, closing the window or recreating the presentation owner restores the original. The live player starts on the production effect. The preview code and files are Editor-only. No selected prototype is written onto the prefab or shipped to the player.
+6. In Play Mode use the window's **Find active wind player**, then choose **Full surface (backup)** explicitly. **Restore original**, closing the window or recreating the presentation owner restores the original. The live player starts on the production effect. The preview code and files are Editor-only. No selected prototype is written onto the prefab or shipped to the player.
 
 ## Why this rendering path
 
