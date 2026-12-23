@@ -236,6 +236,19 @@ namespace Windrunner.Production.Tests
                 for (float deadline = Time.realtimeSinceStartup + 4f;
                     Time.realtimeSinceStartup < deadline && (string)activeAction.GetValue(session) != "None";) yield return null;
                 Assert.That(activeAction.GetValue(session), Is.EqualTo("None"), "One-shot must complete.");
+                // A blocked release and a cancelled charge must both retain the next hand.
+                actions.Publish(Windrunner.Production.Feedback.FeedbackKey.CastChargeStarted, request);
+                Assert.AreEqual("CastCharge", activeAction.GetValue(session));
+                actions.Publish(Windrunner.Production.Feedback.FeedbackKey.CastReleased, request);
+                Assert.AreEqual("CastRelease", activeAction.GetValue(session));
+                actions.Publish(Windrunner.Production.Feedback.FeedbackKey.CastChargeStarted, request);
+                Assert.AreEqual("CastChargeLeft", activeAction.GetValue(session));
+                actions.Publish(Windrunner.Production.Feedback.FeedbackKey.CastCanceled, request);
+                Assert.AreEqual("None", activeAction.GetValue(session));
+                actions.Publish(Windrunner.Production.Feedback.FeedbackKey.CastChargeStarted, request);
+                Assert.AreEqual("CastChargeLeft", activeAction.GetValue(session));
+                actions.Publish(Windrunner.Production.Feedback.FeedbackKey.CastReleased, request);
+                Assert.AreEqual("CastReleaseLeft", activeAction.GetValue(session));
                 actions.Publish(Windrunner.Production.Feedback.FeedbackKey.SlingDashStarted, request);
                 actions.Publish(Windrunner.Production.Feedback.FeedbackKey.SlingCanceled, request);
                 Assert.That(activeAction.GetValue(session), Is.EqualTo("None"));

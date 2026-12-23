@@ -202,8 +202,7 @@ namespace Windrunner.Production.Tests
             var ground=UnityEditor.AssetDatabase.LoadAssetAtPath<GroundMotionProfile>(folder+"WindrunnerGroundMotion.asset");
             var source=UnityEditor.AssetDatabase.LoadAssetAtPath<PortableCharacterActionProfile>(folder+"WindrunnerActionClips.asset");
             var profile=Object.Instantiate(source);
-            // This case tests the native full-body/upper-body boundary. Artist-authored
-            // weighted masks are covered separately and may intentionally animate legs.
+            // Both stationary and moving gestures must leave the gait with locomotion.
             profile.Action(4).regions=new RegionMaskSettings();
             profile.Action(4).stationary.regions=new RegionMaskSettings();
             profile.Action(4).airborne.regions=new RegionMaskSettings();
@@ -246,9 +245,9 @@ namespace Windrunner.Production.Tests
                     Step(2,true,0);Assert.IsTrue(graph.RequestAction(4));
                     var idle=Step(12,true,0);
                     Assert.AreSame(profile.Action(4).stationary.clip,idle.actionClip);
-                    Assert.Greater(idle.actionWeight,.98f);Assert.IsFalse(idle.mask);
+                    Assert.Greater(idle.actionWeight,.98f);Assert.AreSame(profile.Action(4).mask,idle.mask);
                     float standingLegDegrees=LegDifference();
-                    Assert.Greater(standingLegDegrees,2f,"Stationary throw should visibly own retargeted leg joints.");
+                    Assert.Less(standingLegDegrees,3f,"Stationary cast must preserve the idle stance.");
                     var moving=Step(30,true,4);
                     Assert.AreSame(profile.Action(4).clip,moving.actionClip);
                     Assert.AreSame(profile.Action(4).mask,moving.mask);

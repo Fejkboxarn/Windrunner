@@ -237,18 +237,20 @@ namespace Windrunner.Production.Tests
                 Check(profile.standaloneGroundProfile.RunDirectionalClip(i));
                 Check(profile.standaloneGroundProfile.WalkDirectionalClip(i));
             }
-            foreach(var index in new[]{0,3,4,5,6,7,8,9})
+            foreach(var index in new[]{0,3,4,5,6,7,8,9,10,11})
             {
                 var action=profile.standaloneActionProfile.Action(index);
                 Check(action.clip,index==3 || index==4 || index>=8 ? action.id : null);
-                if(index==3 || index==4)
+                if(action.group=="Cast")
                 {
-                    Check(action.stationary.clip,action.id);
+                    Check(action.stationary.clip,action.id+"_Still");
                     Assert.IsTrue(action.stationary.inheritMask);
+                    Assert.Greater(action.priority,profile.standaloneActionProfile.Action(5).priority);
+                    Assert.Less(action.priority,profile.standaloneActionProfile.Action(1).priority);
                 }
-                if(index==4)
+                if(index==4 || index==11)
                 {
-                    Check(action.airborne.clip,"CastRelease_Air");
+                    Check(action.airborne.clip,action.id+"_Air");
                     Assert.IsTrue(action.airborne.inheritMask);
                 }
                 if(index==0)continue;

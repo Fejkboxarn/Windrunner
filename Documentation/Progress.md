@@ -765,3 +765,9 @@ Tools > Windrunner > Character > Select Outfit selects the Thief for Inspector e
 - Replaced the instant manual handoff and Buff placeholders with five Thief Humanoid clips. Reference beats were keyframed from sheath.mkv and both shooting.mkv views. No change to ability or weapon logic. See DaggerCarry.md.
 - Unity 6000.6.2f1 targeted Edit Mode 43/43 (Logs/refEdit2.xml) and Play Mode 33/33 (Logs/refPlayFinal.xml). Production left/right grip distances at sheathe transfer were 0.011/0.031 m. Tested draw after the post-launch flip, airborne release and the Studio override. Local previews in Logs/Thief-carry.gif and Logs/Thief-shot.gif use disposable lane captures from WINDRUNNER_CAPTURE_GESTURES=1.
 - Manual review remains for timing, blade clearance with cloth, and casting with drawn daggers. Full suites and standalone build not run for this animation pass.
+
+## Alternating Air Cast
+
+- High right sweep and rising left palm, with separate standing, moving and airborne release clips. The animation session advances hands on accepted releases only. Cast priorities 17/18 can interrupt AirDash (15) and remain below Sling (20) and flip (40). No gameplay timing, resource or trajectory edits.
+- Unity 6000.6.2f1 targeted Edit Mode 44/44 (Logs/arcEditFinal.xml), Play Mode 36/36 (Logs/arcPlayFinal.xml). Matched locomotion-only sampled leg rotations within 0.00 degrees as logged. Normal run measured 0.312 m right wrist advance at 7.5 m/s and 0.373 m left wrist advance at 15 m/s. Held Dash resumed. Blocked/cancelled casts retained side.
+- Rendered lane 1/1 (Logs/arc4.xml), previews Logs/Thief-arc.gif and Logs/Thief-travel.gif. Inspect cadence and blade/cloth clearance manually with both outfits and drawn weapons. Full project suites and standalone build not run for this presentation pass.

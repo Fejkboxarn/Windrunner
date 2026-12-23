@@ -135,7 +135,7 @@ namespace Windrunner.Production.Tests
                 }
                 frame=0;
                 InputSystem.QueueStateEvent(mouse,new MouseState().WithButton(MouseButton.Left,true));
-                for(int i=0;i<36;i++){Frame("shot",-89,3f);yield return null;}
+                for(int i=0;i<36;i++){Frame("arc",-110,3.4f);yield return null;}
                 Assert.IsTrue(Prop<bool>(caster,"IsCharging"));
                 CaptureWeapons("windup",rig,-90,2.5f);
                 var chest=rig.GetBoneTransform(HumanBodyBones.Chest);
@@ -150,11 +150,60 @@ namespace Windrunner.Production.Tests
                 Assert.Less(Vector3.Distance(Prop<Vector3>(caster,"WindEmission"),trail.GetPosition(0)),.15f);
                 Check(true);
                 CaptureWeapons("cast",rig,103,4.2f);
-                for(int i=0;i<11;i++){Frame("shot",-89,3f);yield return null;}
+                for(int i=0;i<11;i++){Frame("arc",-110,3.4f);yield return null;}
                 CaptureWeapons("palm",rig,-90,2.5f);
                 CaptureWeapons("palm-front",rig,180,2.5f);
                 Assert.Greater(Vector3.Dot(wrist.position-chest.position,chest.forward)-chamber,.26f);
-                for(int i=0;i<65;i++){Frame("shot",-89,3f);yield return null;}
+                for(int i=0;i<65;i++){Frame("arc",-110,3.4f);yield return null;}
+
+                var bridge = (Behaviour)OnPlayer("AirflowPortableAnimationBridge");
+                var targets=Prop<Transform>(deck,"Targets");
+                var template=targets.Cast<Transform>().First(t=>t.name.StartsWith("Acceptance Air Node"));
+                var dash=OnPlayer("AirDash");
+                IEnumerator NextShot(bool left,bool moving,bool sprint)
+                {
+                    Call(deck,"StageSling",false);
+                    Call(dash,"CancelAutoDash");
+                    Call(OnPlayer("AirPower"),"Refill");
+                    var target=Object.Instantiate(template.gameObject,targets);
+                    target.transform.position=player.transform.position+new Vector3(0,2,17);
+                    target.SetActive(true);
+                    for(int i=0;i<18;i++)yield return null;
+                    if(moving)KeyState(sprint?new[]{Key.W,Key.LeftShift}:new[]{Key.W});
+                    for(int i=0;i<17;i++)yield return null;
+                    string suffix=left?"Left":"";
+                    string group=moving?"travel":"arc";
+                    float angle=moving?(sprint?77:-46):-110;
+                    if(sprint)Assert.IsTrue(Prop<bool>(dash,"IsDashing"));
+                    InputSystem.QueueStateEvent(mouse,new MouseState().WithButton(MouseButton.Left,true));
+                    for(int i=0;i<29;i++){Frame(group,angle,3.4f);yield return null;}
+                    Assert.AreEqual("CastCharge"+suffix,Prop<string>(bridge,"ActiveAnimationAction"));
+                    var hand=rig.GetBoneTransform(left?HumanBodyBones.LeftHand:HumanBodyBones.RightHand);
+                    Vector3 held=hand.position-chest.position;
+                    InputSystem.QueueStateEvent(mouse,new MouseState());
+                    for(int i=0;i<9;i++){Frame(group,angle,3.4f);yield return null;}
+                    Assert.AreEqual("CastRelease"+suffix,Prop<string>(bridge,"ActiveAnimationAction"));
+                    float speed=Prop<float>(OnPlayer("PlayerMotor"),"HorizontalSpeed");
+                    float reach=Vector3.Dot(hand.position-chest.position-held,rig.transform.forward);
+                    float elevation=hand.position.y-chest.position.y;
+                    Debug.Log($"Cast{suffix} sprint={sprint} speed={speed:F2} wrist advance={reach:F3} height above chest={elevation:F3}");
+                    Assert.Greater(reach,.22f);
+                    Assert.Greater(elevation,0f,"The casting wrist must clear the chest during the strike.");
+                    if(moving)Assert.Greater(speed,sprint?10f:4f);
+                    for(int i=0;i<47;i++){Frame(group,angle,3.4f);yield return null;}
+                    if(sprint)
+                    {
+                        for(int i=0;i<36 && Prop<string>(bridge,"ActiveAnimationAction")!="AirDash";i++)yield return null;
+                        Assert.IsTrue(Prop<bool>(dash,"IsDashing"));
+                        Assert.AreEqual("AirDash",Prop<string>(bridge,"ActiveAnimationAction"));
+                    }
+                    KeyState();Object.Destroy(target);
+                    for(int i=0;i<45;i++)yield return null;
+                }
+                yield return NextShot(true,false,false);
+                frame=0;
+                yield return NextShot(false,true,false);
+                yield return NextShot(true,true,true);
 
                 IEnumerator Commit(bool attack,bool preferred)
                 {
@@ -206,7 +255,6 @@ namespace Windrunner.Production.Tests
                 for(int i=0;i<30;i++) yield return null;
                 Check(true);
                 CaptureWeapons("restored",rig,0);
-                var bridge = (Behaviour)OnPlayer("AirflowPortableAnimationBridge");
                 // A launch can chain into a higher-priority flip. Test manual draw after recovery.
                 for(int i=0;i<120;i++)
                 {

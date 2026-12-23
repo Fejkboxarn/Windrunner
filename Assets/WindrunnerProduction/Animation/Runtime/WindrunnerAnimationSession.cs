@@ -166,6 +166,25 @@ namespace Windrunner.Production.Animation
             if(slingPhase!=FeedbackKey.None)ApplyPresentationBinding(slingPhase,loopsOnly);
         }
 
+        // Per character. Resuming a charge or cancelling it must not consume a hand.
+        private bool castLeft;
+        private int CastSlot(FeedbackKey key, int fallback)
+        {
+            if (!castLeft || (key != FeedbackKey.CastChargeStarted && key != FeedbackKey.CastReleased))
+                return fallback;
+            var actions = profile.standaloneActionProfile;
+            string expected = key == FeedbackKey.CastChargeStarted ? "CastCharge" : "CastRelease";
+            if (actions.Action(fallback).id != expected) return fallback;
+            string alternate = key == FeedbackKey.CastChargeStarted ? "CastChargeLeft" : "CastReleaseLeft";
+            for (int i = 0; i < actions.Count; i++)
+            {
+                var action = actions.Action(i);
+                if (action.id == alternate && action.IsPlayable && action.group == actions.Action(fallback).group)
+                    return i;
+            }
+            return fallback;
+        }
+
         private void ApplyPresentationBinding(FeedbackKey key, bool loopsOnly = false)
         {
             if (profile == null || profile.actionBindings == null) return;
@@ -189,7 +208,8 @@ namespace Windrunner.Production.Animation
                 {
                     if (standaloneGraph != null)
                     {
-                        if (loopsOnly && !standaloneGraph.IsLoopingSlot(binding.montageSlot)) return;
+                        int slot = CastSlot(key, binding.montageSlot);
+                        if (loopsOnly && !standaloneGraph.IsLoopingSlot(slot)) return;
                         standaloneGraph.CancelGroup(binding.cancelGroup);
                         if (binding.operation == WindrunnerAnimationOperation.Cancel)
                         {
@@ -198,8 +218,11 @@ namespace Windrunner.Production.Animation
                         }
                         if (binding.cancelBeforePlaySlot >= 0)
                             standaloneGraph.CancelAction(binding.cancelBeforePlaySlot);
-                        if (standaloneGraph.RequestAction(binding.montageSlot))
+                        if (standaloneGraph.RequestAction(slot))
+                        {
+                            if (key == FeedbackKey.CastReleased) castLeft = !castLeft;
                             StartedActions++;
+                        }
                         else BlockedActions++;
                     }
                     else
