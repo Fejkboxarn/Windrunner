@@ -152,16 +152,22 @@ namespace PortableAnimation
         public void FollowSurface(float dt)
         {
             dt = Mathf.Clamp(dt, 0, .05f);
-            float drop = Mathf.Min(FollowFoot(left,dt), FollowFoot(right,dt));
+            FollowFoot(left,dt);
+            FollowFoot(right,dt);
+            // Share the height adjustment between planted feet. A lower
+            // foothold must never force the opposite knee into a deep bend.
+            float weight = left.Weight + right.Weight;
+            float drop = (left.SurfaceOffset*left.Weight + right.SurfaceOffset*right.Weight)
+                / Mathf.Max(1f,weight);
             pelvisOffset = Mathf.MoveTowards(pelvisOffset,
                 Mathf.Clamp(drop,-settings.MaxPelvisDrop,settings.MaxPelvisRaise) * settings.PelvisStrength,
                 settings.PelvisSpeed * dt);
             if (pelvisOffset != 0) pelvis.position += Vector3.up * pelvisOffset;
-            ApplyLeg(left);
-            ApplyLeg(right);
+            ApplySurface(left);
+            ApplySurface(right);
         }
 
-        private float FollowFoot(Leg leg, float dt)
+        private void FollowFoot(Leg leg, float dt)
         {
             if (!leg.Calibrated) Calibrate(leg);
             var ankle = leg.Foot.position;
@@ -203,8 +209,14 @@ namespace PortableAnimation
                         Quaternion.RotateTowards(Quaternion.identity,tilt,settings.MaxSupportLinePitchCorrection),
                         flat * settings.SupportLineLevelingStrength);
                 }
-                float toe = leg.ToeFound ? leg.ToeHit.point.y - (ankle + delta * (leg.RawToe-ankle)).y : float.NegativeInfinity;
-                float heel = leg.HeelFound ? leg.HeelHit.point.y - (ankle + delta * (leg.RawHeel-ankle)).y : float.NegativeInfinity;
+                // Tilting the outsole also shifts the contact along the slope.
+                float Offset(Vector3 raw, RaycastHit hit)
+                {
+                    var tilted = ankle + delta * (raw-ankle);
+                    return Vector3.Dot(hit.point-tilted,hit.normal)/Mathf.Max(.2f,hit.normal.y);
+                }
+                float toe = leg.ToeFound ? Offset(leg.RawToe,leg.ToeHit) : float.NegativeInfinity;
+                float heel = leg.HeelFound ? Offset(leg.RawHeel,leg.HeelHit) : float.NegativeInfinity;
                 leg.Contact = both ? FootSupportContact.Both : toe > heel ? FootSupportContact.Toe : FootSupportContact.Heel;
                 leg.RawContact = toe > heel ? leg.RawToe : leg.RawHeel;
                 correction = Mathf.Clamp(Mathf.Max(toe,heel)+settings.SoleClearance,-settings.SurfaceReach,settings.SurfaceReach);
@@ -213,19 +225,47 @@ namespace PortableAnimation
 
             float response = FootContactMath.ExponentialResponse(dt,.025f);
             leg.SurfaceOffset = Mathf.Lerp(leg.SurfaceOffset,correction,response);
-            leg.LevelingDelta = Quaternion.Slerp(leg.LevelingDelta,delta,response);
+            // Filter the actual weighted rotation, including contact and release.
+            var goalTilt = Quaternion.Slerp(Quaternion.identity,delta,leg.Weight);
+            var filtered = Quaternion.Slerp(leg.LevelingDelta,goalTilt,
+                FootContactMath.ExponentialResponse(dt,.055f));
+            leg.LevelingDelta = Quaternion.RotateTowards(leg.LevelingDelta,filtered,180f*dt);
             leg.DesiredFootRotation = leg.LevelingDelta * rotation;
             leg.AnkleTarget = ankle + Vector3.up * leg.SurfaceOffset;
             leg.TargetSole = leg.RawContact + Vector3.up * leg.SurfaceOffset;
-            if (!support || leg.Weight<=0) return 0;
+        }
 
-            // Lower the hips only when the current bend cannot reach the floor.
-            var hip = leg.Thigh.position;
-            var knee = leg.Shin.position;
-            float reach = (Vector3.Distance(hip,knee)+Vector3.Distance(knee,ankle))*settings.MaxReachFraction;
-            var v = hip-leg.AnkleTarget;
-            float vertical = Mathf.Sqrt(Mathf.Max(0,reach*reach-v.x*v.x-v.z*v.z));
-            return Mathf.Max(-settings.MaxPelvisDrop,Mathf.Min(0,vertical-v.y)) * leg.Weight;
+        private void ApplySurface(Leg leg)
+        {
+            if (leg.Weight > 0)
+            {
+                var hip = leg.Thigh.position;
+                var knee = leg.Shin.position;
+                var ankle = leg.Foot.position;
+                var axis = ankle-hip;
+                var bend = Vector3.ProjectOnPlane(knee-hip,axis);
+                // Transport the authored bend plane to the new axis. Near
+                // extension there is no reliable pole, so leave the leg alone.
+                var pole = hip + Quaternion.FromToRotation(axis,leg.AnkleTarget-hip)*bend;
+                if (bend.sqrMagnitude > .0001f && IKGeometry.CalculateElbow(hip,leg.AnkleTarget,pole,
+                    (knee-hip).magnitude,(ankle-knee).magnitude,settings.MaxReachFraction,
+                    out var reached,out var desiredKnee))
+                {
+                    var upper = Quaternion.FromToRotation(knee-hip,desiredKnee-hip);
+                    var lower = Quaternion.FromToRotation(ankle-knee,reached-desiredKnee);
+                    // Bound both segments relative to the original world pose,
+                    // before parent rotation propagates into the lower leg.
+                    const float limit = 6f;
+                    float peak = Mathf.Max(Quaternion.Angle(Quaternion.identity,upper),
+                        Quaternion.Angle(Quaternion.identity,lower));
+                    float blend = leg.Weight * Mathf.Clamp01((bend.magnitude-.01f)/.03f)
+                        * limit / Mathf.Max(limit,peak);
+                    var shin = leg.Shin.rotation;
+                    leg.Thigh.rotation = Quaternion.Slerp(Quaternion.identity,upper,blend)*leg.Thigh.rotation;
+                    leg.Shin.rotation = Quaternion.Slerp(Quaternion.identity,lower,blend)*shin;
+                }
+            }
+            leg.Foot.rotation = leg.DesiredFootRotation;
         }
 
         private void Calibrate(Leg leg)

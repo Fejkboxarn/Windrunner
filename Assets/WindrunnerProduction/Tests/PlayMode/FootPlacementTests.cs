@@ -49,12 +49,22 @@ namespace Windrunner.Production.Tests
                 var refShin=peerRig.GetBoneTransform(HumanBodyBones.LeftLowerLeg);
                 var refThigh=peerRig.GetBoneTransform(HumanBodyBones.LeftUpperLeg);
                 int frame=0;
+                float maxDeviation=0, maxTiltStep=0;
+                var previous=Quaternion.identity;
+                var joints=new[]{HumanBodyBones.LeftUpperLeg,HumanBodyBones.LeftLowerLeg,
+                    HumanBodyBones.RightUpperLeg,HumanBodyBones.RightLowerLeg};
                 void Step(float speed,bool grounded=true,bool allowed=true)
                 {
                     var state=new WindrunnerMotionFrame(frame++,1f/60,Vector3.forward*speed,
                         speed,grounded?0:4,0,0,0,grounded,!grounded,false);
                     session.Evaluate(in state,allowed);
                     comparison.Evaluate(in state,allowed);
+                    foreach(var joint in joints)
+                        maxDeviation=Mathf.Max(maxDeviation,Quaternion.Angle(rig.GetBoneTransform(joint).rotation,
+                            peerRig.GetBoneTransform(joint).rotation));
+                    var tilt=l.rotation*Quaternion.Inverse(refFoot.rotation);
+                    if(allowed && grounded)maxTiltStep=Mathf.Max(maxTiltStep,Quaternion.Angle(previous,tilt));
+                    previous=tilt;
                     Assert.IsTrue(session.PortableActive,session.LastError);
                     Assert.Less(Vector3.Distance(start,avatar.transform.position),.0001f);
                     Assert.LessOrEqual(Mathf.Abs(feet.PelvisOffset),settings.MaxPelvisDrop+.0001f);
@@ -96,11 +106,31 @@ namespace Windrunner.Production.Tests
                     Assert.Less(actual/contacts,.038f);
                     if(speed>0)Assert.Greater(swings,5);
                 }
+                Surface(-.045f,6);
+                for(int i=0;i<80;i++)Step(0);
+                Assert.Less(Mathf.Abs(Gap(l)),.035f);
+                Assert.Less(Mathf.Abs(Gap(r)),.035f);
                 Surface(-.045f,13);
                 for(int i=0;i<80;i++)Step(0);
                 Debug.Log($"BOOT slope {Gap(l):F4} {Gap(r):F4}");
-                Assert.Less(Mathf.Abs(Gap(l)),.035f);
-                Assert.Less(Mathf.Abs(Gap(r)),.035f);
+                // The straight-legged idle straddles ~10 cm of elevation here.
+                // Share the residual error rather than folding one knee to close it.
+                Assert.Less(Mathf.Abs(Gap(l)),.055f);
+                Assert.Less(Mathf.Abs(Gap(r)),.055f);
+                Assert.Less(Vector3.Angle(l.rotation*settings.SoleUp(true),floor.transform.up),2f);
+                Assert.Less(Vector3.Angle(r.rotation*settings.SoleUp(false),floor.transform.up),2f);
+                Debug.Log($"BOOT stride peak deviation {maxDeviation:F2}, tilt step {maxTiltStep:F2}");
+                // Switch cross-slope direction under the same idle pose, then step onto a high lip.
+                foreach(float roll in new[]{18f,-18f,0f})
+                {
+                    floor.transform.rotation=Quaternion.Euler(0,0,roll);
+                    floor.transform.position=start+Vector3.up*(roll==0?.095f:-.025f)-floor.transform.up*.1f;
+                    Physics.SyncTransforms();
+                    for(int i=0;i<60;i++)Step(0);
+                }
+                Debug.Log($"BOOT uneven peak deviation {maxDeviation:F2}, tilt step {maxTiltStep:F2}");
+                Assert.LessOrEqual(maxDeviation,6.1f,"Preserve animated thigh and shin orientation");
+                Assert.LessOrEqual(maxTiltStep,3.1f,"Limit ground rotation change per 60 Hz frame");
                 // Only the left boot has a shelf. A trigger below the right boot must not support it.
                 floor.transform.localScale=new Vector3(1,.2f,12);
                 Surface(-.05f);
