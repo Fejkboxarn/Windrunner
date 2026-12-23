@@ -419,7 +419,7 @@ namespace Windrunner.Production.Tests
                 for(int i=0;i<35;i++)
                 {
                     var pose=ActualPose();
-                    if(pose.context==ActionMotionContext.Airborne && pose.actionClip && pose.actionClip.name=="Buff_Air")
+                    if(pose.context==ActionMotionContext.Airborne && pose.actionClip && pose.actionClip.name=="Thief_CastRelease_Air")
                     {airborneCast=true;break;}
                     yield return null;
                 }

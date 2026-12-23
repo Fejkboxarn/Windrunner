@@ -32,7 +32,7 @@ namespace Windrunner.Production.Tests
             {
                 var chest=rig.GetBoneTransform(HumanBodyBones.Chest);
                 var center=chest.position-Vector3.up*.07f;
-                var forward=Vector3.ProjectOnPlane(chest.forward,Vector3.up).normalized;
+                var forward=Vector3.ProjectOnPlane(name.StartsWith("seq-")?rig.transform.forward:chest.forward,Vector3.up).normalized;
                 camera.transform.position=center-Quaternion.Euler(0,view,0)*forward*distance+Vector3.up*.32f;
                 camera.transform.LookAt(center);
                 camera.targetTexture=rt;
@@ -97,13 +97,50 @@ namespace Windrunner.Production.Tests
                 for(int i=0;i<35;i++)yield return null;
                 Check(false);
                 CaptureWeapons("hands",rig,155);
+                bool record=Environment.GetEnvironmentVariable("WINDRUNNER_CAPTURE_GESTURES")=="1";
+                int frame=0;
+                void Frame(string group,float view,float distance)
+                {
+                    if(record && frame++%4==0)CaptureWeapons($"seq-{group}-{frame:000}",rig,view,distance);
+                }
+                Frame("carry",38,4.4f);
                 KeyState(Key.Z);yield return null;KeyState();yield return null;
+                Check(false);
+                for(int i=0;i<80 && !Prop<bool>(player,"Sheathed");i++)
+                {
+                    Frame("carry",38,4.4f);
+                    if(i==15)CaptureWeapons("sweep",rig,0);
+                    if(i==36)CaptureWeapons("reach",rig,0);
+                    yield return null;
+                }
                 Check(true);
+                foreach(string side in new[]{"Left","Right"})
+                {
+                    float gap=Vector3.Distance(Prop<Transform>(player,side+"Grip").position,Prop<GameObject>(player,side+"Model").transform.position);
+                    Debug.Log($"Shoulder transfer {side} gap {gap:F3}m");
+                    Assert.Less(gap,.09f,side);
+                }
+                CaptureWeapons("handoff",rig,0);
+                for(int i=0;i<40;i++){Frame("carry",38,4.4f);yield return null;}
                 CaptureWeapons("back",rig,0);
                 CaptureWeapons("side",rig,72);
+                if(record)
+                {
+                    KeyState(Key.Z); yield return null; KeyState();
+                    for(int i=0;i<82;i++){Frame("carry",38,4.4f);yield return null;}
+                    Check(false);
+                    KeyState(Key.Z); yield return null; KeyState();
+                    for(int i=0;i<82;i++)yield return null;
+                    Check(true);
+                }
+                frame=0;
                 InputSystem.QueueStateEvent(mouse,new MouseState().WithButton(MouseButton.Left,true));
-                for(int i=0;i<36;i++)yield return null;
+                for(int i=0;i<36;i++){Frame("shot",-89,3f);yield return null;}
                 Assert.IsTrue(Prop<bool>(caster,"IsCharging"));
+                CaptureWeapons("windup",rig,-90,2.5f);
+                var chest=rig.GetBoneTransform(HumanBodyBones.Chest);
+                var wrist=rig.GetBoneTransform(HumanBodyBones.RightHand);
+                float chamber=Vector3.Dot(wrist.position-chest.position,chest.forward);
                 Check(true);
                 InputSystem.QueueStateEvent(mouse,new MouseState());
                 yield return null;yield return null;
@@ -113,7 +150,11 @@ namespace Windrunner.Production.Tests
                 Assert.Less(Vector3.Distance(Prop<Vector3>(caster,"WindEmission"),trail.GetPosition(0)),.15f);
                 Check(true);
                 CaptureWeapons("cast",rig,103,4.2f);
-                for(int i=0;i<65;i++) yield return null;
+                for(int i=0;i<11;i++){Frame("shot",-89,3f);yield return null;}
+                CaptureWeapons("palm",rig,-90,2.5f);
+                CaptureWeapons("palm-front",rig,180,2.5f);
+                Assert.Greater(Vector3.Dot(wrist.position-chest.position,chest.forward)-chamber,.26f);
+                for(int i=0;i<65;i++){Frame("shot",-89,3f);yield return null;}
 
                 IEnumerator Commit(bool attack,bool preferred)
                 {
@@ -165,8 +206,21 @@ namespace Windrunner.Production.Tests
                 for(int i=0;i<30;i++) yield return null;
                 Check(true);
                 CaptureWeapons("restored",rig,0);
+                var bridge = (Behaviour)OnPlayer("AirflowPortableAnimationBridge");
+                // A launch can chain into a higher-priority flip. Test manual draw after recovery.
+                for(int i=0;i<120;i++)
+                {
+                    var active=Prop<string>(bridge,"ActiveAnimationAction");
+                    if(active!="DoubleJumpFlip" && !active.StartsWith("Sling"))break;
+                    yield return null;
+                }
                 KeyState(Key.Z);yield return null;KeyState();yield return null;
+                Assert.AreEqual("DrawDaggers",Prop<string>(bridge,"ActiveAnimationAction"));
+                Check(true);
+                for(int i=0;i<80 && Prop<bool>(player,"Sheathed");i++)yield return null;
                 Check(false);
+                CaptureWeapons("draw",rig,0);
+                for(int i=0;i<52;i++)yield return null;
                 yield return Commit(true,false);
                 var enemy=Prop<Component>(sling,"CurrentTarget");
                 Object.Destroy(enemy.gameObject);
@@ -182,9 +236,7 @@ namespace Windrunner.Production.Tests
                 CaptureWeapons("sprint",rig,25);
                 KeyState();
                 for(int i=0;i<80;i++)yield return null;
-                // A temporary clip proves the optional socket marker works on the production graph.
-                // Never assign this test gesture to either saved equipment slot.
-                var bridge = (Behaviour)OnPlayer("AirflowPortableAnimationBridge");
+                // Verify a temporary Studio override still uses the configured transfer marker.
                 var profile = Object.Instantiate(Prop<Windrunner.Production.Animation.WindrunnerAnimationProfile>(bridge,"Profile"));
                 var actions = Object.Instantiate(profile.standaloneActionProfile);
                 profile.standaloneActionProfile = actions;

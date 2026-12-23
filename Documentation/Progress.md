@@ -759,3 +759,9 @@ Tools > Windrunner > Character > Select Outfit selects the Thief for Inspector e
 - Unity 6000.6.2f1 targeted Edit Mode 43/43 (Logs/sheathEdit3.xml) and Play Mode 33/33 (Logs/sheathPlayFinal.xml) with no skipped cases. Reviewed disposable lane renders under Logs/weapon-*.png. Both user-edited Zone 01 files matched their recorded hashes after validation.
 - Windows Development build succeeded in 76.59 seconds with 0 errors and 59 warnings (Logs/ProductionMigration/DaggerCarryDev-build.json). Warnings include mesh flags for the Shadow_Dagger particle mesh, missing FEEL MM_6D_Shake script, deprecated APIs and shader diagnostics. Standalone playthrough and full suites not run.
 - No matching shoulder-reach animation was available. Transfer is immediate until clips are assigned. Manual pose, finger and cloth clearance review remains.
+
+## Reference-based dagger and Air Cast gestures
+
+- Replaced the instant manual handoff and Buff placeholders with five Thief Humanoid clips. Reference beats were keyframed from sheath.mkv and both shooting.mkv views. No change to ability or weapon logic. See DaggerCarry.md.
+- Unity 6000.6.2f1 targeted Edit Mode 43/43 (Logs/refEdit2.xml) and Play Mode 33/33 (Logs/refPlayFinal.xml). Production left/right grip distances at sheathe transfer were 0.011/0.031 m. Tested draw after the post-launch flip, airborne release and the Studio override. Local previews in Logs/Thief-carry.gif and Logs/Thief-shot.gif use disposable lane captures from WINDRUNNER_CAPTURE_GESTURES=1.
+- Manual review remains for timing, blade clearance with cloth, and casting with drawn daggers. Full suites and standalone build not run for this animation pass.

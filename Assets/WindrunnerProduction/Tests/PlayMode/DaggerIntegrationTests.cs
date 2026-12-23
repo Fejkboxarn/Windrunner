@@ -62,7 +62,9 @@ namespace Windrunner.Production.Tests
                     Keys(Key.Z); yield return null; yield return null;
                     bool back=toggle%2==0;
                     Assert.AreEqual(back,progression.DaggersSheathed);
-                    Assert.AreEqual(back,Prop<bool>(player,"Sheathed"));
+                    float startTransfer=Time.time;
+                    while(Time.time-startTransfer<1.6f && Prop<bool>(player,"Sheathed")!=back) yield return null;
+                    Assert.AreEqual(back,Prop<bool>(player,"Sheathed"),"Toggle "+toggle);
                     Assert.AreSame(oldLeft,Prop<GameObject>(player,"LeftModel"));
                     Assert.AreSame(oldRight,Prop<GameObject>(player,"RightModel"));
                     Assert.AreSame(Prop<Transform>(player,back?"LeftBack":"LeftGrip"),oldLeft.transform.parent);

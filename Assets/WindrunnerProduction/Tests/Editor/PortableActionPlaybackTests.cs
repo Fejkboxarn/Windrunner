@@ -138,11 +138,13 @@ namespace Windrunner.Production.Tests
                 for(int i=0;i<profile.standaloneActionProfile.Count;i++)
                 {
                     var slot=profile.standaloneActionProfile.Action(i);
-                    if(!slot.clip && (slot.id=="DrawDaggers" || slot.id=="SheatheDaggers"))
+                    if(slot.id=="DrawDaggers" || slot.id=="SheatheDaggers")
                     {
                         Assert.AreEqual("Equipment",slot.group);
-                        Assert.IsFalse(slot.IsPlayable);
-                        continue;
+                        Assert.IsTrue(slot.IsPlayable);
+                        Assert.IsNotNull(slot.mask);
+                        Assert.IsFalse(slot.mask.GetHumanoidBodyPartActive(AvatarMaskBodyPart.LeftLeg));
+                        Assert.IsFalse(slot.mask.GetHumanoidBodyPartActive(AvatarMaskBodyPart.RightLeg));
                     }
                     assigned.Add(slot.clip);
                 }
@@ -212,11 +214,21 @@ namespace Windrunner.Production.Tests
         {
             var profile=AssetDatabase.LoadAssetAtPath<WindrunnerAnimationProfile>("Assets/WindrunnerProduction/Animation/Generated/WindrunnerAnimationProfile.asset");
             Assert.IsTrue(profile.ValidateForLiveGraph(out var error),error);
-            void Check(AnimationClip clip)
+            void Check(AnimationClip clip,string gesture=null)
             {
                 Assert.IsNotNull(clip);
                 Assert.IsTrue(clip.humanMotion && !clip.legacy && clip.length>0,clip.name);
-                StringAssert.StartsWith("Assets/Dagger Animation Pack/Animations/Humanoid/",AssetDatabase.GetAssetPath(clip));
+                if(gesture==null)
+                    StringAssert.StartsWith("Assets/Dagger Animation Pack/Animations/Humanoid/",AssetDatabase.GetAssetPath(clip));
+                else
+                {
+                    Assert.AreEqual("Assets/WindrunnerProduction/Animation/Generated/Thief_"+gesture+".anim",AssetDatabase.GetAssetPath(clip));
+                    foreach(var binding in AnimationUtility.GetCurveBindings(clip))
+                    {
+                        Assert.AreEqual(typeof(Animator),binding.type);
+                        StringAssert.DoesNotMatch("Root|Leg|Foot|Toes",binding.propertyName);
+                    }
+                }
                 Assert.Zero(AnimationUtility.GetAnimationEvents(clip).Length,clip.name);
             }
             for(int i=0;i<(int)GroundPose.Count;i++)Check(profile.standaloneGroundProfile.Clip((GroundPose)i));
@@ -225,10 +237,20 @@ namespace Windrunner.Production.Tests
                 Check(profile.standaloneGroundProfile.RunDirectionalClip(i));
                 Check(profile.standaloneGroundProfile.WalkDirectionalClip(i));
             }
-            foreach(var index in new[]{0,3,4,5,6,7})
+            foreach(var index in new[]{0,3,4,5,6,7,8,9})
             {
                 var action=profile.standaloneActionProfile.Action(index);
-                Check(action.clip);
+                Check(action.clip,index==3 || index==4 || index>=8 ? action.id : null);
+                if(index==3 || index==4)
+                {
+                    Check(action.stationary.clip,action.id);
+                    Assert.IsTrue(action.stationary.inheritMask);
+                }
+                if(index==4)
+                {
+                    Check(action.airborne.clip,"CastRelease_Air");
+                    Assert.IsTrue(action.airborne.inheritMask);
+                }
                 if(index==0)continue;
                 Assert.IsFalse(action.mask.GetHumanoidBodyPartActive(AvatarMaskBodyPart.Root));
                 Assert.IsFalse(action.mask.GetHumanoidBodyPartActive(AvatarMaskBodyPart.LeftLeg));
