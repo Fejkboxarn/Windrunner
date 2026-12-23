@@ -55,10 +55,19 @@ namespace Windrunner.Foliage.Tests
    try
    {
     EditorSceneManager.OpenScene(Zone01FoliageIntegration.ScenePath);pipe.useSRPBatcher=true;pipe.gpuResidentDrawerMode=GPUResidentDrawerMode.InstancedDrawing;QualitySettings.renderPipeline=pipe;ShaderUtil.allowAsyncCompilation=false;
-    var terrain=Object.FindAnyObjectByType<Terrain>();var owner=Object.FindAnyObjectByType<FoliageEnvironment>();owner.RefreshControllers();var camera=new GameObject("Disposable regional capture camera").AddComponent<Camera>();camera.nearClipPlane=.1f;camera.farClipPlane=2500;camera.fieldOfView=55;camera.clearFlags=CameraClearFlags.Skybox;rt=new RenderTexture(960,720,24);rt.Create();camera.targetTexture=rt;camera.enabled=false;
+    var terrain=Terrain.activeTerrains.Single(t=>t.transform.position.x<0 && t.transform.position.z<0);var owner=Object.FindAnyObjectByType<FoliageEnvironment>();owner.RefreshControllers();var camera=new GameObject("Disposable regional capture camera").AddComponent<Camera>();camera.nearClipPlane=.1f;camera.farClipPlane=2500;camera.fieldOfView=55;camera.clearFlags=CameraClearFlags.Skybox;rt=new RenderTexture(960,720,24);rt.Create();camera.targetTexture=rt;camera.enabled=false;
     typeof(GPUResidentDrawer).GetMethod("Reinitialize",BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,null);
     var labels=new[]{"CalmWoodland","OpenGrassland","WindyHighlands","CoastalBreeze","ShelteredValley","OverlapBoundary","GlobalFallback"};
     var points=new[]{new Vector3(-40,0,20),new Vector3(140,0,100),new Vector3(560,0,540),new Vector3(720,0,740),new Vector3(-130,0,-95),new Vector3(80,0,85),new Vector3(-700,0,-500)};
+    // Disposable probes must not depend on the artist's current terrain palette or slot order.
+    GameObject Regional(string name)
+    {
+     var prefab=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/FoliageRegions/Zone01/Prefabs/P_fwOF_"+name+" Regional.prefab");
+     Assert.IsNotNull(prefab,name);
+     return prefab;
+    }
+    var trees=new[]{Regional("Tree_L_1"),Regional("Tree_M_2")};
+    var grassPrefab=Regional("Grass_M_1");
     var results=new List<string>();
     for(int shot=0;shot<points.Length;shot++)
     {
@@ -66,8 +75,8 @@ namespace Windrunner.Foliage.Tests
      // Disposable real-asset samples, kept out of the saved scene and TerrainData. Existing foliage remains visible.
      if(shot!=2)
      {
-      int[] prototypes={33,13};for(int i=0;i<prototypes.Length;i++){var go=(GameObject)PrefabUtility.InstantiatePrefab(terrain.terrainData.treePrototypes[prototypes[i]].prefab);go.name="Disposable preview "+i;go.hideFlags=HideFlags.DontSave;go.transform.position=point+new Vector3(i*7-3,0,0);go.transform.position=new Vector3(go.transform.position.x,terrain.SampleHeight(go.transform.position)+terrain.transform.position.y,go.transform.position.z);samples.Add(go);}
-      var grass=(GameObject)PrefabUtility.InstantiatePrefab(terrain.terrainData.detailPrototypes[0].prototype);grass.hideFlags=HideFlags.DontSave;grass.transform.position=point+Vector3.back*3;grass.transform.localScale*=4;samples.Add(grass);
+      for(int i=0;i<trees.Length;i++){var go=(GameObject)PrefabUtility.InstantiatePrefab(trees[i]);go.name="Disposable preview "+i;go.hideFlags=HideFlags.DontSave;go.transform.position=point+new Vector3(i*7-3,0,0);go.transform.position=new Vector3(go.transform.position.x,terrain.SampleHeight(go.transform.position)+terrain.transform.position.y,go.transform.position.z);samples.Add(go);}
+      var grass=(GameObject)PrefabUtility.InstantiatePrefab(grassPrefab);grass.hideFlags=HideFlags.DontSave;grass.transform.position=point+Vector3.back*3;grass.transform.localScale*=4;samples.Add(grass);
      }
      camera.transform.position=point+new Vector3(14,9,-20);camera.transform.position=new Vector3(camera.transform.position.x,Mathf.Max(camera.transform.position.y,terrain.SampleHeight(camera.transform.position)+terrain.transform.position.y+3),camera.transform.position.z);camera.transform.LookAt(point+Vector3.up*5);
      owner.preview=false;owner.Publish();for(int frame=0;frame<6;frame++){camera.Render();yield return null;}
@@ -76,7 +85,7 @@ namespace Windrunner.Foliage.Tests
      for(int frame=0;frame<3;frame++)
      {double until=EditorApplication.timeSinceStartup+.75;while(EditorApplication.timeSinceStartup<until){EditorApplication.QueuePlayerLoopUpdate();owner.Publish();camera.Render();yield return null;}last=Capture(camera,output+"/"+labels[shot]+"-regional-"+frame+".png");if(first==null)first=last;Assert.Less(last.Count(c=>c.r>220&&c.b>220&&c.g<40),20,"Magenta pixels: "+labels[shot]);}
      // Isolate a real converted tree against a solid background: sky/water motion cannot satisfy this check.
-     var probe=(GameObject)PrefabUtility.InstantiatePrefab(terrain.terrainData.treePrototypes[33].prefab);probe.hideFlags=HideFlags.DontSave;probe.transform.position=point;
+     var probe=(GameObject)PrefabUtility.InstantiatePrefab(trees[0]);probe.hideFlags=HideFlags.DontSave;probe.transform.position=point;
      foreach(var child in probe.GetComponentsInChildren<Transform>(true))child.gameObject.layer=31;
      var savedMask=camera.cullingMask;var savedClear=camera.clearFlags;camera.cullingMask=1<<31;camera.clearFlags=CameraClearFlags.SolidColor;camera.backgroundColor=new Color(.12f,.15f,.18f);
      Color32[] isolatedStart=Capture(camera,output+"/"+labels[shot]+"-isolated-start.png");double windUntil=EditorApplication.timeSinceStartup+1.5;

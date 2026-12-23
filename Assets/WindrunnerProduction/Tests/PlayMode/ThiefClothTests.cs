@@ -5,11 +5,125 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using Windrunner.Foliage;
 
 namespace Windrunner.Production.Tests
 {
     public sealed class ThiefClothTests
     {
+#if UNITY_EDITOR
+        [UnityTest]
+        public IEnumerator RaisedHoodRespondsToRegionalWindWithoutCharacterMotion()
+        {
+            var actor = Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Thief/Thief.prefab"));
+            var fixture = new GameObject("Disposable wind");
+            var profile = ScriptableObject.CreateInstance<FoliageEnvironmentProfile>();
+            float previous = Time.captureDeltaTime;
+            try
+            {
+                Time.captureDeltaTime = 1f / 60;
+                actor.GetComponent<ThiefAppearance>().ShowHoodUp();
+                var hood = actor.GetComponentsInChildren<MagicaCloth>().Single(c => c.name == "MC Raised hood");
+                var type = UnityEditor.TypeCache.GetTypesDerivedFrom<MonoBehaviour>().Single(t => t.FullName == "TriForge.TFFWFoliageController");
+                var controller = (MonoBehaviour)fixture.AddComponent(type);
+                var env = fixture.AddComponent<FoliageEnvironment>();
+                env.globalController = controller;
+                var volume = fixture.AddComponent<FoliageEnvironmentVolume>();
+                profile.overrides = FoliageOverrides.Direction | FoliageOverrides.Strength | FoliageOverrides.Turbulence;
+                profile.windStrength = 1.091f;
+                profile.turbulence = 0;
+                volume.profile = profile;
+                volume.windYaw = 90;
+                float deadline = Time.realtimeSinceStartup + 20;
+                while (!hood.IsValid() && Time.realtimeSinceStartup < deadline) yield return null;
+                Assert.IsTrue(hood.IsValid());
+                for (int i = 0; i < 90; i++) yield return null;
+                Assert.AreEqual(1, env.ActiveCount, env.Diagnostic);
+                var wind = actor.GetComponentInChildren<MagicaWindZone>();
+                Assert.IsNotNull(wind);
+                Assert.AreEqual(7.5f * profile.windStrength, wind.main, .001f);
+                Assert.Greater(Vector3.Dot(wind.GetWindDirection(), Vector3.right), .999f);
+                var bones = hood.SerializeData.rootBones;
+                CollectionAssert.AreEquivalent(new[] { "Hood_Back", "Hood_L", "Hood_R", "Hood_R.001" }, bones.Select(b => b.name));
+                var before = bones.ToDictionary(b => b, b => b.localRotation);
+                var peak = bones.ToDictionary(b => b, b => 0f);
+                int frame = 0;
+                void Measure()
+                {
+                    foreach (var bone in bones)
+                    {
+                        if (frame == 0) before[bone] = bone.localRotation;
+                        peak[bone] = Mathf.Max(peak[bone], Quaternion.Angle(before[bone], bone.localRotation));
+                    }
+                    frame++;
+                }
+                MagicaManager.OnPostSimulation += Measure;
+                try
+                {
+                    yield return null;
+                    volume.windYaw = -90;
+                    for (int i = 0; i < 90; i++) yield return null;
+                }
+                finally { MagicaManager.OnPostSimulation -= Measure; }
+                Assert.Greater(Vector3.Dot(wind.GetWindDirection(), Vector3.left), .999f);
+                foreach (var entry in peak) Debug.Log($"Wind motion {entry.Key.name} {entry.Value:F2} degrees");
+                foreach (var entry in peak) Assert.That(entry.Value, Is.InRange(2f, 35f), entry.Key.name);
+                volume.Settings.windStrength = .035f;
+                yield return null;
+                Assert.AreEqual(7.5f * .035f, wind.main, .001f);
+                var overlay = new GameObject("Gust overlap");
+                overlay.transform.SetParent(fixture.transform);
+                var gust = overlay.AddComponent<FoliageEnvironmentVolume>();
+                gust.priority = 1;
+                gust.profile = profile;
+                gust.windYaw = 0;
+                gust.shape = FoliageVolumeShape.Sphere;
+                gust.radius = 1;
+                gust.blendDistance = 2;
+                gust.transform.position = Vector3.right * 2;
+                gust.Settings.overrides |= FoliageOverrides.Gust;
+                gust.Settings.gustStrength = .5f;
+                gust.Settings.gustFrequency = .5f;
+                gust.Settings.turbulence = .8f;
+                for (int i = 0; i < 30; i++) yield return null;
+                float expected = (.035f + profile.windStrength) * .5f * (1 + .25f * Mathf.Sin((float)gust.GustPhase));
+                Assert.AreEqual(expected * 7.5f, wind.main, .001f);
+                Assert.AreEqual(.4f, wind.turbulence, .001f);
+                Assert.Greater(Vector3.Dot(wind.GetWindDirection(), (Vector3.left + Vector3.forward).normalized), .999f);
+                gust.enabled = false;
+                volume.profile = UnityEditor.AssetDatabase.LoadAssetAtPath<FoliageEnvironmentProfile>(
+                    "Assets/FoliageRegions/Zone01/Profiles/Wind_WindyHighlands_01.asset");
+                Assert.IsNotNull(volume.profile);
+                volume.windYaw = -120;
+                for (int i = 0; i < 60; i++) yield return null;
+                frame = 0;
+                foreach (var bone in bones) peak[bone] = 0;
+                MagicaManager.OnPostSimulation += Measure;
+                try
+                {
+                    for (int i = 0; i < 240; i++) yield return null;
+                }
+                finally { MagicaManager.OnPostSimulation -= Measure; }
+                foreach (var entry in peak) Debug.Log($"Highlands motion {entry.Key.name} {entry.Value:F2} degrees");
+                foreach (var entry in peak) Assert.That(entry.Value, Is.InRange(.1f, 35f), entry.Key.name);
+                env.preview = false;
+                yield return null;
+                Assert.AreEqual(Shader.GetGlobalFloat("TF_WIND_STRENGTH") * 7.5f, wind.main, .001f);
+                Assert.Greater(Vector3.Dot(wind.GetWindDirection(), Vector3.right), .999f);
+                env.enabled = false;
+                yield return null;
+                Assert.IsFalse(wind.enabled);
+            }
+            finally
+            {
+                Time.captureDeltaTime = previous;
+                Object.Destroy(actor);
+                Object.Destroy(fixture);
+                Object.Destroy(profile);
+            }
+            yield return null;
+        }
+#endif
         [UnityTest]
         public IEnumerator LiveClothFollowsOutfitsAndRecoversAfterMotion()
         {

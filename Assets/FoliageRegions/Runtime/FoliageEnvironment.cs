@@ -15,6 +15,10 @@ namespace Windrunner.Foliage
         public int ActiveCount {get;private set;}
         static readonly List<FoliageEnvironmentVolume> regions=new List<FoliageEnvironmentVolume>();
         static readonly List<FoliageEnvironment> owners=new List<FoliageEnvironment>();
+        static readonly int DirectionId=Shader.PropertyToID("TF_WIND_DIRECTION"),
+            StrengthId=Shader.PropertyToID("TF_WIND_STRENGTH"), TurbulenceId=Shader.PropertyToID("TF_ROTATION_MAP_INFLUENCE");
+        readonly FoliageEnvironmentVolume[] published=new FoliageEnvironmentVolume[MaximumVolumes];
+        bool hasDefaults;
 
         MonoBehaviour[] controllers=Array.Empty<MonoBehaviour>();
         readonly Matrix4x4[] matrices=new Matrix4x4[MaximumVolumes];
@@ -41,9 +45,11 @@ namespace Windrunner.Foliage
         public void Publish()
         {
             ActiveCount=0;
+            hasDefaults=false;
             if(owners.Count!=1){Diagnostic="Exactly one global foliage environment is required; regional overrides disabled.";Shader.SetGlobalInt(Count,0);return;}
             int active=0;foreach(var c in controllers)if(c&&c.isActiveAndEnabled)active++;
             if(!globalController||!globalController.isActiveAndEnabled||globalController.GetType().FullName!="TriForge.TFFWFoliageController"||active!=1){Diagnostic="Assign the sole enabled TFFWFoliageController. Duplicate/default writers must be resolved; regional overrides disabled.";Shader.SetGlobalInt(Count,0);return;}
+            hasDefaults=true;
             if(!preview){Diagnostic="Regional preview disabled; original global behavior.";Shader.SetGlobalInt(Count,0);return;}
             // Re-sort the small registered set so script-driven priority edits also propagate.
             regions.Sort((a,b)=>{int p=a.priority.CompareTo(b.priority);return p!=0?p:a.order.CompareTo(b.order);});
@@ -59,6 +65,7 @@ namespace Windrunner.Foliage
             foreach(var v in regions)
             {
                 if(!v||!v.isActiveAndEnabled||!v.profile)continue;
+                published[count]=v;
                 v.AdvanceClock(now);var p=v.Settings;matrices[count]=v.WorldToRegion;
                 var e=v.shape==FoliageVolumeShape.Box?v.Extents:Vector3.one*v.WorldRadius;
                 bounds[count]=new Vector4(e.x,e.y,e.z,(int)v.shape);
@@ -70,6 +77,40 @@ namespace Windrunner.Foliage
             }
             Shader.SetGlobalMatrixArray(Matrices,matrices);Shader.SetGlobalVectorArray(Bounds,bounds);Shader.SetGlobalVectorArray(Blend,blend);Shader.SetGlobalVectorArray(Wind,wind);Shader.SetGlobalVectorArray(Clock,clock);Shader.SetGlobalVectorArray(Tint,tint);Shader.SetGlobalVectorArray(Extra,extra);Shader.SetGlobalInt(Count,count);
             ActiveCount=count;Diagnostic="Regional data active. Global defaults remain owned by the assigned TriForge controller.";
+        }
+        // Mirror WR_Evaluate using the last published ordering, strengths and gust phases.
+        public static bool TrySampleWind(Vector3 world, out Vector3 direction, out float strength, out float turbulence)
+        {
+            direction=Vector3.forward;
+            strength=turbulence=0;
+            if(owners.Count!=1)return false;
+            var env=owners[0];
+            if(!env.hasDefaults || !env.globalController || !env.globalController.isActiveAndEnabled)return false;
+            Vector3 raw=Shader.GetGlobalVector(DirectionId);
+            // Same legacy fallback as WR_LegacyDirection in FoliageRegions.hlsl.
+            direction=Vector3.LerpUnclamped(Vector3.forward,raw,(raw.x==0?0:1)+(raw.z==0?0:1));
+            strength=Shader.GetGlobalFloat(StrengthId);
+            turbulence=Shader.GetGlobalFloat(TurbulenceId);
+            for(int i=0;i<env.ActiveCount;i++)
+            {
+                var volume=env.published[i];
+                if(!volume || !volume.isActiveAndEnabled)continue;
+                float w=volume.Weight(world);
+                if(w<=0)continue;
+                var flags=(FoliageOverrides)(int)env.blend[i].w;
+                var wind=env.wind[i];
+                if((flags&FoliageOverrides.Direction)!=0)direction=BlendDirection(direction,wind,w);
+                if((flags&FoliageOverrides.Strength)!=0)strength=Mathf.Lerp(strength,wind.w,w);
+                if((flags&FoliageOverrides.Gust)!=0)
+                {
+                    var clock=env.clock[i];
+                    float variation=Mathf.Sin(world.x*.031f+world.z*.047f)*clock.w;
+                    strength*=1+w*clock.y*Mathf.Sin(clock.z+variation);
+                }
+                if((flags&FoliageOverrides.Turbulence)!=0)turbulence=Mathf.Lerp(turbulence,env.extra[i].x,w);
+            }
+            direction.Normalize();
+            return true;
         }
         public static Vector3 BlendDirection(Vector3 a,Vector3 b,float weight)
         {

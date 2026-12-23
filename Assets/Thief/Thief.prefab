@@ -2183,7 +2183,7 @@ MonoBehaviour:
     - {fileID: 1906451262673857907}
     connectionMode: 0
     rotationalInterpolation: 0.5
-    rootRotation: 0.83
+    rootRotation: 1
     updateMode: 10
     disableMode: 0
     animationPoseRatio: 0
@@ -2215,7 +2215,7 @@ MonoBehaviour:
     stablizationTimeAfterReset: 0.1
     blendWeight: 1
     damping:
-      value: 0.18
+      value: 0.095
       useCurve: 0
       curve:
         serializedVersion: 2
@@ -2271,7 +2271,7 @@ MonoBehaviour:
     inertiaConstraint:
       anchor: {fileID: 0}
       anchorInertia: 0
-      worldInertia: 0.2
+      worldInertia: 0.48
       movementInertiaSmoothing: 0.4
       movementSpeedLimit:
         value: 5
@@ -2279,7 +2279,7 @@ MonoBehaviour:
       rotationSpeedLimit:
         value: 720
         use: 1
-      localInertia: 0.2
+      localInertia: 0.42
       localMovementSpeedLimit:
         value: 5
         use: 0
@@ -2329,7 +2329,7 @@ MonoBehaviour:
     angleRestorationConstraint:
       useAngleRestoration: 1
       stiffness:
-        value: 0.35
+        value: 0.16
         useCurve: 0
         curve:
           serializedVersion: 2
@@ -2355,12 +2355,12 @@ MonoBehaviour:
           m_PreInfinity: 2
           m_PostInfinity: 2
           m_RotationOrder: 4
-      velocityAttenuation: 0.65
+      velocityAttenuation: 0.32
       gravityFalloff: 0
     angleLimitConstraint:
       useAngleLimit: 1
       limitAngle:
-        value: 6
+        value: 11
         useCurve: 0
         curve:
           serializedVersion: 2
@@ -2390,7 +2390,7 @@ MonoBehaviour:
     motionConstraint:
       useMaxDistance: 1
       maxDistance:
-        value: 0.007
+        value: 0.011
         useCurve: 0
         curve:
           serializedVersion: 2
@@ -2515,7 +2515,7 @@ MonoBehaviour:
       syncPartner: {fileID: 0}
       clothMass: 0
     wind:
-      influence: 1
+      influence: 1.15
       frequency: 1
       turbulence: 1
       blend: 0.7
@@ -5487,6 +5487,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: dda02ee15ad024441a345c93f0397a23, type: 3}
       insertIndex: -1
       addedObject: {fileID: 8409825108493731343}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: dda02ee15ad024441a345c93f0397a23, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7214855312222703541}
   m_SourcePrefab: {fileID: 100100000, guid: dda02ee15ad024441a345c93f0397a23, type: 3}
 --- !u!1 &40631770108090073 stripped
 GameObject:
@@ -5673,6 +5676,19 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: dda02ee15ad024441a345c93f0397a23, type: 3}
   m_PrefabInstance: {fileID: 4033605853448907795}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &7214855312222703541
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4268100690700603714}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 84e914a7bacc4380aeafe451f77045a7, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Windrunner.Production.ThiefFoliageWind
+  speedPerStrength: 7.5
 --- !u!114 &8409825108493731343
 MonoBehaviour:
   m_ObjectHideFlags: 0
