@@ -61,6 +61,10 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 2100000, guid: 6a4923fe67f159847a54a875fb38a836, type: 2}
     - target: {fileID: -4599052918179596131, guid: dda02ee15ad024441a345c93f0397a23, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 4300000, guid: 6ec4edd2600c77749b21fcee269662df, type: 2}
+    - target: {fileID: -4599052918179596131, guid: dda02ee15ad024441a345c93f0397a23, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: 0376f7d479924a54dba30e60b940dcac, type: 2}
@@ -72,6 +76,10 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: c45eb4273ee28104eb0862856c1f6278, type: 2}
+    - target: {fileID: -4173656441942166415, guid: dda02ee15ad024441a345c93f0397a23, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 4300000, guid: b87df77bd11748d459aca30b16ce20e6, type: 2}
     - target: {fileID: -4173656441942166415, guid: dda02ee15ad024441a345c93f0397a23, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
@@ -115,5 +123,87 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: dda02ee15ad024441a345c93f0397a23, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8409825108493731343}
   m_SourcePrefab: {fileID: 100100000, guid: dda02ee15ad024441a345c93f0397a23, type: 3}
+--- !u!1 &40631770108090073 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 3993115371830868682, guid: dda02ee15ad024441a345c93f0397a23, type: 3}
+  m_PrefabInstance: {fileID: 4033605853448907795}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &1638086317763344459 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 2396365752731178072, guid: dda02ee15ad024441a345c93f0397a23, type: 3}
+  m_PrefabInstance: {fileID: 4033605853448907795}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &1642852683343600282 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 2393288168259204745, guid: dda02ee15ad024441a345c93f0397a23, type: 3}
+  m_PrefabInstance: {fileID: 4033605853448907795}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &2176754136680849240 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: -6210642566933941429, guid: dda02ee15ad024441a345c93f0397a23, type: 3}
+  m_PrefabInstance: {fileID: 4033605853448907795}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &3267279399817047211 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1922344806827802808, guid: dda02ee15ad024441a345c93f0397a23, type: 3}
+  m_PrefabInstance: {fileID: 4033605853448907795}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &3487548650560162291 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: -8674922296495168032, guid: dda02ee15ad024441a345c93f0397a23, type: 3}
+  m_PrefabInstance: {fileID: 4033605853448907795}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &4261440944197489144 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: -8297439403703239189, guid: dda02ee15ad024441a345c93f0397a23, type: 3}
+  m_PrefabInstance: {fileID: 4033605853448907795}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &4268100690700603714 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: dda02ee15ad024441a345c93f0397a23, type: 3}
+  m_PrefabInstance: {fileID: 4033605853448907795}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &8409825108493731343
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4268100690700603714}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ca9cd56d1cc2144db25d0bb293c00df, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Windrunner.Production.Runtime::Windrunner.Production.ThiefAppearance
+  outfit: 0
+  clothing:
+  - {fileID: 40631770108090073}
+  - {fileID: 3487548650560162291}
+  - {fileID: 7120134795094962543}
+  - {fileID: 8727072921939336382}
+  - {fileID: 1638086317763344459}
+  body: {fileID: 8682321103184599890}
+  fullHair: {fileID: 2176754136680849240}
+  hoodHair: {fileID: 1642852683343600282}
+  hoodDown: {fileID: 4261440944197489144}
+  hoodUp: {fileID: 3267279399817047211}
+--- !u!1 &7120134795094962543 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6140081914075848060, guid: dda02ee15ad024441a345c93f0397a23, type: 3}
+  m_PrefabInstance: {fileID: 4033605853448907795}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &8682321103184599890 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: -3492556707560671423, guid: dda02ee15ad024441a345c93f0397a23, type: 3}
+  m_PrefabInstance: {fileID: 4033605853448907795}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &8727072921939336382 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: -3537870309248077651, guid: dda02ee15ad024441a345c93f0397a23, type: 3}
+  m_PrefabInstance: {fileID: 4033605853448907795}
+  m_PrefabAsset: {fileID: 0}
