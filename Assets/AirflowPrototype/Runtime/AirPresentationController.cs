@@ -151,7 +151,7 @@ namespace AirflowPrototype
             float charge = caster.Charge01;
             float readyBoost = caster.IsReady ? 1f : 0f;
 
-            Vector3 center = castOrigin.position;
+            Vector3 center = caster.WindEmission;
 
             Vector3 screenRight =
                 targetCamera != null
@@ -279,7 +279,7 @@ namespace AirflowPrototype
                     : castOrigin.forward;
 
             AirPressureBurstVisual.Spawn(
-                castOrigin.position,
+                caster.WindEmission,
                 forward,
                 AirPressureBurstVisual.BurstKind.Release,
                 settings);

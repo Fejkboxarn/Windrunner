@@ -415,15 +415,15 @@ namespace Windrunner.Production.Tests
                     Assert.IsTrue((bool)bridge.GetType().GetMethod("ReadRecordingPose").Invoke(bridge,args));
                     return (GroundOnlyPipelineRuntime.RecordingPose)args[0];
                 }
-                bool airborneThrow=false;
+                bool airborneCast=false;
                 for(int i=0;i<35;i++)
                 {
                     var pose=ActualPose();
-                    if(pose.context==ActionMotionContext.Airborne && pose.actionClip && pose.actionClip.name=="Air_throw_01")
-                    {airborneThrow=true;break;}
+                    if(pose.context==ActionMotionContext.Airborne && pose.actionClip && pose.actionClip.name=="Buff_Air")
+                    {airborneCast=true;break;}
                     yield return null;
                 }
-                Assert.IsTrue(airborneThrow,"Walking off the ledge should crossfade the same release to the authored air throw.");
+                Assert.IsTrue(airborneCast,"Walking off the ledge should crossfade the same release to the authored airborne wind gesture.");
                 yield return CaptureRecording(adaptiveTiming?"adaptive-airborne-throw":customTiming?"reverse-curve-airborne-throw":"context-airborne-throw");
                 InputSystem.QueueStateEvent(keyboard,new KeyboardState());
                 for(int i=0;i<75;i++)yield return null;

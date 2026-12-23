@@ -76,6 +76,16 @@ namespace PortableAnimation
 
         public bool IsLoopingSlot(int index) => playback.IsLoopingSlot(index);
         public bool HasActiveAction => playback.ActiveIndex >= 0;
+        public float ActiveActionProgress
+        {
+            get
+            {
+                int i = playback.ActiveIndex;
+                if (i < 0 || clock[i].timing.Length <= 0) return 1;
+                float phase = playback.ClipTime(i) / clock[i].timing.Length;
+                return clock[i].timing.Visual?.StartProgress == 1 ? 1 - phase : phase;
+            }
+        }
         public bool IsValid => graph.IsValid();
         private bool debugIsolateLocomotion;
         public bool DebugIsolateLocomotion

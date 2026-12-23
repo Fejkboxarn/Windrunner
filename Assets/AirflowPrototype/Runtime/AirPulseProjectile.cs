@@ -19,6 +19,7 @@ namespace AirflowPrototype
         private float _age;
         private bool _resolved;
         private TrailRenderer _trail;
+        private Vector3 _visualOffset;
         private Material _runtimeMaterial;
 
         public static void Spawn(
@@ -61,7 +62,12 @@ namespace AirflowPrototype
             _charge01 = charge01;
             _launch = new LaunchSettings(settings);
 
-            _trail = gameObject.AddComponent<TrailRenderer>();
+            // Converge the torso trail onto the original swept hit path without changing its trajectory.
+            var visual = new GameObject("Wind emission").transform;
+            visual.SetParent(transform, false);
+            _visualOffset = owner ? owner.WindEmission - transform.position : Vector3.zero;
+            visual.localPosition = _visualOffset;
+            _trail = visual.gameObject.AddComponent<TrailRenderer>();
             _trail.time = settings.trailLifetime;
             _trail.startWidth =
                 settings.trailStartWidth * Mathf.Lerp(0.75f, 1.15f, charge01);
@@ -72,6 +78,7 @@ namespace AirflowPrototype
             _trail.shadowCastingMode =
                 UnityEngine.Rendering.ShadowCastingMode.Off;
             _trail.receiveShadows = false;
+            _trail.AddPosition(visual.position);
 
             Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
             if (shader == null)
@@ -105,6 +112,7 @@ namespace AirflowPrototype
                 previous + _direction * (_launch.Speed * dt);
 
             transform.position = next;
+            _trail.transform.localPosition = Vector3.Lerp(_visualOffset, Vector3.zero, _age / .075f);
 
             if (_target != null && _target.IsAvailable)
             {

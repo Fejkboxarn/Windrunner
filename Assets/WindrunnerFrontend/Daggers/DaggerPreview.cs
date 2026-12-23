@@ -12,7 +12,9 @@ namespace Windrunner.Daggers
         readonly Camera camera;
         readonly RenderTexture texture;
         readonly List<Mesh> baked=new();
-        readonly Transform left,right;
+        readonly Transform left,right,leftBack,rightBack;
+        DaggerPair selected;
+        bool sheathed;
         GameObject leftModel,rightModel;
         const int Layer=31;
         public DaggerPreview(DaggerPlayer player,RawImage surface)
@@ -28,6 +30,8 @@ namespace Windrunner.Daggers
                 dest.gameObject.layer=Layer;return dest;
             }
             left=CopyPose(player.LeftGrip,"Left grip");right=CopyPose(player.RightGrip,"Right grip");
+            leftBack=CopyPose(player.LeftBack,"Left back");rightBack=CopyPose(player.RightBack,"Right back");
+            sheathed=player.Equipment.PrefersSheathed;
             Bounds bounds=default;bool first=true;
             foreach(var renderer in player.rig.GetComponentsInChildren<Renderer>(false))
             {
@@ -78,6 +82,18 @@ namespace Windrunner.Daggers
             }
             Replace(ref leftModel,left,pair?pair.leftModel:null,pair?pair.leftOffset:default,pair?pair.leftEuler:default);
             Replace(ref rightModel,right,pair?pair.rightModel:null,pair?pair.rightOffset:default,pair?pair.rightEuler:default);
+            selected = pair;
+            PlaceModels();
+        }
+        public void TogglePlacement()
+        {
+            sheathed = !sheathed;
+            PlaceModels();
+        }
+        void PlaceModels()
+        {
+            if (leftModel) DaggerPlayer.Place(leftModel.transform, selected, true, sheathed, left, leftBack);
+            if (rightModel) DaggerPlayer.Place(rightModel.transform, selected, false, sheathed, right, rightBack);
             Render();
         }
         public void Rotate(float degrees){subject.transform.Rotate(Vector3.up,degrees,Space.Self);Render();}

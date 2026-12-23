@@ -19,6 +19,13 @@ namespace Windrunner.Daggers
         public DaggerEquipment Equipment {get;private set;}
         public Transform LeftGrip {get;private set;}
         public Transform RightGrip {get;private set;}
+        public Transform LeftBack {get;private set;}
+        public Transform RightBack {get;private set;}
+        public bool Sheathed {get;private set;}
+        readonly DaggerPlacement placement = new();
+        AirSlingController sling;
+        AirflowPortableAnimationBridge animationBridge;
+        bool waitForToggleRelease;
         public GameObject LeftModel {get;private set;}
         public GameObject RightModel {get;private set;}
         readonly List<IDisposable> passiveHandles=new();
@@ -28,6 +35,7 @@ namespace Windrunner.Daggers
         int interruption;
         float nextHud,flashUntil;
         DaggerPair shown;
+        readonly Dictionary<DaggerPair, (GameObject left, GameObject right)> models = new();
         RectTransform reserveMeter;
         Image reserveFill;
         Material reserveStyle;
@@ -50,6 +58,14 @@ namespace Windrunner.Daggers
             LeftGrip=CreateGrip(leftBone,HumanBodyBones.LeftMiddleProximal,leftProp.transform);
             RightGrip=CreateGrip(rig.GetBoneTransform(HumanBodyBones.RightHand),HumanBodyBones.RightMiddleProximal,
                 (leftProp==originalA?originalB:originalA).transform);
+            var chest = rig.GetBoneTransform(HumanBodyBones.Chest) ?? rig.GetBoneTransform(HumanBodyBones.Spine);
+            LeftBack = new GameObject("Left back dagger socket").transform;
+            RightBack = new GameObject("Right back dagger socket").transform;
+            LeftBack.SetParent(chest, false);
+            RightBack.SetParent(chest, false);
+            sling = GetComponent<AirSlingController>();
+            animationBridge = GetComponent<AirflowPortableAnimationBridge>();
+            if (sling) sling.SlingCanceled += placement.Reset;
             hidA=originalA.forceRenderingOff;hidB=originalB.forceRenderingOff;
             originalA.forceRenderingOff=originalB.forceRenderingOff=true;
             progression=session.Progression;
@@ -88,13 +104,21 @@ namespace Windrunner.Daggers
             if(refresh){refresh=false;Equipment.Synchronize();}
             Equipment.ReconcileEquippedCapacity();
             var input=session && session.input ? session.input.Input : null;
-            if(input==null){hud.SetActive(false);waitForRelease=true;return;}
+            if(input==null){hud.SetActive(false);waitForRelease=waitForToggleRelease=true;return;}
             var action=input.GetAction("Gameplay","DaggerAbility");
             bool allowed=GameplayAllowed;
             if(interruption!=input.InterruptionVersion || !allowed)
-            {waitForRelease=true;interruption=input.InterruptionVersion;}
+            {waitForRelease=waitForToggleRelease=true;interruption=input.InterruptionVersion;}
             if(allowed)
             {
+                if (!input.ButtonHeld("ToggleSheathe")) waitForToggleRelease = false;
+                if (shown && !waitForToggleRelease && input.ButtonPressed("ToggleSheathe"))
+                {
+                    waitForToggleRelease = true;
+                    Equipment.ToggleSheathe();
+                    var slot = Equipment.PrefersSheathed ? "SheatheDaggers" : "DrawDaggers";
+                    placement.Begin(!Attack && animationBridge && animationBridge.TryCosmeticAction(slot) ? slot : null);
+                }
 
                 if(!action.IsPressed())waitForRelease=false;
                 if(!waitForRelease && action.WasPressedThisFrame())Equipment.TryActivate(true,Time.frameCount);
@@ -116,6 +140,33 @@ namespace Windrunner.Daggers
                 label.text=Time.time<flashUntil?shown.active.displayName:Equipment.Status(shown,false);
             }
         }
+        bool Attack => sling && sling.RequiresAttackWeapons;
+        void LateUpdate()
+        {
+            if (!shown) return;
+            bool preference = Equipment.PrefersSheathed;
+            bool back = placement.Resolve(preference, Attack, sling && sling.PresentationPhase == AirSlingPhase.ImpactHold,
+                Time.time, shown.impactRecovery, animationBridge ? animationBridge.ActiveAnimationAction : null,
+                animationBridge ? animationBridge.ActionProgress : 1, preference ? shown.sheatheAt : shown.drawAt, Sheathed);
+            if (back != Sheathed) Attach(back);
+        }
+
+        void Attach(bool back)
+        {
+            Sheathed = back;
+            Place(LeftModel.transform, shown, true, back, LeftGrip, LeftBack);
+            Place(RightModel.transform, shown, false, back, RightGrip, RightBack);
+        }
+
+        internal static void Place(Transform model, DaggerPair pair, bool left, bool back, Transform hand, Transform socket)
+        {
+            model.SetParent(back ? socket : hand, false);
+            model.localPosition = back ? (left ? pair.leftBackOffset : pair.rightBackOffset) : (left ? pair.leftOffset : pair.rightOffset);
+            model.localRotation = Quaternion.Euler(back ? (left ? pair.leftBackEuler : pair.rightBackEuler) : (left ? pair.leftEuler : pair.rightEuler));
+            var scale = back ? (left ? pair.leftBackScale : pair.rightBackScale) : (left ? pair.leftScale : pair.rightScale);
+            model.localScale = Vector3.Scale((left ? pair.leftModel : pair.rightModel).transform.localScale, scale);
+        }
+
         public static GameObject Mount(GameObject prefab,Transform grip,Vector3 offset,Vector3 euler)
         {
             var model=Instantiate(prefab,grip,false);
@@ -123,16 +174,30 @@ namespace Windrunner.Daggers
             model.transform.localRotation=Quaternion.Euler(euler);
             return model;
         }
-        static void Retire(GameObject go){if(go){go.SetActive(false);Destroy(go);}}
+        void StowInactive(GameObject model)
+        {
+            if (!model) return;
+            model.SetActive(false);
+            // Unity forbids reparenting inside a hierarchy being unloaded.
+            if (gameObject.activeInHierarchy) model.transform.SetParent(transform,false);
+        }
         void Show(DaggerPair pair)
         {
             foreach(var item in passiveHandles)item?.Dispose();passiveHandles.Clear();
-            Retire(LeftModel);Retire(RightModel);LeftModel=RightModel=null;
+            StowInactive(LeftModel);StowInactive(RightModel);LeftModel=RightModel=null;
             shown=pair;flashUntil=0;nextHud=0;
             DrawReserve();
             if(!pair)return;
-            LeftModel=Mount(pair.leftModel,LeftGrip,pair.leftOffset,pair.leftEuler);
-            RightModel=Mount(pair.rightModel,RightGrip,pair.rightOffset,pair.rightEuler);
+            if (!models.TryGetValue(pair, out var cached))
+            {
+                cached = (Mount(pair.leftModel,LeftGrip,pair.leftOffset,pair.leftEuler),
+                    Mount(pair.rightModel,RightGrip,pair.rightOffset,pair.rightEuler));
+                models.Add(pair,cached);
+            }
+            (LeftModel,RightModel) = cached;
+            Attach(Equipment.PrefersSheathed && !Attack);
+            LeftModel.SetActive(true);
+            RightModel.SetActive(true);
             foreach(var passive in pair.passives)passiveHandles.Add(passive.Attach(gameObject));
             icon.sprite=pair.icon;icon.color=pair.accent;
         }
@@ -258,6 +323,8 @@ namespace Windrunner.Daggers
         void OnDisable()
         {
             if(Equipment==null)return;
+            placement.Reset();
+            waitForToggleRelease = true;
             Equipment.EquippedChanged-=Show;Equipment.Activated-=Pulse;
             Equipment.Listen(false);
             if(hud)hud.SetActive(false);
@@ -267,6 +334,14 @@ namespace Windrunner.Daggers
         }
         void OnDestroy()
         {
+            foreach (var cached in models.Values)
+            {
+                if (cached.left) Destroy(cached.left);
+                if (cached.right) Destroy(cached.right);
+            }
+            if (sling) sling.SlingCanceled -= placement.Reset;
+            if (LeftBack) Destroy(LeftBack.gameObject);
+            if (RightBack) Destroy(RightBack.gameObject);
             if(Equipment==null)return;
             progression.Changed-=QueueRefresh;Equipment.EquippedChanged-=Show;Equipment.Activated-=Pulse;
             Equipment.ReserveChanged-=ReserveUpdated;

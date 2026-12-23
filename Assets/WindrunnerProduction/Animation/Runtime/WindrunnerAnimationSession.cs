@@ -102,6 +102,16 @@ namespace Windrunner.Production.Animation
         public ContextualMotionState LastContext { get; private set; }
         public string LastError { get; private set; } = "";
         public bool HasActiveStandaloneAction => standaloneGraph?.HasActiveAction == true;
+        public float ActionProgress => standaloneGraph?.ActiveActionProgress ?? 1;
+        public bool TryCosmeticAction(string id)
+        {
+            var actions = profile.standaloneActionProfile;
+            if (standaloneGraph == null || !actions) return false;
+            for (int i = 0; i < actions.Count; i++)
+                if (actions.Action(i).id == id && actions.Action(i).IsPlayable && !standaloneGraph.IsLoopingSlot(i))
+                    return standaloneGraph.RequestAction(i);
+            return false;
+        }
         public bool PortableActive => (graph != null && graph.IsValid) ||
                                       (standaloneGraph != null && standaloneGraph.IsValid);
         public string ActiveMontage => graph != null ? graph.ActiveMontage :

@@ -10,6 +10,9 @@ namespace AirflowPrototype
         [SerializeField] private AirTargeter targeter;
         [SerializeField] private Camera targetCamera;
         [SerializeField] private Transform castOrigin;
+        [Tooltip("Local torso point for wind visuals only. Cast Origin remains the gameplay launch point.")]
+        [SerializeField] private Vector3 windEmission = new Vector3(0, 1.27f, .32f);
+        public Vector3 WindEmission => transform.TransformPoint(windEmission);
         [SerializeField] private AirCastSettings settings;
 
         private readonly AirCastSession<AirNode> session = new AirCastSession<AirNode>();

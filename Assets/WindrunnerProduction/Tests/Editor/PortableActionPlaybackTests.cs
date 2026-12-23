@@ -135,7 +135,17 @@ namespace Windrunner.Production.Tests
                 for(int i=0;i<(int)GroundPose.Count;i++) assigned.Add(ground.Clip((GroundPose)i));
                 for(int i=0;i<8;i++){assigned.Add(ground.RunDirectionalClip(i));assigned.Add(ground.WalkDirectionalClip(i));}
                 for(int i=0;i<4;i++)assigned.Add(ground.StopClip(i));
-                for(int i=0;i<profile.standaloneActionProfile.Count;i++)assigned.Add(profile.standaloneActionProfile.Action(i).clip);
+                for(int i=0;i<profile.standaloneActionProfile.Count;i++)
+                {
+                    var slot=profile.standaloneActionProfile.Action(i);
+                    if(!slot.clip && (slot.id=="DrawDaggers" || slot.id=="SheatheDaggers"))
+                    {
+                        Assert.AreEqual("Equipment",slot.group);
+                        Assert.IsFalse(slot.IsPlayable);
+                        continue;
+                    }
+                    assigned.Add(slot.clip);
+                }
                 // Exercise production socket creation on the isolated Avatar, then sample
                 // the actual model axes through every assigned clip on both hands.
                 var daggerType=System.Type.GetType("Windrunner.Daggers.DaggerPlayer, Assembly-CSharp",true);

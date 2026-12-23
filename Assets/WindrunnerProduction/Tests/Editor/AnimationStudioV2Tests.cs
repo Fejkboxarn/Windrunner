@@ -279,11 +279,12 @@ namespace Windrunner.Production.Tests
                     Assert.Less(sample.EffectiveSpeed,0);
                     Set("timingComparison",2);Call("BuildPreview");Call("AdvancePreview");
                     var original=(VisualPlaybackSample)Get("timingSample");
-                    Assert.That(original.SourceSeconds,Is.EqualTo(.25f).Within(.0001));
+                    float segmentOrigin = a.clip.length * a.segment.start;
+                    Assert.That(original.SourceSeconds,Is.EqualTo(segmentOrigin + .25f).Within(.0001));
                     Assert.That(original.EffectiveSpeed,Is.EqualTo(1).Within(.0001));
                     Set("timingComparison",1);Call("BuildPreview");Call("AdvancePreview");
                     var saved=(VisualPlaybackSample)Get("timingSample");
-                    Assert.That(saved.SourceSeconds,Is.EqualTo(.25f*a.playbackSpeed).Within(.0001));
+                    Assert.That(saved.SourceSeconds,Is.EqualTo(segmentOrigin + .25f*a.playbackSpeed).Within(.0001));
                 }
                 Assert.IsTrue(a.playback.reverse);Assert.AreEqual(.5f,a.playback.baseSpeed);
                 if(SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)

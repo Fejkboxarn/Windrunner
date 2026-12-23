@@ -56,10 +56,25 @@ namespace Windrunner.Production.Tests
                 Assert.AreEqual("training",progression.EquippedDagger);
                 var other=slots.Create("Independent test slot",world:PlaythroughSlots.Zone01);Assert.AreNotEqual("farseer",slots.Open(other.slotId).Load().daggers?.equipped);
                 var oldLeft=Prop<GameObject>(player,"LeftModel");
+                var oldRight=Prop<GameObject>(player,"RightModel");
+                for(int toggle=0;toggle<4;toggle++)
+                {
+                    Keys(Key.Z); yield return null; yield return null;
+                    bool back=toggle%2==0;
+                    Assert.AreEqual(back,progression.DaggersSheathed);
+                    Assert.AreEqual(back,Prop<bool>(player,"Sheathed"));
+                    Assert.AreSame(oldLeft,Prop<GameObject>(player,"LeftModel"));
+                    Assert.AreSame(oldRight,Prop<GameObject>(player,"RightModel"));
+                    Assert.AreSame(Prop<Transform>(player,back?"LeftBack":"LeftGrip"),oldLeft.transform.parent);
+                    Assert.AreSame(Prop<Transform>(player,back?"RightBack":"RightGrip"),oldRight.transform.parent);
+                    Keys(); yield return null;
+                }
                 int listeners=Object.FindObjectsByType<AudioListener>().Length;
                 var start=player.transform.position;
                 Keys(Key.I);yield return null;yield return null;Keys();yield return null;
                 Assert.IsTrue(host.IsPaused);Assert.IsTrue(host.Input.IsGameplayBlocked);
+                Keys(Key.Z);yield return null;Keys();yield return null;
+                Assert.IsFalse(progression.DaggersSheathed);
                 var surface=Object.FindObjectsByType<RawImage>().Single(r=>r.name=="Dagger portrait");
                 var target=(RenderTexture)surface.texture;
                 bool rendered=SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null;
@@ -87,9 +102,15 @@ namespace Windrunner.Production.Tests
                 var preview=menu.GetType().GetField("portrait",fields).GetValue(menu);
                 var previewModel=preview.GetType().GetField("leftModel",fields);
                 var selectedModel=(GameObject)previewModel.GetValue(preview);
+                Submit("Preview hand / back");
+                Assert.AreEqual("Left back",selectedModel.transform.parent.name);
+                Assert.IsFalse(Prop<bool>(player,"Sheathed"));
+                Submit("Preview hand / back");
                 Submit("Rotate character");Submit("Equip");yield return null;
                 Assert.AreSame(selectedModel,previewModel.GetValue(preview),"Equipping the selection must retain its displayed portrait model.");
-                Assert.AreEqual("farseer",progression.EquippedDagger);Assert.IsTrue(oldLeft==null);
+                Assert.AreEqual("farseer",progression.EquippedDagger);
+                Assert.IsFalse(oldLeft.activeSelf);Assert.IsFalse(oldRight.activeSelf);
+                Assert.IsFalse(oldLeft.transform.IsChildOf(Prop<Transform>(player,"LeftGrip")));
                 Assert.IsNotNull(Prop<GameObject>(player,"RightModel"));Assert.AreEqual(listeners,Object.FindObjectsByType<AudioListener>().Length);
                 var animator=(Animator)playerType.GetField("rig").GetValue(player);
                 Assert.IsTrue(Prop<GameObject>(player,"LeftModel").transform.IsChildOf(animator.GetBoneTransform(HumanBodyBones.LeftHand)));
@@ -195,6 +216,8 @@ namespace Windrunner.Production.Tests
                     .Invoke(caster,new object[]{node,1f});
                 // Change ownership while the first return is in flight.
                 var equipment=Gear(player);InvokeRule(equipment,"Equip",Definition(equipment,"training"));
+                Assert.AreSame(oldLeft,Prop<GameObject>(player,"LeftModel"));
+                Assert.AreSame(oldRight,Prop<GameObject>(player,"RightModel"));
                 yield return new WaitForSeconds(.35f);
                 Assert.Zero(Stored());Assert.AreEqual(Prop<float>(power,"Max"),Prop<float>(power,"Current"),.01);
                 InvokeRule(equipment,"Equip",Definition(equipment,"farseer"));
@@ -202,6 +225,8 @@ namespace Windrunner.Production.Tests
                     .Invoke(caster,new object[]{node,1f});
                 for(int i=0;i<240 && Stored()==0;i++)yield return null;
                 float bank=Stored();Assert.Greater(bank,0);
+                Keys(Key.Z);yield return null;Keys();yield return null;
+                Assert.IsTrue(progression.DaggersSheathed);
                 host.SetPaused(true);yield return null;Submit("Dagger Arsenal");yield return null;
                 Assert.IsFalse(meter.activeInHierarchy);
                 Submit("Training Daggers");Submit("Equip");yield return null;Submit("Back");Submit("Resume");yield return null;
@@ -210,11 +235,16 @@ namespace Windrunner.Production.Tests
                 Assert.AreEqual(bank,Stored());Submit("Back");Submit("Resume");yield return null;yield return null;
                 Assert.IsTrue(meter.activeInHierarchy);Assert.AreEqual(bank,Stored());
                 Call(session,"Save");Assert.AreEqual(bank,slots.Open(id).Load().daggers.Stored("farseer"));
+                Assert.IsTrue(slots.Open(id).Load().daggers.sheathed);
+                Assert.IsFalse(slots.Open(other.slotId).Load().daggers?.sheathed ?? false);
                 Assert.Zero(slots.Open(other.slotId).Load().daggers?.Stored("farseer")??0);
                 Call(session,"ReturnToTitle");yield return Changed(Title,session);title=Session();Submit("Continue");yield return Changed(World,title);
                 var restored=Prop<ProgressionService>(Session(),"Progression");
                 Assert.AreEqual("farseer",restored.EquippedDagger);Assert.AreEqual(bank,restored.StoredDaggerReserve("farseer"));
                 player=DaggerOwner();power=Resource(player);var dash=player.GetComponent(Runtime("AirDash"));
+                Assert.IsTrue(restored.DaggersSheathed);
+                Assert.IsTrue(Prop<bool>(player,"Sheathed"));
+                Assert.AreSame(Prop<Transform>(player,"LeftBack"),Prop<GameObject>(player,"LeftModel").transform.parent);
                 var action=WindrunnerInputHost.Active.Input.GetAction("Gameplay","DaggerAbility");
                 action.ApplyBindingOverride(0,"<Keyboard>/u"); // Runtime clone in a disposable session.
                 Keys(Key.W,Key.LeftShift);yield return null;yield return null;yield return null;

@@ -128,7 +128,8 @@ namespace AirflowPrototype.Editor
                 var copy=rig.transform.Find(path);
                 if(copy && copy.TryGetComponent<Renderer>(out var renderer))renderer.enabled=false;
                 var grip=Windrunner.Daggers.DaggerPlayer.CreateHandGrip(rig,hand,left?HumanBodyBones.LeftMiddleProximal:HumanBodyBones.RightMiddleProximal,copy?copy:hand);
-                Windrunner.Daggers.DaggerPlayer.Mount(left?pair.leftModel:pair.rightModel,grip,left?pair.leftOffset:pair.rightOffset,left?pair.leftEuler:pair.rightEuler);
+                var weapon=Windrunner.Daggers.DaggerPlayer.Mount(left?pair.leftModel:pair.rightModel,grip,left?pair.leftOffset:pair.rightOffset,left?pair.leftEuler:pair.rightEuler);
+                weapon.transform.localScale=Vector3.Scale(weapon.transform.localScale,left?pair.leftScale:pair.rightScale);
             }
         }
         void SetPreviewClip(AnimationClip replacement)

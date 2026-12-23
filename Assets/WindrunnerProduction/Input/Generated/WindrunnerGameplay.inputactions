@@ -107,6 +107,16 @@
                     "priority": 0
                 },
                 {
+                    "name": "ToggleSheathe",
+                    "type": "Button",
+                    "id": "47552663-66de-4b14-b452-cfb81d64386e",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
                     "name": "DaggerArsenal",
                     "type": "Button",
                     "id": "de95c020-b09d-5189-9475-cc83adfa1358",
@@ -439,12 +449,34 @@
                 },
                 {
                     "name": "",
+                    "id": "2a3130c0-88a4-4ef1-97be-715392181f3f",
+                    "path": "<Keyboard>/z",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "ToggleSheathe",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
                     "id": "c3aa88cd-3cc4-5cc3-ae98-eec05a949854",
                     "path": "<Keyboard>/i",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
                     "action": "DaggerArsenal",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "3c76c2e2-4c16-4034-bac9-b743efc8bd26",
+                    "path": "<Gamepad>/dpad/up",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "ToggleSheathe",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

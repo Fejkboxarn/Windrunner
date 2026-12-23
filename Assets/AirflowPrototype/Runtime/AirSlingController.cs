@@ -63,6 +63,7 @@ namespace AirflowPrototype
         // forward through the node instead of bouncing backward.
         private Vector3 _incomingForwardDirection;
 
+        public bool RequiresAttackWeapons => isActiveAndEnabled && FlowState.OffensiveCommit;
         public AirSlingPhase PresentationPhase => FlowState.Phase;
         public bool IsCharging => FlowState.IsCharging;
 
@@ -414,6 +415,7 @@ namespace AirflowPrototype
 
             ChargeState.CapturePerfectQuality(perfect ? perfectQuality : 0f);
 
+            FlowState.CommitPresentation(_trackedTarget && _trackedTarget.Health && _trackedTarget.Health.IsAlive);
             SlingCommitted?.Invoke(
                 _trackedTarget,
                 perfect

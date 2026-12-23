@@ -22,6 +22,17 @@ MonoBehaviour:
   rightOffset: {x: 0, y: 0, z: 0}
   leftEuler: {x: -20, y: 180, z: 0}
   rightEuler: {x: 0, y: 0, z: 0}
+  leftScale: {x: 1, y: 1, z: 1}
+  rightScale: {x: 1, y: 1, z: 1}
+  leftBackOffset: {x: -0.205, y: 0.355, z: -0.21}
+  rightBackOffset: {x: 0.205, y: 0.355, z: -0.274}
+  leftBackEuler: {x: 0, y: 0, z: -146}
+  rightBackEuler: {x: 10, y: 0, z: 146}
+  leftBackScale: {x: 1, y: 1, z: 1}
+  rightBackScale: {x: 1, y: 1, z: 1}
+  drawAt: 0.35
+  sheatheAt: 0.6
+  impactRecovery: 0.22
   accent: {r: 0.87, g: 0.79, b: 0.63, a: 1}
   activationVfx: {fileID: 0}
   unlockContentId: 

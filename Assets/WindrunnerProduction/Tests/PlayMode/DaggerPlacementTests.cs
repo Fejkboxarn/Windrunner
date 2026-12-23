@@ -1,0 +1,223 @@
+#if UNITY_EDITOR
+using System;
+using System.Collections;
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using Windrunner.Production.Input;
+using Windrunner.Production.Unity;
+using Object=UnityEngine.Object;
+
+namespace Windrunner.Production.Tests
+{
+    public sealed partial class MainMenuFlowTests
+    {
+        static void CaptureWeapons(string name, Animator rig, float view, float distance=3.3f)
+        {
+            if (SystemInfo.graphicsDeviceType==UnityEngine.Rendering.GraphicsDeviceType.Null) return;
+            var camera=new GameObject("Disposable weapon capture").AddComponent<Camera>();
+            camera.enabled=false;
+            camera.fieldOfView=39;
+            camera.nearClipPlane=.05f;
+            var rt=RenderTexture.GetTemporary(800,720,24);
+            var prior=RenderTexture.active;
+            var copy=new Texture2D(rt.width,rt.height,TextureFormat.RGB24,false);
+            try
+            {
+                var chest=rig.GetBoneTransform(HumanBodyBones.Chest);
+                var center=chest.position-Vector3.up*.07f;
+                var forward=Vector3.ProjectOnPlane(chest.forward,Vector3.up).normalized;
+                camera.transform.position=center-Quaternion.Euler(0,view,0)*forward*distance+Vector3.up*.32f;
+                camera.transform.LookAt(center);
+                camera.targetTexture=rt;
+                camera.Render();
+                RenderTexture.active=rt;
+                copy.ReadPixels(new Rect(0,0,rt.width,rt.height),0,0);
+                copy.Apply();
+                File.WriteAllBytes(Path.GetFullPath("Logs/weapon-"+name+".png"),copy.EncodeToPNG());
+            }
+            finally
+            {
+                RenderTexture.active=prior;
+                camera.targetTexture=null;
+                RenderTexture.ReleaseTemporary(rt);
+                Object.Destroy(copy);
+                Object.Destroy(camera.gameObject);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator SheathedCastTraversalAndOffensiveSling()
+        {
+            if(ProjectRoot.Active){Object.Destroy(ProjectRoot.Active.gameObject);yield return null;}
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(Legacy,new LoadSceneParameters(LoadSceneMode.Single));
+            yield return null;
+            var original=InputSystem.settings;
+            var flags=original.hideFlags;
+            if(flags==HideFlags.HideAndDontSave) original.hideFlags=HideFlags.DontSave;
+            var isolated=Object.Instantiate(original);
+            isolated.hideFlags=HideFlags.DontSave;
+            isolated.editorInputBehaviorInPlayMode=InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            isolated.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
+            InputSystem.settings=isolated;
+            var mouse=InputSystem.AddDevice<Mouse>();
+            var keys=InputSystem.AddDevice<Keyboard>();
+            float capture=Time.captureDeltaTime;
+            try
+            {
+                Time.captureDeltaTime=1f/60;
+                var lane=Type.GetType("Windrunner.Frontend.TraversalAcceptance, Assembly-CSharp",true);
+                var deck=(Component)lane.GetMethod("Install").Invoke(null,new object[]{Session()});
+                WindrunnerInputHost.Active.Input.Actions.RemoveAllBindingOverrides();
+                var player=(Component)Object.FindAnyObjectByType(Type.GetType("Windrunner.Daggers.DaggerPlayer, Assembly-CSharp",true));
+                var rig=(Animator)player.GetType().GetField("rig").GetValue(player);
+                rig.cullingMode=AnimatorCullingMode.AlwaysAnimate;
+                Component OnPlayer(string name)=>player.GetComponent(Type.GetType("AirflowPrototype."+name+", Assembly-CSharp",true));
+                var sling=OnPlayer("AirSlingController");
+                var caster=OnPlayer("AirCaster");
+                var pulseType=Type.GetType("AirflowPrototype.AirPulseProjectile, Assembly-CSharp",true);
+                void KeyState(params Key[] buttons)=>InputSystem.QueueStateEvent(keys,new KeyboardState(buttons));
+                void Check(bool back)
+                {
+                    Assert.AreEqual(back,Prop<bool>(player,"Sheathed"));
+                    foreach(string side in new[]{"Left","Right"})
+                    {
+                        var model=Prop<GameObject>(player,side+"Model");
+                        Assert.AreSame(Prop<Transform>(player,side+(back?"Back":"Grip")),model.transform.parent);
+                        Assert.AreEqual(1,model.transform.parent.childCount);
+                        if(back) Assert.Less(Vector3.Dot(model.transform.up,rig.GetBoneTransform(HumanBodyBones.Chest).up),-.6f);
+                    }
+                }
+                for(int i=0;i<35;i++)yield return null;
+                Check(false);
+                CaptureWeapons("hands",rig,155);
+                KeyState(Key.Z);yield return null;KeyState();yield return null;
+                Check(true);
+                CaptureWeapons("back",rig,0);
+                CaptureWeapons("side",rig,72);
+                InputSystem.QueueStateEvent(mouse,new MouseState().WithButton(MouseButton.Left,true));
+                for(int i=0;i<36;i++)yield return null;
+                Assert.IsTrue(Prop<bool>(caster,"IsCharging"));
+                Check(true);
+                InputSystem.QueueStateEvent(mouse,new MouseState());
+                yield return null;yield return null;
+                var pulse=(Component)Object.FindObjectsByType(pulseType).Single();
+                var trail=pulse.GetComponentInChildren<TrailRenderer>();
+                Assert.Greater(trail.positionCount,0);
+                Assert.Less(Vector3.Distance(Prop<Vector3>(caster,"WindEmission"),trail.GetPosition(0)),.15f);
+                Check(true);
+                CaptureWeapons("cast",rig,103,4.2f);
+                for(int i=0;i<65;i++) yield return null;
+
+                IEnumerator Commit(bool attack,bool preferred)
+                {
+                    Call(deck,"StageSling",attack);
+                    for(int i=0;i<22;i++) yield return null;
+                    KeyState(Key.Space);yield return null;KeyState();
+                    for(int i=0;i<5;i++)yield return null;
+                    Check(preferred);
+                    if (preferred) CaptureWeapons("jump",rig,22);
+                    InputSystem.QueueStateEvent(mouse,new MouseState().WithButton(MouseButton.Right,true));
+                    yield return null;yield return null;
+                    Assert.IsTrue(Prop<bool>(sling,"IsCharging"),"Charge on staged target");
+                    for(int i=0;i<90 && !Prop<bool>(sling,"IsPerfectWindow");i++)yield return null;
+                    Assert.IsTrue(Prop<bool>(sling,"IsPerfectWindow"));
+                    Check(preferred);
+                    InputSystem.QueueStateEvent(mouse,new MouseState());
+                    yield return null;yield return null;
+                    Assert.IsTrue(Prop<bool>(sling,"IsSlinging"));
+                    Assert.AreEqual(attack,Prop<bool>(sling,"RequiresAttackWeapons"));
+                    Check(preferred && !attack);
+                }
+                yield return Commit(false,true);
+                Call(sling,"CancelSling"); yield return null;
+                Check(true);
+                yield return Commit(true,true);
+                var gear = Gear(player);
+                Assert.IsTrue((bool)InvokeRule(gear,"Equip",Definition(gear,"farseer")));
+                Check(false);
+                Assert.IsTrue(Prop<Windrunner.Production.Progression.ProgressionService>(Session(),"Progression").ReadDaggers().sheathed);
+                Call(sling,"CancelSling");yield return null;yield return null;
+                Check(true);
+                CaptureWeapons("farseer",rig,0);
+                Assert.IsTrue((bool)InvokeRule(gear,"Equip",Definition(gear,"training")));
+                Check(true);
+                yield return Commit(true,true);
+                bool travel=false,impact=false;
+                int held=0;
+                for(int i=0;i<180 && Prop<bool>(sling,"IsSlinging");i++)
+                {
+                    Check(false);
+                    if(!travel && Prop<bool>(sling,"IsDashingToNode"))
+                    {travel=true;CaptureWeapons("attack",rig,150);}
+                    if(!impact && Prop<object>(sling,"PresentationPhase").ToString()=="ImpactHold")
+                    {impact=true;CaptureWeapons("impact",rig,135);}
+                    if (impact && ++held == 6) CaptureWeapons("contact",rig,180);
+                    yield return null;
+                }
+                Assert.IsTrue(travel && impact);
+                for(int i=0;i<30;i++) yield return null;
+                Check(true);
+                CaptureWeapons("restored",rig,0);
+                KeyState(Key.Z);yield return null;KeyState();yield return null;
+                Check(false);
+                yield return Commit(true,false);
+                var enemy=Prop<Component>(sling,"CurrentTarget");
+                Object.Destroy(enemy.gameObject);
+                for(int i=0;i<10;i++)yield return null;
+                Assert.IsFalse(Prop<bool>(sling,"RequiresAttackWeapons"));
+                Check(false);
+                KeyState(Key.Z); yield return null; KeyState(); yield return null;
+                Call(deck,"StageSling",false);
+                for(int i=0;i<60;i++)yield return null;
+                KeyState(Key.W,Key.LeftShift);
+                for(int i=0;i<38;i++)yield return null;
+                Check(true);
+                CaptureWeapons("sprint",rig,25);
+                KeyState();
+                for(int i=0;i<80;i++)yield return null;
+                // A temporary clip proves the optional socket marker works on the production graph.
+                // Never assign this test gesture to either saved equipment slot.
+                var bridge = (Behaviour)OnPlayer("AirflowPortableAnimationBridge");
+                var profile = Object.Instantiate(Prop<Windrunner.Production.Animation.WindrunnerAnimationProfile>(bridge,"Profile"));
+                var actions = Object.Instantiate(profile.standaloneActionProfile);
+                profile.standaloneActionProfile = actions;
+                lane.GetMethod("OwnDraft").Invoke(deck,new object[]{new Object[]{profile,actions}});
+                var draw = Enumerable.Range(0,actions.Count).Select(actions.Action).Single(a=>a.id=="DrawDaggers");
+                draw.clip = actions.Action(4).clip;
+                bridge.enabled=false;
+                using(var draft = new UnityEditor.SerializedObject(bridge))
+                {
+                    draft.FindProperty("profile").objectReferenceValue = profile;
+                    draft.ApplyModifiedPropertiesWithoutUndo();
+                }
+                bridge.enabled=true;
+                yield return null;
+                KeyState(Key.Z); yield return null; KeyState(); yield return null;
+                Assert.AreEqual("DrawDaggers",Prop<string>(bridge,"ActiveAnimationAction"));
+                Check(true);
+                for(int i=0;i<70 && Prop<bool>(player,"Sheathed");i++)yield return null;
+                Check(false);
+                Assert.That(Prop<float>(bridge,"ActionProgress"),Is.InRange(.35f,.4f));
+            }
+            finally
+            {
+                Time.captureDeltaTime=capture;
+                InputSystem.RemoveDevice(keys);InputSystem.RemoveDevice(mouse);
+                InputSystem.settings=original;original.hideFlags=flags;Object.Destroy(isolated);
+                if(ProjectRoot.Active)Object.Destroy(ProjectRoot.Active.gameObject);
+            }
+            yield return null;
+            var prior=SceneManager.GetActiveScene();
+            SceneManager.SetActiveScene(SceneManager.CreateScene("Weapon test teardown"));
+            yield return SceneManager.UnloadSceneAsync(prior);
+        }
+    }
+}
+#endif

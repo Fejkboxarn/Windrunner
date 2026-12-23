@@ -4,6 +4,31 @@ using AirflowPrototype;
 using Windrunner.Production.Progression;
 namespace Windrunner.Daggers
 {
+    // The slot owns intent. A committed attack wins over a cosmetic transfer,
+    // which in turn waits only while its exact authored action is still playing.
+    internal sealed class DaggerPlacement
+    {
+        string transfer;
+        float recoveryUntil;
+        public void Begin(string action) => transfer = action;
+        public void Reset() { transfer = null; recoveryUntil = 0; }
+        public bool Resolve(bool preference, bool attack, bool impact, float now, float recovery,
+            string action, float progress, float switchAt, bool current)
+        {
+            if (attack)
+            {
+                transfer = null;
+                recoveryUntil = impact ? now + recovery : 0;
+                return false;
+            }
+            if (action == "SlingImpact" && now < recoveryUntil) return false;
+            recoveryUntil = 0;
+            if (transfer != null && action == transfer && progress < switchAt) return current;
+            transfer = null;
+            return preference;
+        }
+    }
+
     public sealed class DaggerEquipment
     {
         readonly ProgressionService progression;
@@ -74,6 +99,15 @@ namespace Windrunner.Daggers
             }
             if(changed)progression.SaveDaggers(state);
         }
+        public bool PrefersSheathed => progression.DaggersSheathed;
+        public void ToggleSheathe()
+        {
+            if (!Equipped) return;
+            var state = progression.ReadDaggers();
+            state.sheathed = !state.sheathed;
+            progression.SaveDaggers(state);
+        }
+
         public bool Equip(DaggerPair pair)
         {
             if(pair && (Catalog.Find(pair.id)!=pair || !Owns(pair)))return false;
@@ -95,7 +129,7 @@ namespace Windrunner.Daggers
             if (!pair || !pair.active) return "No active ability";
             float stored = Stored(pair);
             string status = pair.active.Unavailable(power, stored) ?? "Ready";
-            return includeBalance && pair.active is SecondWind wind ? $"{stored:0.#}/{wind.capacity:0.#} · {status}" : status;
+            return includeBalance && pair.active is SecondWind wind ? $"{stored:0.#}/{wind.capacity:0.#} Â· {status}" : status;
         }
         public bool TryActivate(bool permitted, int pressFrame)
         {

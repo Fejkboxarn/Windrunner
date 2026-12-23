@@ -41,6 +41,8 @@ namespace AirflowPrototype
 
         public WindrunnerAnimationProfile Profile => profile;
         public string ActiveAnimationAction => session?.ActiveMontage ?? "Inactive";
+        public float ActionProgress => session?.ActionProgress ?? 1;
+        public bool TryCosmeticAction(string id) => session?.TryCosmeticAction(id) == true;
         public Animator HumanoidAnimator => humanoidAnimator;
         public bool PortableActive => session != null && session.PortableActive;
         public bool ProductionOnlyReady

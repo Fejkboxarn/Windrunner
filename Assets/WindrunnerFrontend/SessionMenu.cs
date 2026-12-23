@@ -149,6 +149,7 @@ namespace Windrunner.Frontend
             ui.Choice("Equip",()=>{equipment.Equip(inspected);ArsenalPage(false);},inspected && equipment.Equipped!=inspected);
             ui.Choice("Unequip",()=>{equipment.Equip(null);ArsenalPage(false);},equipment.Equipped);
             ui.Choice("Rotate character",()=>portrait.Rotate(45));
+            ui.Choice("Preview hand / back",()=>portrait.TogglePlacement(),inspected);
             End();
         }
         private void ClosePortrait()

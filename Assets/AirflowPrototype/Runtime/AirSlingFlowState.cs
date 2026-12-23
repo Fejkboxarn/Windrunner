@@ -37,6 +37,9 @@ namespace AirflowPrototype
         public AirSlingDashProgression Dash { get; } = new AirSlingDashProgression();
 
         public AirSlingPhase Phase => _phase;
+        // Snapshot at paid commitment. An impact can kill the target before the hold ends.
+        public bool OffensiveCommit { get; private set; }
+        public void CommitPresentation(bool offensive) => OffensiveCommit = offensive;
         public bool IsCharging => _phase == AirSlingPhase.Charging;
         public bool IsSlinging => _phase != AirSlingPhase.Idle;
         public bool IsDashingToNode => _phase == AirSlingPhase.DashingToNode;
@@ -65,6 +68,7 @@ namespace AirflowPrototype
 
         public void BeginCharge()
         {
+            OffensiveCommit = false;
             _phase = AirSlingPhase.Charging;
             Charge.BeginCharge();
         }
@@ -100,6 +104,7 @@ namespace AirflowPrototype
         // when emitting SlingLaunched and PerfectSlingLaunched.
         public void CompleteLaunch()
         {
+            OffensiveCommit = false;
             _phase = AirSlingPhase.Idle;
             Dash.ClearAfterLaunch();
             Charge.ClearDelay();
@@ -108,6 +113,7 @@ namespace AirflowPrototype
 
         public void Reset()
         {
+            OffensiveCommit = false;
             _phase = AirSlingPhase.Idle;
             Charge.Reset();
             Dash.Reset();

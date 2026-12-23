@@ -38,6 +38,7 @@ namespace Windrunner.Production.Input
             AddButton(gameplay, "SwimDown", "<Keyboard>/leftCtrl", "<Keyboard>/rightCtrl", "<Gamepad>/buttonEast");
             AddButton(gameplay, "RelockCursor", "<Mouse>/leftButton");
             AddButton(gameplay, "DaggerAbility", "<Keyboard>/r", "<Gamepad>/dpad/left");
+            AddButton(gameplay, "ToggleSheathe", "<Keyboard>/z", "<Gamepad>/dpad/up");
             AddButton(gameplay, "DaggerArsenal", "<Keyboard>/i", "<Gamepad>/dpad/right");
 
             var system = asset.AddActionMap("System");

@@ -14,6 +14,7 @@ namespace Windrunner.Frontend
     {
         PlayerSession session;
         Vector3 start;
+        GameObject attackTarget, travelTarget;
         UnityEngine.Object[] draftModules;
         public void OwnDraft(params UnityEngine.Object[] modules)=>draftModules=modules;
         void OnDestroy(){if(draftModules!=null)foreach(var module in draftModules)if(module)Destroy(module);}
@@ -66,7 +67,24 @@ namespace Windrunner.Frontend
             for(int i=0;i<3;i++)
                 Place(air.gameObject,start+new Vector3((i-1)*6,2,11+Mathf.Abs(i-1)*3));
             Place(sling.gameObject,start+new Vector3(10,1,10));
+            attackTarget=Targets.GetChild(Targets.childCount-1).gameObject;
+            travelTarget=GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            travelTarget.name="Acceptance traversal only";
+            travelTarget.transform.SetParent(Targets,false);
+            travelTarget.GetComponent<Collider>().enabled=false;
+            travelTarget.AddComponent<AirSlingNode>();
+            travelTarget.SetActive(false);
             Home();
+        }
+        public void StageSling(bool offensive)
+        {
+            session.character.GetComponent<AirSlingController>().CancelSling();
+            Home();
+            Targets.gameObject.SetActive(true);
+            travelTarget.SetActive(!offensive);
+            if (attackTarget) attackTarget.SetActive(offensive);
+            (offensive ? attackTarget : travelTarget).transform.position=start+new Vector3(0,2,13);
+            Physics.SyncTransforms();
         }
         void Place(GameObject source,Vector3 position)
         {
@@ -90,7 +108,11 @@ namespace Windrunner.Frontend
             var keyboard=Keyboard.current;
             if(keyboard==null || WindrunnerInputHost.GameplayPresentationBlocked) return;
             if(keyboard.f5Key.wasPressedThisFrame){if(keyboard.shiftKey.isPressed)ThrowLedge();else Home();}
-            if(keyboard.f6Key.wasPressedThisFrame) Targets.gameObject.SetActive(!Targets.gameObject.activeSelf);
+            if(keyboard.f6Key.wasPressedThisFrame)
+            {
+                if(keyboard.shiftKey.isPressed) StageSling(!attackTarget.activeSelf);
+                else Targets.gameObject.SetActive(!Targets.gameObject.activeSelf);
+            }
             if(keyboard.f7Key.wasPressedThisFrame) session.daggers.power.Spend(session.daggers.power.Max*.25f);
             if(keyboard.f8Key.wasPressedThisFrame)
                 for(int i=0;i<4;i++) session.daggers.power.GrantReward(new AirPowerReward(AirPowerRewardSource.AirNode),5);
@@ -105,7 +127,7 @@ namespace Windrunner.Frontend
                 "F8 deliver four test rewards. Use the equipped ability to transfer reserve.\n"+
                 "Insert: input + pose. Follow heading rays at 45°, 90°, 180°; reverse and strafe.\n"+
                 "Shift+F5: Cast ledge. Release at rest, then strafe right off the edge.\n"+
-                "Use partial stick for walking. Open Arsenal to compare grips.\n"+
+                "Z draw/sheathe. Shift+F6 reset and alternate traversal sphere / enemy.\n"+
                 "Stop Play and relaunch the acceptance lane for a fresh session.");
         }
     }

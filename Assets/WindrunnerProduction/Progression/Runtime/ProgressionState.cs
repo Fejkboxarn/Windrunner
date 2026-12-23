@@ -63,6 +63,7 @@ namespace Windrunner.Production.Progression
     {
         public bool initialized;
         public string equipped;
+        public bool sheathed;
         public List<string> owned = new List<string>();
         public List<DaggerCooldown> cooldowns = new List<DaggerCooldown>();
         public List<DaggerReserve> reserves = new List<DaggerReserve>();
