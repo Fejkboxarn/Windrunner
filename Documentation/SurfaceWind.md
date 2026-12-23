@@ -1,13 +1,38 @@
 # Character surface wind
 
-## Exposed skin
+## Exposed skin + hair
+
+![Unity Play Mode. Full hair and the fitted fringe under the hood at empty, half and full power.](HairWind.png)
+
+In **Tools → Windrunner → Wind Preview** select **Exposed skin + hair**, then **Hair**. Toggle **Raise hood** or **Lower hood** on the disposable preview and scrub **Main AirPower**. Rose in the mask view identifies the rigged fringe and temple locks. Edit Mode approximates sway only during drawing. For the actual simulation, use **Find active wind player** in Play Mode and select the same profile.
+
+**Inspect profile** exposes three hair controls. **Hair Intensity** adjusts the cyan-white overlay. **Along Hair** sets signed current speed. **Hair Gust** scales the extra force. Set both intensity and gust to zero to reproduce the skin-only look. Optional hair mask alpha restricts visible currents. The profile uses separate bind-space charts for the original full hair and fitted hood hair, each limited by the four chain weights and distance to their axes. Lift on hair is 19% of the arm limit.
+
+At zero main AirPower the extra force and overlay stop. Ordinary wind and inertia remain. The live comparison applies one head-relative gust to the shared MC Hair team per scaled update. Existing colliders and constraints stay active across outfit swaps. No changes to the Thief prefab, hair assets or regional wind settings are required.
+
+[Local Play Mode motion](../Logs/HairWind/Motion.png) pairs two seconds at full power for each hairstyle. The character is stationary to isolate the locks. For a fresh capture run `HairWindTests` in isolation with `WINDRUNNER_HAIR_REEL=1`. The test writes 60 frames per outfit under `Logs/HairWind/`. The `HairWindReview.Proof` batch method produces separate Edit Mode close-ups and masks.
+
+### Hair validation
+
+Unity 6000.6.2f1, D3D11, isolated checkout. 82/82 targeted Edit Mode and 43/43 targeted Play Mode tests passed, including profile changes on the player, outfit swaps, region exclusions, Magica response and restoration. All four new metadata GUIDs were unique and all 18 distinct profile and material references resolved. Evidence is under `Logs/WindCurrents/Logs/` in `hairEdit.xml`, `hairPlay.xml`, `hairPlay.log` and `HairWind/`.
+
+Mean tip span in mm, measured after Magica simulation on a stationary Thief without environmental wind. Each entry averages the diagonals of four tip position bounds over 120 frames at 60 Hz after 42 settling frames. These are ranges of motion over time. They do not measure a static offset from the face.
+
+| Hair | Empty | 25% | 50% | 75% | Full | Drained |
+|---|---:|---:|---:|---:|---:|---:|
+| Full | 0.11 | 2.82 | 10.42 | 21.50 | 23.86 | 0.49 |
+| Under hood | 0.00 | 2.83 | 9.77 | 19.52 | 24.46 | 0.59 |
+
+The first tuning saturated travel at half power. The current smaller, progressive gust preserves headroom. Mesh displacement from the first sampled pose varies by phase. Check hood and face clearance during rapid turns in strong regional winds by eye. This is still an Editor-only comparison. No standalone build was run.
+
+## Skin controls and previous evidence
 
 ![Unity comparison of three lift settings, elbow flex, fingertips and neck](SkinWind.png)
 
-1. Open **Tools → Windrunner → Wind Preview**. In Edit Mode the default is **Exposed skin**. Use **Arm**, **Fingers** or **Neck** to follow a joint. Pause and drag **Preview lift (mm)** to compare the same pose. **Use profile** clears the temporary override.
+1. Open **Tools → Windrunner → Wind Preview**. In Edit Mode the default is **Exposed skin + hair**. Use **Arm**, **Fingers** or **Neck** to follow a joint. Pause and drag **Preview lift (mm)** to compare the same pose. **Use profile** clears the temporary override.
 2. **Show region masks** flattens the wind for inspection. Cyan covers bare arms, gold covers fingers and violet covers the sides of the neck. Sleeves, gloves, face, scarf and cloth have no current. The two clothed outfits use separate head and main charts. The third uses its combined body chart.
 3. Use **Inspect profile** to persist settings in [SkinWind.asset](../Assets/AirflowPrototype/Editor/SurfaceWind/SkinWind.asset). **Lift Millimetres** sets the peak at full AirPower, from 0 to 25 mm with a 10 mm default. Fingers use 22% and neck sides use 28% of this peak. Separate weights and signed travel rates adjust all three regions. Optional binding paint uses R for arms, G for fingers and B for neck. White keeps the anatomical weights.
-4. In Play Mode use **Find active wind player → Compare aura → Exposed skin**. Production still starts on **Original**. Closing the window restores it. **Full surface (backup)** selects the previous profile and material. Local tag `backup/surface-wind-full-1e037f93` preserves the complete previous implementation.
+4. In Play Mode use **Find active wind player → Compare aura → Exposed skin + hair**. Production still starts on **Original**. Closing the window restores it. **Full surface (backup)** selects the previous profile and material. Local tag `backup/surface-wind-full-1e037f93` preserves the complete previous implementation.
 
 The skinned overlay alone moves along its deformed normals. Its travelling crest attenuates near clothing edges and uses back-face culling and a less-or-equal depth test. The previous variant retains exact-depth rendering. High lift can separate a thin strand from the silhouette or reveal the low-poly outline. Check the effect at gameplay distance and during finger curls. Recheck the island classifications if the model, UV atlas or vertex order changes.
 

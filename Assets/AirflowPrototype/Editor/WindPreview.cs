@@ -5,6 +5,8 @@ using UnityEngine;
 using Windrunner.Production.Animation;
 using Windrunner.Production.Feedback;
 using Windrunner.Daggers;
+using Windrunner.Production;
+using MagicaCloth2;
 using Object=UnityEngine.Object;
 
 namespace AirflowPrototype.Editor
@@ -42,6 +44,9 @@ namespace AirflowPrototype.Editor
         readonly WindrunnerAnimationSession animation;
         readonly Transform pulse;
         readonly Animator rig;
+        readonly Transform[] locks;
+        readonly Quaternion[] savedLocks;
+        internal readonly ThiefAppearance Outfit;
         readonly DaggerPair pair;
         readonly Transform[] blades=new Transform[2], grips=new Transform[2];
         readonly float gameplayFov;
@@ -75,6 +80,16 @@ namespace AirflowPrototype.Editor
                 draft.hideFlags=HideFlags.HideAndDontSave;
                 var actor=studio.InstantiatePrefabInScene(AssetDatabase.LoadAssetAtPath<GameObject>(WindSurface.Hero));
                 rig=actor.GetComponent<Animator>();
+                Outfit=actor.GetComponent<ThiefAppearance>();
+                if(directSkin)
+                {
+                    var hair=Array.Find(actor.GetComponentsInChildren<MagicaCloth>(true),c=>c.name=="MC Hair");
+                    if(hair)
+                    {
+                        locks=hair.SerializeData.rootBones.ToArray();
+                        savedLocks=new Quaternion[locks.Length];
+                    }
+                }
                 rig.cullingMode=AnimatorCullingMode.AlwaysAnimate;
                 var tuning=AssetDatabase.LoadAssetAtPath<AirflowMovementSettings>(
                     "Assets/AirflowPrototype/Generated/Batch1_MovementSettings.asset");
@@ -223,7 +238,25 @@ namespace AirflowPrototype.Editor
             c.position=center-Quaternion.Euler(gameplayView?16:8,yaw,0)*Vector3.forward*(distance+zoom*1.9f);
             c.LookAt(center);
             FrameCamera?.Invoke(studio.camera);
-            studio.Render(true);
+            // Magica only runs in Play Mode. Approximate the measured sweep on
+            // the disposable preview actor just during this camera submission.
+            var profile=flow.SurfaceProfile;
+            if(Application.isPlaying || locks==null || !profile || !profile.SkinOnly || power<=0 || profile.hairGust<=0)
+            {
+                studio.Render(true);
+                return;
+            }
+            var head=rig.GetBoneTransform(HumanBodyBones.Head);
+            var gust=WindFlow.HairCurrent(flow.SurfaceClock,flow.Power,profile.hairGust);
+            var turn=Quaternion.AngleAxis(Mathf.Min(10,9*gust.magnitude),
+                head.TransformDirection(Vector3.Cross(Vector3.down, gust)));
+            for(int i=0;i<locks.Length;i++)savedLocks[i]=locks[i].localRotation;
+            try
+            {
+                foreach(var root in locks)root.rotation=turn*root.rotation;
+                studio.Render(true);
+            }
+            finally{for(int i=0;i<locks.Length;i++)locks[i].localRotation=savedLocks[i];}
         }
 
         public Texture2D Snapshot(int width=768,int height=512)
@@ -260,7 +293,7 @@ namespace AirflowPrototype.Editor
         double last;
         string issue;
         int choice=1;
-        static readonly string[] Choices={"Original","Exposed skin","Full surface (backup)"};
+        static readonly string[] Choices={"Original","Exposed skin + hair","Full surface (backup)"};
         static SurfaceWindProfile Profile(int id)=>id==1?SkinWindReview.Profile:id==2?SurfaceAuthoring.Profile:null;
 
         static bool Lift(WindFlow flow)
@@ -391,6 +424,7 @@ namespace AirflowPrototype.Editor
                     if(GUILayout.Button("Arm"))SkinWindReview.Frame(stage,"Arm");
                     if(GUILayout.Button("Fingers"))SkinWindReview.Frame(stage,"Fingers");
                     if(GUILayout.Button("Neck"))SkinWindReview.Frame(stage,"Neck");
+                    if(GUILayout.Button("Hair"))HairWindReview.Frame(stage);
                 }
                 else
                 {
@@ -415,7 +449,21 @@ namespace AirflowPrototype.Editor
                 bool masks=EditorGUILayout.Toggle("Show region masks",stage.flow.RegionView);
                 if(masks!=stage.flow.RegionView){stage.flow.RegionView=masks;stage.Tick(0);Repaint();}
                 if(Lift(stage.flow)){stage.Tick(0);Repaint();}
-                EditorGUILayout.LabelField(choice==1?"Cyan arms    •    Gold fingers    •    Violet neck sides    •    Masks shown without lift":
+                if(choice==1 && stage.Outfit)
+                {
+                    using(new EditorGUILayout.HorizontalScope())
+                    {
+                        bool hood=stage.Outfit.Current==ThiefAppearance.Outfit.HoodUp;
+                        if(GUILayout.Button(hood?"Lower hood":"Raise hood",GUILayout.Width(110)))
+                        {
+                            if(hood)stage.Outfit.ShowHoodDown();else stage.Outfit.ShowHoodUp();
+                            stage.Tick(0);
+                            Repaint();
+                        }
+                        EditorGUILayout.LabelField("Hair sway is approximate here. Play Mode uses Magica Cloth.");
+                    }
+                }
+                EditorGUILayout.LabelField(choice==1?"Cyan arms    •    Gold fingers    •    Violet neck sides    •    Rose rigged hair":
                     "Cyan arms    •    Gold shoulders    •    Violet torso    •    Rose scarf and cloth");
             }
             p.quality=(WindDetail)EditorGUILayout.EnumPopup("Detail",p.quality);

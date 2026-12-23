@@ -96,7 +96,18 @@ namespace Windrunner.Production.Tests
                 Apply(skin);
                 yield return null;
                 yield return null;
-                Assert.AreEqual(2,Read<int>("SurfaceCount"));
+                Assert.AreEqual(3,Read<int>("SurfaceCount"));
+                var hairstyle=rig.GetComponent<ThiefAppearance>();
+                var priorOutfit=hairstyle.Current;
+                foreach(var outfit in new[]{ThiefAppearance.Outfit.HoodUp,ThiefAppearance.Outfit.HoodDown})
+                {
+                    hairstyle.SetOutfit(outfit);
+                    yield return null;
+                    var hair=rig.GetComponentsInChildren<SkinnedMeshRenderer>().Single(r=>r.enabled && r.name.StartsWith("Surface wind • Thief_Hair"));
+                    Assert.IsTrue(hair.name.EndsWith(outfit==ThiefAppearance.Outfit.HoodUp?"Thief_HairForCape":"Thief_Hair"));
+                    Assert.AreEqual(3,Read<int>("SurfaceCount"));
+                }
+                hairstyle.SetOutfit(priorOutfit);
                 Assert.Zero(Read<int>("Particles"));
                 Assert.Zero(Read<int>("Vertices"));
                 var overlay=rig.GetComponentsInChildren<SkinnedMeshRenderer>().Single(r=>r.name=="Surface wind • Thief_Main");
@@ -111,7 +122,7 @@ namespace Windrunner.Production.Tests
                 Assert.Zero(Read<int>("SurfaceCount"));
                 Call(power,"Refill");
                 yield return null;
-                Assert.AreEqual(2,Read<int>("SurfaceCount"));
+                Assert.AreEqual(3,Read<int>("SurfaceCount"));
                 Assert.AreSame(cam,Prop<Camera>(caster,"ViewCamera"));
                 CollectionAssert.AreEqual(originals,main.sharedMaterials);
                 Apply(null);

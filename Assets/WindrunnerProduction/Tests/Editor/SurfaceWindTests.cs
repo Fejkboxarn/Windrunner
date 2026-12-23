@@ -164,7 +164,7 @@ namespace Windrunner.Production.Tests
             var skin=AssetDatabase.LoadMainAssetAtPath(Root+"SkinWind.asset");
             Assert.IsNotNull(skin);
             Call("SetSurface",skin);
-            Assert.AreEqual(3,Copies().Length);
+            Assert.AreEqual(5,Copies().Length);
             var block=new MaterialPropertyBlock();
             var outfit=actor.GetComponent<ThiefAppearance>();
             foreach(var variant in new[]{ThiefAppearance.Outfit.HoodDown,ThiefAppearance.Outfit.HoodUp,ThiefAppearance.Outfit.Unclothed})
@@ -173,8 +173,33 @@ namespace Windrunner.Production.Tests
                 Tick(1);
                 bool bare=variant==ThiefAppearance.Outfit.Unclothed;
                 var active=Copies().Where(c=>c.enabled && c.gameObject.activeInHierarchy).ToArray();
-                Assert.AreEqual(bare?1:2,active.Length);
-                foreach(var copy in active)
+                Assert.AreEqual(bare?2:3,active.Length);
+                var locks=active.Single(r=>r.name.Contains("Thief_Hair"));
+                Assert.IsTrue(locks.name.EndsWith(variant==ThiefAppearance.Outfit.HoodUp?"Thief_HairForCape":"Thief_Hair"));
+                var source=locks.transform.parent.GetComponent<SkinnedMeshRenderer>();
+                Assert.AreSame(source.sharedMesh,locks.sharedMesh);
+                CollectionAssert.AreEqual(source.bones,locks.bones);
+                locks.GetPropertyBlock(block);
+                var hairMap=(Texture2D)block.GetTexture("_Coordinates");
+                var pixels=hairMap.GetPixels();
+                var weights=source.sharedMesh.boneWeights;
+                var bones=source.bones;
+                var covered=new System.Collections.Generic.HashSet<string>();
+                for(int i=0;i<weights.Length;i++)
+                {
+                    var rest=pixels[2*i];
+                    if(rest.a<=0)continue;
+                    Assert.Less(rest.g,1.66f,"Hair crown");
+                    Assert.Less(rest.b,.025f,"Back of head");
+                    var w=weights[i];
+                    bool Lock(int index,float weight)=>weight>0 && bones[index].name.StartsWith("Hair_");
+                    Assert.IsTrue(Lock(w.boneIndex0,w.weight0) || Lock(w.boneIndex1,w.weight1) ||
+                                  Lock(w.boneIndex2,w.weight2) || Lock(w.boneIndex3,w.weight3));
+                    if(rest.a>.5f)covered.Add(bones[w.boneIndex0].name);
+                }
+                foreach(string tip in new[]{"Hair_Front.001","Hair_Front.003","Hair_Side.001","Hair_Side.003"})
+                    Assert.IsTrue(covered.Contains(tip),tip);
+                foreach(var copy in active.Where(r=>r!=locks))
                 {
                     var src=copy.transform.parent.GetComponent<SkinnedMeshRenderer>();
                     bool main=src.name=="Thief_Main";

@@ -78,7 +78,13 @@ Shader "Windrunner/Studies/Surface Wind"
                 o.arm=LOAD_TEXTURE2D(_Coordinates,texel+uint2(1,0));
                 #if defined(_EXPOSED_SKIN)
                 float3 weights=SkinAreas(o.rest);
-                if(_Lift.x>0 && any(weights>0))
+                if(_Map.x>5.5)
+                {
+                    float crest=.5+.5*cos(6.283185*(o.arm.x*_Map.z-_Lift.w-.38));
+                    float lift=_Lift.x*.19*o.rest.w*saturate(_Weights.w)*(.2+.8*crest*crest);
+                    o.pos=TransformWorldToHClip(TransformObjectToWorld(position)+TransformObjectToWorldNormal(normal)*lift);
+                }
+                else if(_Lift.x>0 && any(weights>0))
                 {
                     float3 phase=SkinTravel(o.rest.xyz,o.arm.x)-float3(_Travel.x,_Lift.yz);
                     float3 crest=.5+.5*cos(6.283185*(phase-.38));
@@ -130,7 +136,8 @@ Shader "Windrunner/Studies/Surface Wind"
                 float3 p=i.rest.xyz;
                 float4 paint=SAMPLE_TEXTURE2D(_PaintMask,sampler_PaintMask,i.uv);
                 #if defined(_EXPOSED_SKIN)
-                float4 areas=float4(SkinAreas(i.rest)*paint.rgb,0);
+                float4 areas=_Map.x>5.5 ? float4(0,0,0,i.rest.w*paint.a*_Weights.w)
+                                       : float4(SkinAreas(i.rest)*paint.rgb,0);
                 #else
                 float arm=smoothstep(.04,.87,i.rest.w)*smoothstep(-.085,.024,i.arm.x);
                 float top=smoothstep(.99,1.19,p.y);
@@ -152,13 +159,24 @@ Shader "Windrunner/Studies/Surface Wind"
                 {
                     float3 colors=areas.x*float3(.025,.75,.93)+areas.y*float3(.98,.57,.06)+
                         areas.z*float3(.4,.14,.95)+areas.w*float3(.95,.12,.32);
-                    return half4(colors,.78);
+                    return half4(saturate(colors),.78);
                 }
                 float sleeve=Angle(i.arm.y,i.arm.z);
                 float across=smoothstep(-.05,.05,p.x);
                 float3 ink=0;
                 #if defined(_EXPOSED_SKIN)
                 float3 travel=SkinTravel(p,i.arm.x);
+                if(areas.w>.001)
+                {
+                    float2 lockUV=i.arm.xy*_Map.z;
+                    float wave=lockUV.x-_Lift.w;
+                    lockUV.y+=.046*sin(6.283185*wave+lockUV.y*2);
+                    float3 strokes=Ink(lockUV,_Lift.w,lod);
+                    float crest=.5+.5*cos(6.283185*(wave+.12*sin(6.283185*lockUV.y)-.38));
+                    float ridge=pow(crest,5);
+                    float3 glint=float3(.16+.32*crest,.30*ridge,.14)*(.2+.8*_Controls.x);
+                    ink+=areas.w*(1.14*strokes+glint);
+                }
                 if(areas.x>.001)
                 {
                     float u=travel.x;

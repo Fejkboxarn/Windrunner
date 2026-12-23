@@ -12,7 +12,8 @@ namespace AirflowPrototype.Editor
                 DrawPropertiesExcluding(serializedObject,"m_Script","shoulders","chest","scarf","hood","sash",
                     "aroundScarf","acrossLeather","downCloth");
             else
-                DrawPropertiesExcluding(serializedObject,"m_Script","liftMillimetres","fingers","neck","alongFingers","upNeck");
+                DrawPropertiesExcluding(serializedObject,"m_Script","liftMillimetres","fingers","neck","alongFingers","upNeck",
+                    "hairIntensity","alongHair","hairGust");
             serializedObject.ApplyModifiedProperties();
         }
     }

@@ -9,9 +9,9 @@ namespace AirflowPrototype
     {
         public Mesh source;
         public Texture2D coordinates;
-        public enum Region { Body, Scarf, Hood, Sash, ArmsOnly, Exposed }
+        public enum Region { Body, Scarf, Hood, Sash, ArmsOnly, Exposed, Hair }
         public Region region;
-        [Tooltip("Optional UV0 mask. Exposed skin uses RGB for arms, fingers and neck. Full surface uses RGBA for arms, shoulders, torso and cloth.")]
+        [Tooltip("Optional UV0 mask. Exposed skin uses RGB for arms, fingers and neck. Hair uses alpha. Full surface uses RGBA for arms, shoulders, torso and cloth.")]
         public Texture2D paint;
     }
 
@@ -34,6 +34,11 @@ namespace AirflowPrototype
         [Range(0,25)] public float liftMillimetres;
         [Range(0,1)] public float fingers=1, neck=1;
         [Range(-2,2)] public float alongFingers=.9f, upNeck=.54f;
+        [Header("Rigged hair • both outfits")]
+        [Range(0,2)] public float hairIntensity=1.3f;
+        [Range(-3,3)] public float alongHair=1.36f;
+        [Tooltip("Extra gust applied to MC Hair at full AirPower. Zero leaves ordinary environment wind intact.")]
+        [Range(0,2)] public float hairGust=1;
         public bool SkinOnly=>bindings!=null && bindings.Length>0 && bindings[0]?.region==SurfaceBinding.Region.Exposed;
     }
 }

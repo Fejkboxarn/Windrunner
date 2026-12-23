@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
+using MagicaCloth2;
 using Object=UnityEngine.Object;
 
 namespace AirflowPrototype
@@ -39,6 +40,8 @@ namespace AirflowPrototype
                 public int shapes;
             }
             readonly List<Pair> pairs=new List<Pair>();
+            readonly MagicaCloth hair;
+            readonly Transform head;
             Material current;
             readonly MaterialPropertyBlock block=new MaterialPropertyBlock();
             static readonly int Coordinates=Shader.PropertyToID("_Coordinates");
@@ -56,6 +59,11 @@ namespace AirflowPrototype
                 if(!rig || profile.bindings==null)return;
                 try
                 {
+                    if(Array.Exists(profile.bindings,b=>b!=null && b.region==SurfaceBinding.Region.Hair))
+                    {
+                        head=rig.GetBoneTransform(HumanBodyBones.Head);
+                        hair=Array.Find(rig.GetComponentsInChildren<MagicaCloth>(true),c=>c.name=="MC Hair");
+                    }
                     foreach(var source in rig.GetComponentsInChildren<SkinnedMeshRenderer>(true))
                     {
                         var mesh=source.sharedMesh;
@@ -75,7 +83,7 @@ namespace AirflowPrototype
                         copy.updateWhenOffscreen=source.updateWhenOffscreen;
                         copy.forceMatrixRecalculationPerRender=source.forceMatrixRecalculationPerRender;
                         copy.localBounds=source.localBounds;
-                        if(map.region==SurfaceBinding.Region.Exposed)
+                        if(map.region==SurfaceBinding.Region.Exposed || map.region==SurfaceBinding.Region.Hair)
                         {
                             var bounds=copy.localBounds;
                             bounds.Expand(.05f/Mathf.Max(.001f,Mathf.Abs(copy.transform.lossyScale.x)));
@@ -123,9 +131,10 @@ namespace AirflowPrototype
                     profile.brightness.Evaluate(power),diagnostic?1:0);
                 block.SetVector(Controls,controls);
                 block.SetVector(Lift,new Vector4(diagnostic?0:Mathf.Clamp(previewLift??profile.liftMillimetres,0,25)*.001f*power,
-                    profile.alongFingers*Clock,profile.upNeck*Clock,0));
+                    profile.alongFingers*Clock,profile.upNeck*Clock,profile.alongHair*Clock));
                 block.SetVector(Travel,new Vector4(profile.wristToShoulder,profile.aroundScarf,
                     profile.acrossLeather,profile.downCloth)*Clock);
+                bool hairActive=false;
                 foreach(var pair in pairs)
                 {
                     var r=pair.copy;
@@ -137,16 +146,25 @@ namespace AirflowPrototype
                     if(r.enabled!=on)r.enabled=on;
                     if(!on)continue;
                     Visible++;
+                    if(map.region==SurfaceBinding.Region.Hair)hairActive=true;
                     for(int i=0;i<pair.shapes;i++)r.SetBlendShapeWeight(i,s.GetBlendShapeWeight(i));
                     block.SetTexture(Coordinates,map.coordinates);
                     block.SetTexture(PaintMask,map.paint?map.paint:Texture2D.whiteTexture);
                     float cloth=map.region==SurfaceBinding.Region.Sash?profile.sash:
                         map.region==SurfaceBinding.Region.Hood?profile.hood:profile.scarf;
-                    block.SetVector(Weights,map.region==SurfaceBinding.Region.Exposed?
-                        new Vector4(profile.arms,profile.fingers,profile.neck,0):
+                    block.SetVector(Weights,map.region==SurfaceBinding.Region.Exposed || map.region==SurfaceBinding.Region.Hair?
+                        new Vector4(profile.arms,profile.fingers,profile.neck,profile.hairIntensity):
                         new Vector4(profile.arms,profile.shoulders,profile.chest,cloth));
                     block.SetVector(Map,new Vector4((int)map.region,profile.deflection,profile.scale,Clock));
                     r.SetPropertyBlock(block);
+                }
+                // Both fitted meshes use one BoneCloth team. A single additional
+                // force preserves the team's own wind, inertia and collision limits.
+                if(hairActive && dt>0 && Application.isPlaying && profile.hairGust>0 &&
+                   head && hair && hair.isActiveAndEnabled && hair.IsValid())
+                {
+                    var gust=HairCurrent(Clock,power,profile.hairGust);
+                    hair.AddForce(head.TransformDirection(gust),gust.magnitude*3.8f);
                 }
             }
 
@@ -162,6 +180,16 @@ namespace AirflowPrototype
                 }
                 pairs.Clear();
             }
+        }
+
+        // The Thief's head-local +Z points out past the forehead. Keep a small
+        // outward bias so the side sweep carries the fringe away from the face.
+        public static Vector3 HairCurrent(float clock,float power,float strength)
+        {
+            float t=clock*2*Mathf.PI;
+            return new Vector3(.84f*Mathf.Sin(2.3f*t)+.24f*Mathf.Sin(4.7f*t),
+                .25f+.18f*Mathf.Sin(2.6f*t),.6f+.28f*Mathf.Cos(1.7f*t))*
+                (power*Mathf.Lerp(.15f,1,power)*strength);
         }
     }
 }

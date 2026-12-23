@@ -14,7 +14,7 @@ namespace AirflowPrototype.Editor
         public const string Root="Assets/AirflowPrototype/Editor/SurfaceWind/";
         public static SurfaceWindProfile Profile=>AssetDatabase.LoadAssetAtPath<SurfaceWindProfile>(Root+"SurfaceWind.asset");
 
-        static Texture2D Data(string name,int width,int height,TextureFormat format,bool tiled)
+        internal static Texture2D Data(string name,int width,int height,TextureFormat format,bool tiled)
         {
             var t=new Texture2D(width,height,format,tiled,true){
                 name=name,wrapMode=tiled?TextureWrapMode.Repeat:TextureWrapMode.Clamp,
