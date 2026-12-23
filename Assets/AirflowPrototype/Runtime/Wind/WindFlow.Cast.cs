@@ -8,7 +8,7 @@ namespace AirflowPrototype
         struct Shot
         {
             public Transform pulse;
-            public bool dagger, drawn, left;
+            public bool dagger, drawn;
             public Vector3 origin, hand, other, direction, hit;
             public float age, impactAge, strength;
             public bool active, perfect, both, impacted;
@@ -33,7 +33,7 @@ namespace AirflowPrototype
                 LastPerfect=perfect;
                 shots[i]=new Shot{
                     pulse=pulse,origin=pulse.position,hand=LastMuzzle,other=Palm(!left),
-                    dagger=bladeLeft.HasValue,left=left,both=!bladeLeft.HasValue && p.castingHands==WindHands.Both,active=true,direction=direction.normalized,
+                    dagger=bladeLeft.HasValue,both=!bladeLeft.HasValue && p.castingHands==WindHands.Both,active=true,direction=direction.normalized,
                     perfect=perfect,strength=(perfect?p.perfectAccent:1)*Lerp(.84f,1,charge)
                 };
                 return true;
@@ -107,7 +107,7 @@ namespace AirflowPrototype
                 if(!s.impacted && !s.pulse){s=default;continue;}
                 if(s.dagger && !s.drawn && !s.impacted)
                 {
-                    Flare(Palm(s.left),s.direction,.064f,p.chargeStrength,s.strength);
+                    // Keep the release burst queued until the blade actually leaves the palm.
                     ActiveShots++;
                     continue;
                 }

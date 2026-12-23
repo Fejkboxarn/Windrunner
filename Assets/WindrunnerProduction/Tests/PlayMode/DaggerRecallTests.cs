@@ -85,6 +85,15 @@ namespace Windrunner.Production.Tests
                     Vector3 Wrist()=>Quaternion.Inverse(chest.rotation)*(hand.position-chest.position);
                     var restWrist=Wrist();
                     float gap=0,hoverGap=0;
+                    var wrist=hand.parent;
+                    var elbow=rig.GetBoneTransform(left?HumanBodyBones.LeftLowerArm:HumanBodyBones.RightLowerArm);
+                    float Bend()=>Vector3.Angle(wrist.position-elbow.position,hand.position-wrist.position);
+                    float maxBend=0,bladeStep=0,wristStep=0;
+                    void CaptureGrip(int frame)
+                    {
+                        if(render && (label=="back" || label=="right"))
+                            CaptureWeapons($"seq-grip-{label}-{frame:00}",rig,left?48:-48,3.35f);
+                    }
                     for(int i=0;i<30;i++)
                     {
                         yield return null;
@@ -101,6 +110,10 @@ namespace Windrunner.Production.Tests
                     Assert.AreEqual(left?"CastChargeLeft":"CastCharge",Prop<string>(bridge,"ActiveAnimationAction"));
                     Assert.AreSame(back?socket:hand,blade.parent);
                     Assert.AreSame(Prop<Transform>(player,other+(back?"Back":"Grip")),rest.parent);
+                    Assert.Zero((int)flow.GetType().GetProperty("Vertices").GetValue(flow),"Charging must leave the hand clear.");
+                    float heldBend=Bend();
+                    var priorHand=wrist.rotation;
+                    CaptureGrip(0);
                     Press(false);
                     bool away=false,caught=false,grasped=!back;
                     float distance=0,spin=0,awayAt=0,restError=float.PositiveInfinity;
@@ -112,6 +125,16 @@ namespace Windrunner.Production.Tests
                     for(int i=0;i<(miss?190:110);i++)
                     {
                         yield return null;
+                        if(!away && blade.parent!=player.transform)
+                        {
+                            maxBend=Mathf.Max(maxBend,Bend());
+                            bladeStep=Mathf.Max(bladeStep,Quaternion.Angle(prior,blade.rotation));
+                            wristStep=Mathf.Max(wristStep,Quaternion.Angle(priorHand,wrist.rotation));
+                            priorHand=wrist.rotation;
+                            CaptureGrip(i+1);
+                        }
+                        if(caught && back && !toggle && blade.parent==hand)
+                            Assert.Less(Quaternion.Angle(prior,blade.rotation),80f,"No flip on the way back to the shoulder.");
                         if(!grasped && blade.parent==hand)
                         {
                             gap=Vector3.Distance(hand.position,socket.TransformPoint(backPosition));
@@ -159,6 +182,12 @@ namespace Windrunner.Production.Tests
                         Assert.GreaterOrEqual(relaxed,5,"The arm must visibly return to idle between strike and catch.");
                         Assert.Greater(catchReach,.30f,"Reach back out when the dagger approaches.");
                     }
+                    // Fixed 60 Hz. Measure the actual bones and blade before free flight.
+                    Debug.Log($"GRIP {label} hold={heldBend:F1} peak bend={maxBend:F1} wrist step={wristStep:F1} blade step={bladeStep:F1}");
+                    Assert.Less(heldBend,30f,"Charging should leave the wrist close to the forearm line.");
+                    Assert.Less(maxBend,45f,"Avoid a folded wrist at pickup or during the swing.");
+                    Assert.Less(wristStep,80f,"The wrist must not reverse when the elbow extends.");
+                    Assert.Less(bladeStep,80f,"No sudden blade flip at pickup or before release.");
                     Assert.IsTrue(away && caught);
                     Assert.Less(gap,.11f);
                     Assert.Greater(distance,10);
@@ -176,6 +205,7 @@ namespace Windrunner.Production.Tests
                 Keys(Key.Z); yield return null;Keys();
                 for(int i=0;i<85;i++)yield return null;
                 yield return Throw(true,true,false,false,"back");
+                yield return Throw(false,true,false,false,"right");
                 yield return Throw(true,true,true,false,"toggle");
                 yield return Throw(false,false,true,true,"miss");
 

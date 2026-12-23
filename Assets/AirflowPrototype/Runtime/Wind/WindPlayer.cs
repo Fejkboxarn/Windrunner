@@ -54,10 +54,12 @@ namespace AirflowPrototype
         {
             if(!live && caster)Connect();
             if(!Active){if(live)StopFlow();return;}
-            var node=caster.ChargingTarget;
+            // Equipped casts gather on the target indicator only. Keep ambient surface wind.
+            bool gather=caster.IsCharging && !caster.Blades;
+            var node=gather?caster.ChargingTarget:null;
             Vector3 aim=node?(node.TargetPosition-flow.Palm(animationBridge.CastLeft)).normalized:transform.forward;
             flow.Step(Time.deltaTime,power.Normalized,motor.Velocity,motor.IsGrounded,motor.IsDashActive,
-                sling && sling.IsDashingToNode,caster.IsCharging,animationBridge.CastLeft,caster.Charge01,aim);
+                sling && sling.IsDashingToNode,gather,animationBridge.CastLeft,caster.Charge01,aim);
         }
 
         internal WindFlow Launch(Transform pulse,Vector3 direction,bool perfect,float charge,bool? bladeLeft)

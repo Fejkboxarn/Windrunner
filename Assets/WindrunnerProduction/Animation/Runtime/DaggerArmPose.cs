@@ -66,32 +66,38 @@ namespace Windrunner.Production.Animation
             var socket=chest.GetPosition(stream)+chestRotation*pose.socket;
             var pole=basis*pose.elbow;
             var goal=shoulder+basis*pose.offset*span;
-            var wrist=Vector3.Lerp(goal,socket,pose.back);
+            var target=Vector3.Lerp(goal,socket,pose.back);
 
-            // Aim the hilt (rather than the wrist joint) at the socket during the handoff.
-            var wristRotation=chestRotation*pose.socketRotation*Quaternion.Inverse(pose.gripRotation*pose.modelRotation);
-            wrist-=pose.back*(wristRotation*pose.gripOffset);
-            var delta=wrist-shoulder;
+            // Reach to the palm at the socket. The back mount sets the blade
+            // direction, but its roll around the hilt is not a wrist rotation.
+            float palm=pose.gripOffset.magnitude*pose.back;
+            float reach=b+palm;
+            var delta=target-shoulder;
             var axis=delta.normalized;
             var outward=Vector3.ProjectOnPlane(pole,axis).normalized;
             if(axis.sqrMagnitude<.5f || outward.sqrMagnitude<.5f)return;
-            float length=Mathf.Clamp(delta.magnitude,Mathf.Abs(a-b)+.004f,span*.992f);
-            float along=(a*a-b*b+length*length)/(2*length);
+            float length=Mathf.Clamp(delta.magnitude,Mathf.Abs(a-reach)+.004f,(a+reach)*.992f);
+            float along=(a*a-reach*reach+length*length)/(2*length);
             var elbow=shoulder+along*axis+outward*Mathf.Sqrt(Mathf.Max(0,a*a-along*along));
-            var lower=shoulder+axis*length-elbow;
-            var blade=basis*pose.blade;
-            var face=Vector3.Cross(blade,lower)*(left?-1:1);
-            if(face.sqrMagnitude>.00001f)
-            {
-                var grip=Quaternion.LookRotation(face,blade);
-                var back=chestRotation*pose.socketRotation;
-                var clearance=basis*new Vector3(left?-1:1,0,-.22f);
-                var edge=pose.back<.5f?Vector3.Slerp(blade,clearance,2*pose.back)
-                    :Vector3.Slerp(clearance,back*Vector3.up,2*pose.back-1);
-                var carry=Quaternion.Slerp(grip*pose.modelRotation,back,pose.back);
-                carry=Quaternion.FromToRotation(carry*Vector3.up,edge)*carry;
-                wristRotation=carry*Quaternion.Inverse(pose.gripRotation*pose.modelRotation);
-            }
+            var lower=(shoulder+axis*length-elbow).normalized;
+            var blade=basis*pose.blade.normalized;
+            var back=chestRotation*pose.socketRotation*Vector3.up;
+            var clearance=basis*new Vector3(left?-1:1,0,-.22f).normalized;
+            var edge=pose.back<.5f?Vector3.Slerp(blade,clearance,2*pose.back)
+                :Vector3.Slerp(clearance,back,2*pose.back-1);
+            // Keep the handle across the palm, limiting flexion as the elbow opens.
+            var across=Vector3.ProjectOnPlane(edge,lower).normalized;
+            if(across.sqrMagnitude<.5f)across=Vector3.ProjectOnPlane(outward,lower).normalized;
+            if(across.sqrMagnitude<.5f)return;
+            const float maxFlex=22f*Mathf.Deg2Rad;
+            edge=Vector3.RotateTowards(across,edge,maxFlex,0);
+            var localEdge=pose.gripRotation*pose.modelRotation*Vector3.up;
+            var localFace=Vector3.Cross(localEdge,pose.gripOffset);
+            if(localFace.sqrMagnitude<.000001f)return;
+            var wristRotation=Quaternion.LookRotation(Vector3.Cross(edge,lower),edge)
+                *Quaternion.Inverse(Quaternion.LookRotation(localFace,localEdge));
+            // The hilt stays on the socket when the wrist bends.
+            lower=lower*reach-pose.back*(wristRotation*pose.gripOffset);
 
             var upperRotation=arm.GetRotation(stream);
             var lowerRotation=forearm.GetRotation(stream);

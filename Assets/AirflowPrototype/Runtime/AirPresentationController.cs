@@ -155,7 +155,7 @@ namespace AirflowPrototype
                 Rebuild();
             }
 
-            bool charging = caster.IsCharging;
+            bool charging = caster.IsCharging && !caster.Blades;
 
             SetChargeVisible(charging);
 

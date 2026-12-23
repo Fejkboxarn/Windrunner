@@ -67,7 +67,7 @@ namespace Windrunner.Daggers
         {
             if(phase==Phase.Outbound)return true;
             if(phase!=Phase.Sweep || Time.time<sweepAt+Swing)return false;
-            Grab();
+            if(!pickedUp)Grab();
             released=Time.time;
             launch=model.position;
             launchRotation=model.rotation;
@@ -123,8 +123,19 @@ namespace Windrunner.Daggers
 
         void Grab()
         {
-            pickedUp=true;
             DaggerPlayer.Place(model,pair,Left,false,hand,socket);
+            // Capture the hilt's roll at pickup and keep it through the throw.
+            if(!pickedUp)AlignHilt(180);
+            pickedUp=true;
+        }
+
+        void AlignHilt(float maxDegrees)
+        {
+            var mountedFace=socket.rotation*binding.socketRotation*Vector3.forward;
+            var face=Vector3.ProjectOnPlane(mountedFace,model.up);
+            if(face.sqrMagnitude<.0001f)return;
+            float roll=Vector3.SignedAngle(model.forward,face,model.up);
+            model.localRotation*=Quaternion.AngleAxis(Mathf.Clamp(roll,-maxDegrees,maxDegrees),Vector3.up);
         }
 
         public void Restore(bool back)
@@ -174,6 +185,8 @@ namespace Windrunner.Daggers
                 reach=1;
                 putAway=back?Ease((recoil-.065f)/.235f):0;
                 float transfer=back ? .30f : .07f;
+                // Ease into the back mount's roll before the handoff.
+                if(putAway>.45f && pickedUp)AlignHilt(840f*Time.deltaTime);
                 if(back && putAway>=1 && pickedUp)
                 {
                     DaggerPlayer.Place(model,pair,Left,true,hand,socket);
@@ -210,9 +223,15 @@ namespace Windrunner.Daggers
             }
             pose.offset=Vector3.Lerp(goal,receive,reach);
             // Pass outside the ear and hood when drawing and returning to the back.
-            pose.offset+=new Vector3(side*.48f,.64f,0)*Mathf.Sin(Mathf.PI*pose.back);
+            float clearance=Mathf.Sin(Mathf.PI*pose.back);
+            pose.offset+=new Vector3(side*.48f,.64f,0)*clearance;
             pose.elbow=Vector3.Lerp(new Vector3(side*.93f,-.76f,-.64f),new Vector3(side,1.3f,.62f),pose.back);
-            var edge=Vector3.Lerp(new Vector3(side*.74f,.22f,.69f),new Vector3(side*.66f,.78f,.04f),attack);
+            // Keep the elbow pole off the shoulder-to-hand axis as the arm folds back.
+            pose.elbow.z+=clearance*(putAway>0?1.5f:.42f);
+            // The high back draw clears to the outside of the shoulder. A forward
+            // blade here would cross the extending forearm and reverse the grip.
+            var readyEdge=fromBack?new Vector3(side,.06f,-.24f):new Vector3(side*.74f,.22f,.69f);
+            var edge=Vector3.Lerp(readyEdge,new Vector3(side*.6f,.8f,-.2f),attack);
             pose.blade=Vector3.Lerp(edge,new Vector3(side*.74f,.64f,.15f),reach);
             return pose;
         }
