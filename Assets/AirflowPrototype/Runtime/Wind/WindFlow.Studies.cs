@@ -38,6 +38,9 @@ namespace AirflowPrototype
         public void SetStudy(WindStudyProfile next)
         {
             if(IsDisposed)return;
+            layer?.Dispose();
+            layer=null;
+            RegionView=false;
             studyStrips?.Dispose();
             studyStrips=null;
             study=next;
@@ -54,6 +57,7 @@ namespace AirflowPrototype
 
         void ResetStudy()
         {
+            layer?.Reset();
             if(studyStrips==null)return;
             beat=shed=0;
             spawn=0;

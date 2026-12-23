@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Surface wind · Motion review</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--line:#314152;--a:#96e8e0;--dim:#a2b3c5}
+body{margin:0;background:#101721;color:#eff4f9;font:15px/1.45 "Segoe UI",sans-serif}
+main{width:min(1540px,96%);margin:0 auto;padding:18px 0}
+header,footer,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{margin-bottom:18px}
+h1{font-size:clamp(22px,2.4vw,36px);font-weight:550;letter-spacing:-.7px;margin:0}
+small,footer,aside{color:var(--dim);font-size:13px}
+aside{margin-left:auto}
+.tag{color:var(--a);font-size:11px;letter-spacing:1.75px;text-transform:uppercase;font-weight:650}
+section{display:grid;grid-template-columns:198px minmax(0,1fr);gap:22px}
+nav{display:flex;gap:3px;flex-direction:column}
+button,select{cursor:pointer;background:#172534;color:inherit;font:inherit;border:1px solid var(--line);border-radius:7px;padding:7px 12px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--a);outline-offset:1px}
+button:hover,select:hover{border-color:var(--a)}
+nav button{background:transparent;text-align:left;border-color:transparent;display:flex;align-items:center;gap:15px}
+nav button[aria-pressed=true]{color:var(--a);background:#193339;border-color:#37645d}
+nav span,output,time{font:13px Consolas,monospace;font-variant-numeric:tabular-nums;color:var(--dim)}
+nav b{margin:13px 10px 6px}
+nav b:first-child{margin-top:0}
+figure{margin:0}
+#screen{position:relative;overflow:hidden;border-radius:10px;height:max(320px,calc(100dvh - 223px));background:#212d3b;display:grid;place-items:center}
+#screen:fullscreen{height:100vh}
+canvas{position:absolute;width:100%;height:100%;object-fit:contain;transform:scale(var(--zoom,1))}
+#screen small{position:absolute;top:15px;left:15px;padding:5px 10px;background:#111b26dc;border-radius:5px;color:#eef6ff}
+#missing{z-index:2;background:#101721;padding:16px;max-height:100%;overflow:auto}
+[hidden]{display:none!important}
+#missing img{width:100%;display:block}
+#timeline{margin:13px 0}
+#play{background:var(--a);color:#082129;font-weight:650;min-width:80px}
+input{accent-color:var(--a);flex:1;min-width:115px}
+#caption{display:flex;align-items:baseline;gap:11px;flex-wrap:wrap}
+#name{font-size:19px}
+#detail{color:#bacbd7}
+footer{padding-top:14px;justify-content:space-between}
+@media(max-width:850px){section{display:block}nav{flex-direction:row;overflow-x:auto;margin-bottom:12px}nav button{white-space:nowrap;gap:6px;padding:6px}nav b,aside{display:none}#screen{height:48vh}.row{gap:5px}main{padding-top:10px}header{margin:0 0 8px}#caption{gap:6px}button,select{font-size:14px;padding:6px}}
+</style>
+<main>
+<header><h1>Surface wind</h1><span class="tag">Motion review</span><aside>Thief · Unity 6000.6.2f1 · URP · No exterior effects</aside></header>
+<section>
+<nav id="list" aria-label="Capture sequence"></nav>
+<figure>
+<div id="screen">
+<canvas id="film" width="1024" height="768" aria-label="Unity surface wind render"></canvas>
+<small id="meter"></small>
+<div id="missing" role="alert" hidden>Local PNGs for this shot are missing. See SurfaceWind.md to regenerate them.<img src="SurfaceWind.png" alt="Matching stills of the forearm, shoulder, bent elbow and mask"></div>
+</div>
+<div class="row" id="timeline">
+<button id="play">Pause</button><button id="back" aria-label="Previous frame">‹</button><button id="forward" aria-label="Next frame">›</button>
+<input id="frame" aria-label="Frame" min="0" max="71" value="0" type="range">
+<output id="number"></output>
+<select id="speed" aria-label="Playback speed"><option value="1">1× speed</option><option value=".5">½ speed</option><option value=".25">¼ speed</option></select>
+<select id="zoom" aria-label="Crop"><option value="1">Full frame</option><option value="1.5">1.5× crop</option><option value="2.5">2.5× crop</option></select>
+<button id="expand">Full screen</button>
+</div>
+<figcaption id="caption"><strong id="name"></strong><span id="detail"></span></figcaption>
+</figure>
+</section>
+<footer><span>Space pauses · Arrows step · M toggles matching masks for idle or flex · Clips restart at the cut</span><span id="resolution"></span></footer>
+</main>
+<script>
+'use strict';
+const shots=[
+ ['Arm','Forearm','Locked pose','Only the current moves. Follow it over the buckle and leather.'],
+ ['Bend','Elbow flex','Half time','The casting pose bends the elbow. All cast VFX are off.'],
+ ['ElbowMap','Flex mask','Half time','The same gesture with the skin mask exposed.'],
+ ['Shoulder','Scarf','Full speed','Watch the red folds and the shoulder during the reach.'],
+ ['Back','Rear shoulder','Full speed','A close view of the lowered hood and sleeve.'],
+ ['Body','Idle','Full speed','Full character with the daggers stowed.'],
+ ['Regions','Regions','Mask diagnostic','Cyan arms · Gold shoulders · Violet torso · Rose scarf and cloth'],
+ ['Run','Run','7.5 m/s','Portable locomotion with controlled forward motion.'],
+ ['Sprint','Sprint','15 m/s','Sprinting with sheathed daggers.'],
+ ['Jump','Jump','Full speed','Run, rise, fall and return to run.'],
+ ['Levels','Power steps','0 → 100%','The target increases by 25% every 24 frames. The shader eases into each level.'],
+ ['Drain','Drain','100 → 0%','No surface layer remains at zero.'],
+ ['Game','Gameplay','Play Mode','Production Airflow Camera, real input and AirPower on the disposable acceptance deck.']
+];
+const $=id=>document.getElementById(id);
+const canvas=$('film'),ctx=canvas.getContext('2d',{alpha:false}),slider=$('frame');
+let clip,index=0,n=72,last=0,dirty=true,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cache=new Map();
+const tabs=shots.map((s,i)=>{
+ const heading=({0:'Skin study',5:'Motion',10:'AirPower',12:'Live camera'})[i];
+ if(heading){
+  const label=document.createElement('b');label.className='tag';label.textContent=heading;$('list').append(label);
+ }
+ const tab=document.createElement('button');
+ tab.innerHTML='<span>'+String(i+1).padStart(2,'0')+'</span>'+s[1];
+ tab.onclick=()=>load(i,false);
+ $('list').append(tab);
+ return tab;
+});
+function load(i,match){
+ clip=shots[i][0];n=clip==='Levels'?120:72;
+ if(!match){index=0;$('zoom').value='1';crop();}
+ last=0;dirty=true;cache.clear();
+ slider.max=n-1; slider.value=index;
+ $('name').textContent=shots[i][1]+' · '+shots[i][2];
+ $('detail').textContent=shots[i][3];
+ $('missing').hidden=true;
+ canvas.width=clip==='Game'?1440:1024;canvas.height=clip==='Game'?810:768;
+ $('resolution').textContent=canvas.width+' × '+canvas.height+'  /  30 fps  /  Unity PNG';
+ tabs.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+}
+function get(f){
+ if(!cache.has(f)){
+  const im=new Image();
+  im.src='../Logs/SurfaceWind/'+clip+'/'+String(f).padStart(3,'0')+'.png';
+  cache.set(f,im);
+ }
+ return cache.get(f);
+}
+function display(){
+ const im=get(index);
+ if(im.complete&&!im.naturalWidth){$('missing').hidden=false;dirty=false;play(false);return false;}
+ for(let k=1;k<11;k++)get((index+k)%n);
+ for(const key of cache.keys())if((key-index+n)%n>=11)cache.delete(key);
+ if(!im.complete)return false;
+ ctx.drawImage(im,0,0);
+ slider.value=index;
+ $('number').textContent=(index+1)+' / '+n;
+ const power=clip==='Levels'?Math.floor(index/24)*25:clip==='Drain'?Math.max(0,100-index/53*100):100;
+ $('meter').textContent=clip==='Regions'||clip==='ElbowMap'?'Region masks':Math.round(power)+'% AirPower';
+ dirty=false;
+ return true;
+}
+function play(go){playing=go;$('play').textContent=go?'Pause':'Play';last=0;}
+function seek(f){play(false);index=(f+n)%n;dirty=true;}
+function crop(){canvas.style.setProperty('--zoom',$('zoom').value);}
+$('play').onclick=()=>play(!playing);
+$('back').onclick=()=>seek(index-1);
+$('forward').onclick=()=>seek(index+1);
+$('zoom').onchange=crop;
+slider.oninput=()=>seek(Number(slider.value));
+$('expand').onclick=()=>$('screen').requestFullscreen();
+canvas.onclick=()=>play(!playing);
+document.addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,select'))return;
+ const mask={Bend:2,ElbowMap:1,Body:4,Regions:5}[clip];
+ if(e.key==='ArrowRight')seek(index+1);
+ else if(e.key==='ArrowLeft')seek(index-1);
+ else if(e.code==='Space')play(!playing);
+ else if(e.code==='KeyM'&&mask!==undefined)load(mask,true);
+ else return;
+ e.preventDefault();
+});
+function loop(now){
+ const interval=1000/(30*Number($('speed').value));
+ if(!dirty&&playing&&now-last>=interval){index=(index+1)%n;dirty=true;}
+ if(dirty&&display())last=last&&now-last<2*interval?last+interval:now;
+ requestAnimationFrame(loop);
+}
+load(0,false);play(playing);requestAnimationFrame(loop);
+</script>
+</html>

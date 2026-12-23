@@ -66,7 +66,7 @@ namespace AirflowPrototype.Editor
         WindMove lastMove;
         static readonly Vector3 Origin=new Vector3(0,1.26f,.34f);
 
-        public WindStage()
+        public WindStage(bool directSkin=false)
         {
             try
             {
@@ -98,7 +98,9 @@ namespace AirflowPrototype.Editor
                 pulse=new GameObject("Preview shot").transform;
                 studio.AddSingleGO(pulse.gameObject);
                 flow=new WindFlow(rig,draft);
-                PrepareSkins();
+                if(!directSkin)PrepareSkins();
+                else foreach(var skin in actor.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                    skin.forceMatrixRecalculationPerRender=true;
                 studio.camera.fieldOfView=38;
                 studio.camera.nearClipPlane=.04f;
                 studio.camera.clearFlags=CameraClearFlags.SolidColor;
@@ -140,6 +142,10 @@ namespace AirflowPrototype.Editor
             events.Publish(FeedbackKey.CastChargeStarted,request);
             Charging=true;
         }
+
+        internal void Bend(bool start) => events.Publish(start?FeedbackKey.CastChargeStarted:FeedbackKey.CastCanceled,request);
+        internal Animator Rig=>rig;
+        internal Action<Camera> FrameCamera;
 
         public void Release()
         {
@@ -216,6 +222,7 @@ namespace AirflowPrototype.Editor
             center-=Vector3.forward*zoom*(Flying?1.04f:.2f);
             c.position=center-Quaternion.Euler(gameplayView?16:8,yaw,0)*Vector3.forward*(distance+zoom*1.9f);
             c.LookAt(center);
+            FrameCamera?.Invoke(studio.camera);
             studio.Render(true);
         }
 
@@ -252,7 +259,8 @@ namespace AirflowPrototype.Editor
         float scale=1;
         double last;
         string issue;
-        int choice;
+        int choice=1;
+        static readonly string[] Choices={"Original","Surface wind"};
         WindPlayer player;
         WindFlow live;
         void ClearLive()
@@ -269,19 +277,23 @@ namespace AirflowPrototype.Editor
             if(!player && GUILayout.Button("Find active wind player"))player=FindAnyObjectByType<WindPlayer>();
             using(new EditorGUI.DisabledScope(!player || !player.Active))
             {
-                int id=live==null || live.IsDisposed || !live.Study?0:(int)live.Study.direction+1;
-                int selected=EditorGUILayout.Popup("Compare aura",id,WindStudies.Names);
+                int id=live!=null && !live.IsDisposed && live.SurfaceProfile?1:0;
+                int selected=EditorGUILayout.Popup("Compare aura",id,Choices);
                 if(selected!=id)
                 {
                     ClearLive();
                     if(selected>0)
                     {
                         live=player.Flow;
-                        live.SetStudy(WindStudies.Get(selected));
+                        live.SetSurface(SurfaceAuthoring.Profile);
                     }
                 }
             }
-            if(live!=null && GUILayout.Button("Restore original"))ClearLive();
+            if(live!=null && !live.IsDisposed)
+            {
+                live.RegionView=EditorGUILayout.Toggle("Show region masks",live.RegionView);
+                if(GUILayout.Button("Restore original"))ClearLive();
+            }
         }
         [MenuItem("Tools/Windrunner/Wind Preview")]
         static void Open()=>GetWindow<WindPreview>("Wind preview");
@@ -304,9 +316,8 @@ namespace AirflowPrototype.Editor
             {
                 try
                 {
-                    stage=new WindStage {yaw=0,gameplayView=true};
-                    stage.distance=stage.gameplayDistance;
-                    stage.flow.SetStudy(WindStudies.Get(choice));
+                    stage=new WindStage(true){yaw=147,distance=3.45f};
+                    if(choice==1)stage.flow.SetSurface(SurfaceAuthoring.Profile);
                 }
                 catch(Exception e){issue=e.Message;Debug.LogException(e);}
                 Repaint();
@@ -331,35 +342,40 @@ namespace AirflowPrototype.Editor
             var p=stage.draft;
             using(new EditorGUILayout.HorizontalScope())
             {
-                int next=EditorGUILayout.Popup("Compare aura",choice,WindStudies.Names);
+                int next=EditorGUILayout.Popup("Compare aura",choice,Choices);
                 if(next!=choice)
                 {
                     choice=next;
-                    stage.flow.SetStudy(WindStudies.Get(choice));
+                    stage.flow.SetSurface(choice==1?SurfaceAuthoring.Profile:null);
                     stage.Tick(0);
                     Repaint();
                 }
                 if(GUILayout.Button("Inspect profile",GUILayout.Width(114)))
-                    Selection.activeObject=choice==0?(Object)Resources.Load<WindPresentation>("WindPresentation"):WindStudies.Get(choice);
+                    Selection.activeObject=choice==0?(Object)Resources.Load<WindPresentation>("WindPresentation"):SurfaceAuthoring.Profile;
             }
             Rect rect=GUILayoutUtility.GetRect(200,218,GUILayout.ExpandHeight(true),GUILayout.ExpandWidth(true));
             if(Event.current.type==EventType.Repaint)stage.View(rect);
             if(Event.current.type==EventType.MouseDrag && rect.Contains(Event.current.mousePosition))
             {
+                stage.FrameCamera=null;
                 stage.yaw=Mathf.Repeat(stage.yaw+Event.current.delta.x,360);
                 Event.current.Use();
                 Repaint();
             }
-            EditorGUILayout.LabelField($"AirPower {stage.flow.Power:P0}    •    {stage.flow.Particles} wisps    •    {stage.Vertices} vertices    •    {stage.drawTime:0} μs CPU");
+            EditorGUILayout.LabelField($"AirPower {stage.flow.Power:P0}    •    {stage.flow.SurfaceCount} surface layers    •    {stage.flow.Particles} wisps    •    {stage.drawTime:0} μs CPU");
             stage.move=(WindMove)GUILayout.Toolbar((int)stage.move,new[]{"Idle","Run","Sprint","Jump","Sling","Fall","Air Dash"});
             using(new EditorGUILayout.HorizontalScope())
             {
-                if(GUILayout.Button("Gameplay distance")){stage.gameplayView=true;stage.distance=stage.gameplayDistance;stage.yaw=0;}
-                if(GUILayout.Button("Close view")){stage.gameplayView=false;stage.distance=3.58f;stage.yaw=147;}
+                if(GUILayout.Button("Gameplay distance")){stage.FrameCamera=null;stage.gameplayView=true;stage.distance=stage.gameplayDistance;stage.yaw=0;}
+                if(GUILayout.Button("Full body")){stage.FrameCamera=null;stage.gameplayView=false;stage.distance=3.45f;stage.yaw=147;}
+                if(GUILayout.Button("Arm"))SurfaceCapture.Frame(stage,"Arm");
+                if(GUILayout.Button("Scarf"))SurfaceCapture.Frame(stage,"Shoulder");
                 if(GUILayout.Button(stage.Sheathed?"Draw daggers":"Sheathe daggers"))stage.Carry(!stage.Sheathed);
             }
+            EditorGUI.BeginChangeCheck();
             stage.yaw=EditorGUILayout.Slider("Orbit",stage.yaw,0,360);
             stage.distance=EditorGUILayout.Slider("Camera distance",stage.distance,1.5f,10);
+            if(EditorGUI.EndChangeCheck())stage.FrameCamera=null;
             stage.power=EditorGUILayout.Slider("Main AirPower",stage.power,0,1);
             if(choice==0)
             {
@@ -368,7 +384,11 @@ namespace AirflowPrototype.Editor
                 p.highlight=EditorGUILayout.ColorField("Highlight",p.highlight);
             }
             else
-                EditorGUILayout.HelpBox("Use Inspect profile for this study’s saved colors, strength and motion. Quality below affects the original cast effects.",MessageType.Info);
+            {
+                bool masks=EditorGUILayout.Toggle("Show region masks",stage.flow.RegionView);
+                if(masks!=stage.flow.RegionView){stage.flow.RegionView=masks;stage.Tick(0);Repaint();}
+                EditorGUILayout.LabelField("Cyan arms    •    Gold shoulders    •    Violet torso    •    Rose scarf and cloth");
+            }
             p.quality=(WindDetail)EditorGUILayout.EnumPopup("Detail",p.quality);
             using(new EditorGUI.DisabledScope(stage.Charging || stage.Flying))
                 p.castingHands=(WindHands)EditorGUILayout.EnumPopup("Cast hand",p.castingHands);
@@ -388,7 +408,7 @@ namespace AirflowPrototype.Editor
                 { if(stage.Charging)stage.Release();else stage.Charge(); }
                 if(GUILayout.Button("Cancel"))stage.Cancel();
                 if(GUILayout.Button("Reset preview")){CloseStage();scale=1;paused=false;return;}
-                if(GUILayout.Button("Comparison gallery"))EditorUtility.OpenWithDefaultApp(System.IO.Path.GetFullPath("Documentation/WindStudies.html"));
+                if(GUILayout.Button("Surface gallery"))EditorUtility.OpenWithDefaultApp(System.IO.Path.GetFullPath("Documentation/SurfaceWind.html"));
             }
             EditorGUILayout.LabelField("Window adjustments are temporary. Edits made in the Inspector persist.");
         }

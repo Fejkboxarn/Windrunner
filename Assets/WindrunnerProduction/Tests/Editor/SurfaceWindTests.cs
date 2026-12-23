@@ -1,0 +1,183 @@
+using System;
+using System.Linq;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+using Object=UnityEngine.Object;
+
+namespace Windrunner.Production.Tests
+{
+    public sealed class SurfaceWindTests
+    {
+        const string Root="Assets/AirflowPrototype/Editor/SurfaceWind/";
+        readonly Type type=Type.GetType("AirflowPrototype.WindFlow, Assembly-CSharp",true);
+        Object draft,profile;
+        GameObject actor;
+        Animator rig;
+        object flow;
+        object Call(string method,params object[] args)=>type.GetMethod(method).Invoke(flow,args);
+        T Read<T>(string property)=>(T)type.GetProperty(property).GetValue(flow);
+        void Tick(float power,float dt=1f/60)=>Call("Step",dt,power,Vector3.forward*8,true,false,false,false,false,0f,Vector3.forward);
+        SkinnedMeshRenderer[] Copies()=>rig.GetComponentsInChildren<SkinnedMeshRenderer>(true)
+            .Where(s=>s.name.StartsWith("Surface wind")).ToArray();
+
+        [SetUp]
+        public void SetUp()
+        {
+            draft=Object.Instantiate(Resources.Load("WindPresentation"));
+            actor=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Thief/Thief.prefab"));
+            rig=actor.GetComponent<Animator>();
+            profile=Object.Instantiate(AssetDatabase.LoadMainAssetAtPath(Root+"SurfaceWind.asset"));
+            flow=Activator.CreateInstance(type,rig,draft);
+            Assert.IsEmpty(Copies());
+            Call("SetSurface",profile);
+        }
+        [TearDown]
+        public void TearDown()
+        {
+            (flow as IDisposable)?.Dispose();
+            Object.DestroyImmediate(profile);
+            Object.DestroyImmediate(draft);
+            Object.DestroyImmediate(actor);
+        }
+
+        [Test]
+        public void AuthoringDataCoversBothHoodsAndMultiMaterialSkin()
+        {
+            var m=AssetDatabase.LoadAssetAtPath<Material>(Root+"SurfaceWind.mat");
+            Assert.IsTrue(m.shader.isSupported);
+            Assert.IsFalse(ShaderUtil.ShaderHasError(m.shader));
+            foreach(string t in new[]{"_FlowMap","_Stroke","_Noise","_Fibres","_Eddy","_Leather"})
+                Assert.IsTrue(m.GetTexture(t),t);
+            using var config=new SerializedObject(profile);
+            var maps=config.FindProperty("bindings");
+            Assert.AreEqual(7,maps.arraySize);
+            for(int i=0;i<maps.arraySize;i++)
+            {
+                var item=maps.GetArrayElementAtIndex(i);
+                var mesh=(Mesh)item.FindPropertyRelative("source").objectReferenceValue;
+                var chart=(Texture2D)item.FindPropertyRelative("coordinates").objectReferenceValue;
+                Assert.AreEqual(TextureFormat.RGBAHalf,chart.format);
+                Assert.AreEqual(256,chart.width);
+                Assert.AreEqual((mesh.vertexCount*2+255)/256,chart.height);
+            }
+            Assert.AreEqual(7,Copies().Length);
+            var outfit=actor.GetComponent<ThiefAppearance>();
+            foreach(var variant in new[]{ThiefAppearance.Outfit.HoodDown,ThiefAppearance.Outfit.HoodUp,ThiefAppearance.Outfit.Unclothed})
+            {
+                outfit.SetOutfit(variant);
+                Tick(1);
+                var active=Copies().Where(c=>c.enabled && c.gameObject.activeInHierarchy).ToArray();
+                Assert.AreEqual(variant==ThiefAppearance.Outfit.Unclothed?1:5,active.Length);
+                if(variant==ThiefAppearance.Outfit.Unclothed)
+                {
+                    Assert.AreEqual(2,active.Single().sharedMaterials.Length);
+                    var source=active.Single().transform.parent.GetComponent<SkinnedMeshRenderer>();
+                    source.SetBlendShapeWeight(3,41);
+                    Tick(1);
+                    Assert.AreEqual(41,active.Single().GetBlendShapeWeight(3));
+                }
+                else Assert.IsTrue(active.Any(r=>r.name.EndsWith(variant==ThiefAppearance.Outfit.HoodUp?"CapeON":"CapeOFF")));
+                foreach(var copy in active)
+                {
+                    var src=copy.transform.parent.GetComponent<SkinnedMeshRenderer>();
+                    Assert.AreSame(src.sharedMesh,copy.sharedMesh);
+                    Assert.AreSame(src.rootBone,copy.rootBone);
+                    CollectionAssert.AreEqual(src.bones,copy.bones);
+                    Assert.AreEqual(src.sharedMesh.subMeshCount,copy.sharedMaterials.Length);
+                    Assert.IsTrue(copy.sharedMaterials.All(mat=>mat==m));
+                    Assert.IsFalse(src.sharedMaterials.Contains(m));
+                }
+            }
+        }
+
+        [Test]
+        public void VertexParityHoldsForTwistFlexAndMovingCloth()
+        {
+            var a=new Mesh();
+            var b=new Mesh();
+            try
+            {
+                var elbow=rig.GetBoneTransform(HumanBodyBones.RightLowerArm);
+                var chest=rig.GetBoneTransform(HumanBodyBones.Chest);
+                var collar=Copies().Single(c=>c.name.EndsWith("CapeOFF")).bones.First(t=>t.name.Contains("Hood_Back_OFF"));
+                for(int step=0;step<6;step++)
+                {
+                    elbow.localRotation*=Quaternion.Euler(0,0,9);
+                    chest.localRotation*=Quaternion.Euler(0,6,0);
+                    collar.localRotation*=Quaternion.Euler(3,0,0);
+                    Tick(1);
+                    var visible=Copies().Where(c=>c.enabled).ToArray();
+                    Assert.AreEqual(5,visible.Length);
+                    foreach(var c in visible)
+                    {
+                        var src=c.transform.parent.GetComponent<SkinnedMeshRenderer>();
+                        src.BakeMesh(a);c.BakeMesh(b);
+                        Assert.AreEqual(a.vertexCount,b.vertexCount);
+                        Assert.Less(a.vertices.Zip(b.vertices,Vector3.Distance).Max(),.00001f,c.name);
+                        Assert.AreEqual(src.localToWorldMatrix,c.localToWorldMatrix);
+                    }
+                }
+            }
+            finally{Object.DestroyImmediate(a);Object.DestroyImmediate(b);}
+        }
+
+        [Test]
+        public void CurvesAdvanceOnlyWithScaledTimeAndEmptyPowerHidesEverySurface()
+        {
+            var block=new MaterialPropertyBlock();
+            var main=Copies().Single(c=>c.name.EndsWith("Thief_Main"));
+            var prior=Vector3.zero;
+            float lastSpeed=0;
+            foreach(float power in new[]{.25f,.5f,.75f,1f})
+            {
+                for(int j=0;j<60;j++)Tick(power);
+                main.GetPropertyBlock(block);
+                var levels=block.GetVector("_Controls");
+                Assert.Greater(levels.x,prior.x);
+                Assert.Greater(levels.y,prior.y);
+                Assert.Greater(levels.z,prior.z);
+                prior=levels;
+                float clock=Read<float>("SurfaceClock");
+                Tick(power,0);
+                Assert.AreEqual(clock,Read<float>("SurfaceClock"));
+                Tick(power);
+                float rate=Read<float>("SurfaceClock")-clock;
+                Assert.Greater(rate,lastSpeed);
+                lastSpeed=rate;
+                Assert.Zero(Read<int>("Particles"));
+                Assert.Zero(Read<int>("Vertices"));
+            }
+            Tick(0);
+            Assert.Zero(Read<int>("SurfaceCount"));
+            Assert.IsTrue(Copies().All(c=>!c.enabled));
+            Tick(1);
+            Assert.AreEqual(5,Read<int>("SurfaceCount"));
+            Call("Reset");
+            Assert.Zero(Read<float>("SurfaceClock"));
+            Assert.Zero(Read<int>("SurfaceCount"));
+        }
+
+        [Test]
+        public void RepeatedSwitchingDoesNotReplaceMaterialsOrAccumulateOverlays()
+        {
+            var src=rig.GetComponentsInChildren<SkinnedMeshRenderer>().Single(r=>r.name=="Thief_Main");
+            var materials=src.sharedMaterials;
+            for(int k=0;k<4;k++)
+            {
+                Call("SetSurface",profile);
+                Tick(1);
+                Assert.AreEqual(7,Copies().Length);
+                src.forceRenderingOff=true;
+                Tick(1);
+                Assert.AreEqual(4,Read<int>("SurfaceCount"));
+                src.forceRenderingOff=false;
+                Call("SetSurface",(object)null);
+                Tick(1);
+                Assert.IsEmpty(Copies());
+                CollectionAssert.AreEqual(materials,src.sharedMaterials);
+                Assert.Greater(Read<int>("Vertices"),0);
+            }
+        }
+    }
+}

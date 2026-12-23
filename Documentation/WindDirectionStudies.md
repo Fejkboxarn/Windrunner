@@ -1,5 +1,7 @@
 # Wind direction studies
 
+Historical review at checkpoint 2513ae06. For the current preview controls see [Surface wind](SurfaceWind.md). The earlier A/B/C clips and capture code remain available. The selector now compares the original with the skinned surface effect.
+
 **Review only.** The original aura remains selected in gameplay. No study is serialized on the character, in Resources, or in a scene. Study code in the game assembly is guarded by `UNITY_EDITOR`. The assets and the comparison harness live under Editor. No branch merge or production rollout is required to review the alternatives here.
 
 [Play the four synchronized versions](WindStudies.html) · [Open the matching crops](WindStudies.png) · [Original effects](CharacterWind.md) · [Spell Pack inventory](WindAssets.md)
