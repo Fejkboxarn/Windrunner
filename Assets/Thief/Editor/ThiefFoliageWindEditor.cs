@@ -30,7 +30,7 @@ namespace Windrunner.Production
             DrawDefaultInspector();
             EditorGUILayout.Space();
             EditorGUILayout.LabelField("Wind strength by piece", EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox("0 ignores wind, 1 is normal, 5 applies five times the force. Inertia and collisions still apply. Both hood variants are editable.", MessageType.None);
+            EditorGUILayout.HelpBox("0 ignores wind, 1 is normal, 20 applies twenty times the force. Travel limits and collisions still apply. Both hood variants are editable.", MessageType.None);
             DrawParts("serializeData.wind.influence");
 
             showAirflow = EditorGUILayout.Foldout(showAirflow, "Airflow from movement", true);

@@ -172,6 +172,8 @@ namespace Windrunner.Production.Animation
         private bool castLeft;
         private CastUpperBodyPose castPose;
         public FootGroundingSolver Grounding { get; private set; }
+        public bool? DaggersSheathed { get; set; }
+        public float RunArmWeight => standaloneGraph?.RunArmWeight ?? 0;
         private int CastSlot(FeedbackKey key, int fallback)
         {
             if (!castLeft || (key != FeedbackKey.CastChargeStarted && key != FeedbackKey.CastReleased))
@@ -302,7 +304,7 @@ namespace Windrunner.Production.Animation
                     castPose = new CastUpperBodyPose(animator, profile);
                     standaloneGraph = new GroundOnlyPipelineRuntime(animator,
                         profile.standaloneGroundProfile, profile.standaloneActionProfile, profile.previewOriginalTiming,
-                        composeFinalPose: castPose.Connect);
+                        composeFinalPose: castPose.Connect, runArmSource: "AirDash");
                     if (profile.footGrounding && animator.isHuman)
                     {
                         var controller = animator.GetComponentInParent<CharacterController>();
@@ -367,6 +369,10 @@ namespace Windrunner.Production.Animation
                 if (standaloneGraph != null)
                 {
                     castPose.Update(in motion, standaloneGraph.ActiveAction, standaloneGraph.DebugIsolateLocomotion);
+                    standaloneGraph.RunOverlayStrength = DaggersSheathed == true ? 0 : 1;
+                    standaloneGraph.RunArmStrength = DaggersSheathed == false ? 1 : 0;
+                    standaloneGraph.RunRate = DaggersSheathed == true && standaloneGraph.ActiveAction == "AirDash" && !adaptive
+                        ? 1f + .18f * Mathf.InverseLerp(full,15f,motion.HorizontalSpeed) : 1f;
                     standaloneGraph.Evaluate(in ground,motion.HorizontalSpeed);
                     if (Grounding != null)
                     {

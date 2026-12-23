@@ -99,6 +99,15 @@ namespace PortableAnimation
         public float IdleBlend => ground.IdleBlend;
         public float WalkBlend => ground.WalkBlend;
         public float RunBlend => ground.RunBlend;
+        private int runSlot = -1;
+        private AvatarMask armMask;
+        private AnimationLayerMixerPlayable armMixer;
+        private AnimationClipPlayable armCycle;
+        private float overlayStrength = 1f, armWeight;
+        public float RunArmWeight => armWeight;
+        public float RunOverlayStrength { get; set; } = 1f;
+        public float RunArmStrength { get; set; }
+        public float RunRate { get; set; } = 1f;
         public void ReadRecordingPose(out RecordingPose pose)
         {
             pose = new RecordingPose { state = ground.State, cycles = ground.CyclesPerSecond,
@@ -171,7 +180,7 @@ namespace PortableAnimation
         public GroundOnlyPipelineRuntime(Animator animator,
             GroundMotionProfile motionProfile,
             PortableCharacterActionProfile optionalActions, bool originalTiming = false, bool outputEnabled = true,
-            Func<PlayableGraph, Playable, Playable> composeFinalPose = null)
+            Func<PlayableGraph, Playable, Playable> composeFinalPose = null, string runArmSource = null)
         {
             if (animator == null) throw new ArgumentNullException(nameof(animator));
             if (motionProfile == null)
@@ -210,6 +219,30 @@ namespace PortableAnimation
                 graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
                 ground = new GroundMotionSource(graph, motionProfile, true, originalTiming);
                 Playable finalPose = ground.Output;
+                // A locomotion layer below actions. Sampling it never claims an action slot.
+                for (int i=0; animator.isHuman && !string.IsNullOrEmpty(runArmSource) && i<LiveActionCount; i++)
+                {
+                    var source = actionProfile.Action(i);
+                    if (source.id != runArmSource || !source.IsPlayable || !source.clip.isHumanMotion) continue;
+                    runSlot = i;
+                    armMask = new AvatarMask();
+                    for (int n=0;n<(int)AvatarMaskBodyPart.LastBodyPart;n++)
+                    {
+                        var part=(AvatarMaskBodyPart)n;
+                        armMask.SetHumanoidBodyPartActive(part,part==AvatarMaskBodyPart.LeftArm ||
+                            part==AvatarMaskBodyPart.RightArm || part==AvatarMaskBodyPart.LeftFingers ||
+                            part==AvatarMaskBodyPart.RightFingers);
+                    }
+                    armCycle=AnimationClipPlayable.Create(graph,source.clip);
+                    armCycle.SetSpeed(0);
+                    armMixer=AnimationLayerMixerPlayable.Create(graph,2);
+                    graph.Connect(finalPose,0,armMixer,0);
+                    graph.Connect(armCycle,0,armMixer,1);
+                    armMixer.SetInputWeight(0,1);
+                    armMixer.SetLayerMaskFromAvatarMask(1,armMask);
+                    finalPose=armMixer;
+                    break;
+                }
 
                 if (LiveActionCount > 0)
                 {
@@ -324,7 +357,19 @@ namespace PortableAnimation
             if (!graph.IsValid()) throw new ObjectDisposedException(nameof(GroundOnlyPipelineRuntime));
             if (motion.Locomotion.FrameId == lastFrame) return;
             lastFrame = motion.Locomotion.FrameId;
+            float step = 1f-Mathf.Exp(-16f*Mathf.Max(0,motion.Locomotion.DeltaTime));
+            ground.GaitRate = Mathf.Lerp(ground.GaitRate, motion.Grounded && !debugIsolateLocomotion ? RunRate : 1f,step);
             ground.Tick(in motion);
+            if (runSlot >= 0)
+            {
+                overlayStrength = motion.Grounded ? Mathf.Lerp(overlayStrength,RunOverlayStrength,step) : 1f;
+                var basis=choices[runSlot,0];
+                float target=motion.Grounded && ground.State==GroundMotionState.Moving && playback.ActiveIndex<0
+                    ? ground.RunBlend * basis.weight * RunArmStrength : 0;
+                armWeight=debugIsolateLocomotion ? 0 : Mathf.Lerp(armWeight,target,step);
+                armCycle.SetTime(Mathf.Lerp(basis.start,basis.end,ground.MovementCyclePhase)*basis.clip.length);
+                armMixer.SetInputWeight(1,armWeight);
+            }
             if(actionProfile)
                 context=actionProfile.SelectContext(motion.Grounded,horizontalMetresPerSecond,context);
             UpdateAction(motion.Locomotion.DeltaTime);
@@ -367,6 +412,7 @@ namespace PortableAnimation
                 layer.seconds=Mathf.Min(Mathf.Lerp(layer.start,layer.end,phase)*layer.clip.length,
                     Mathf.Max(0,layer.clip.length-.0001f));
                 float alpha=debugIsolateLocomotion ? 0 : layer.share*layer.weight*playback.Weight(layer.action);
+                if(layer.action==runSlot)alpha*=overlayStrength;
                 if(layer.weighted!=null)
                 {
                     if(alpha>0 || layer.applied>0)
@@ -392,6 +438,7 @@ namespace PortableAnimation
         public void Dispose()
         {
             if (graph.IsValid()) graph.Destroy();
+            if (armMask) {if(Application.isPlaying)UnityEngine.Object.Destroy(armMask);else UnityEngine.Object.DestroyImmediate(armMask);}
             foreach(var stack in stacks)stack.Dispose();
             if (fullBodyMask) {if(Application.isPlaying)UnityEngine.Object.Destroy(fullBodyMask);else UnityEngine.Object.DestroyImmediate(fullBodyMask);}
         }

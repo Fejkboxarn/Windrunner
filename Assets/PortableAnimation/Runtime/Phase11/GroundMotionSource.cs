@@ -103,6 +103,7 @@ namespace PortableAnimation
         private double movementCycle;
         public float CyclesPerSecond { get; private set; }
         public float ActualGroundSpeed { get; private set; }
+        internal float GaitRate { get; set; } = 1f;
         public void ReadDominant(out AnimationClip clip, out float blend, out int direction)
         {
             clip = null;
@@ -312,6 +313,7 @@ namespace PortableAnimation
                     CyclesPerSecond = Mathf.Lerp((float)rate / assets[walk].length,
                         CyclesPerSecond, runningFraction);
                 }
+                CyclesPerSecond *= GaitRate;
                 movementCycle = Repeat01(movementCycle + dt * CyclesPerSecond);
             }
             else if (controller.State == GroundMotionState.Idle &&
@@ -414,10 +416,10 @@ namespace PortableAnimation
                     if (!looping && selected && (oldState != controller.State || oldPose != controller.PrimaryPose))
                         visualTimes[i] = 0;
                     if (looping ? directional ? controller.State == GroundMotionState.Moving : alpha > .00001f : selected)
-                        visualTimes[i] += dt * (adaptiveClocks[i] != null ? adaptiveSamples[i].Multiplier : 1);
+                        visualTimes[i] += dt * (adaptiveClocks[i] != null ? adaptiveSamples[i].Multiplier : directional ? GaitRate : 1);
                     sampledTiming[i] = clock.Sample(visualTimes[i], looping);
                     var sample=sampledTiming[i];
-                    float adaptiveMultiplier = adaptiveClocks[i] != null ? adaptiveSamples[i].Multiplier : 1;
+                    float adaptiveMultiplier = adaptiveClocks[i] != null ? adaptiveSamples[i].Multiplier : directional ? GaitRate : 1;
                     double estimate = adaptiveMultiplier > 0 ? sample.EstimatedSeconds / adaptiveMultiplier : double.PositiveInfinity;
                     SetTime(i, sample.SourceSeconds);
                     sampledTiming[i]=new VisualPlaybackSample((float)playbackTimes[i],sample.SourceLength,sample.BaseSpeed,

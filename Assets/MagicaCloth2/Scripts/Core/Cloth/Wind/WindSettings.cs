@@ -21,7 +21,7 @@ namespace MagicaCloth2
         [Range(0.0f, MaxInfluence)]
         public float influence = 1.0f;
         // Windrunner: keep the Inspector and runtime validation in sync.
-        const float MaxInfluence = 5.0f;
+        const float MaxInfluence = 20.0f;
 
         /// <summary>
         /// 揺れの周期（値を大きくすると周期が速くなる）

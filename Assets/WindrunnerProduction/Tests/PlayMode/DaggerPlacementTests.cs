@@ -56,6 +56,63 @@ namespace Windrunner.Production.Tests
         }
 
         [UnityTest]
+        public IEnumerator CarrySelectsRunningArmsAndSprintCadence()
+        {
+            var profile=UnityEditor.AssetDatabase.LoadAssetAtPath<WindrunnerAnimationProfile>(
+                "Assets/WindrunnerProduction/Animation/Generated/WindrunnerAnimationProfile.asset");
+            var actor=Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Thief/Thief.prefab"));
+            actor.transform.position=Vector3.up*125;
+            var rig=actor.GetComponent<Animator>();
+            rig.cullingMode=AnimatorCullingMode.AlwaysAnimate;
+            try
+            {
+                var arm=rig.GetBoneTransform(HumanBodyBones.RightUpperArm);
+                var leg=rig.GetBoneTransform(HumanBodyBones.LeftUpperLeg);
+                var arms=new Quaternion[60];
+                var legs=new Quaternion[60];
+                float difference=0,legError=0,drawnCycles=0;
+                foreach(bool back in new[]{false,true})
+                {
+                    using var actions=new FeedbackService(null,null,null,null,null,false);
+                    using var session=new WindrunnerAnimationSession(rig,profile,null);
+                    Assert.IsTrue(session.TryStartPortable(),session.LastError);
+                    session.BindFeedback(actions);
+                    session.DaggersSheathed=back;
+                    int frame=0;
+                    void Step(float speed)
+                    {
+                        var state=new WindrunnerMotionFrame(frame++,1f/60,Vector3.forward*speed,
+                            speed,0,0,0,0,true,false,false);
+                        session.Evaluate(in state);
+                        Assert.IsTrue(session.PortableActive,session.LastError);
+                    }
+                    for(int i=0;i<120;i++)Step(7.5f);
+                    for(int i=0;i<60;i++)
+                    {
+                        Step(7.5f);
+                        if(!back){arms[i]=arm.localRotation;legs[i]=leg.localRotation;}
+                        difference=Mathf.Max(difference,Quaternion.Angle(arms[i],arm.localRotation));
+                        legError=Mathf.Max(legError,Quaternion.Angle(legs[i],leg.localRotation));
+                    }
+                    Assert.AreEqual("None",session.ActiveMontage);
+                    Assert.AreEqual(!back,session.RunArmWeight>.4f);
+                    actions.Publish(FeedbackKey.DashStarted,FeedbackRequest.At(actor.transform));
+                    for(int i=0;i<120;i++)Step(15);
+                    Assert.AreEqual("AirDash",session.ActiveMontage);
+                    Assert.IsTrue(session.ReadRecordingPose(out var pose));
+                    Debug.Log($"CARRY back={back} cycles={pose.cycles:F3} overlay={pose.actionWeight:F3} arms={difference:F2} legError={legError:F3}");
+                    Assert.AreEqual(!back,pose.actionWeight>.5f);
+                    if(!back)drawnCycles=pose.cycles;
+                    else Assert.That(pose.cycles/drawnCycles,Is.InRange(1.15f,1.20f));
+                }
+                Assert.Greater(difference,10f);
+                Assert.Less(legError,.25f);
+            }
+            finally {Object.Destroy(actor);}
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator MovingChargeMatchesStationaryHandPose()
         {
             var profile=UnityEditor.AssetDatabase.LoadAssetAtPath<WindrunnerAnimationProfile>(
@@ -158,6 +215,8 @@ namespace Windrunner.Production.Tests
                 void Check(bool back)
                 {
                     Assert.AreEqual(back,Prop<bool>(player,"Sheathed"));
+                    Assert.AreEqual(back,OnPlayer("AirflowPortableAnimationBridge").GetType()
+                        .GetProperty("DaggersSheathed").GetValue(OnPlayer("AirflowPortableAnimationBridge")));
                     foreach(string side in new[]{"Left","Right"})
                     {
                         var model=Prop<GameObject>(player,side+"Model");

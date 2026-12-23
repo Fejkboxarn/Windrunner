@@ -154,6 +154,7 @@ namespace Windrunner.Daggers
         void Attach(bool back)
         {
             Sheathed = back;
+            if (animationBridge) animationBridge.DaggersSheathed = back;
             Place(LeftModel.transform, shown, true, back, LeftGrip, LeftBack);
             Place(RightModel.transform, shown, false, back, RightGrip, RightBack);
         }
@@ -187,7 +188,11 @@ namespace Windrunner.Daggers
             StowInactive(LeftModel);StowInactive(RightModel);LeftModel=RightModel=null;
             shown=pair;flashUntil=0;nextHud=0;
             DrawReserve();
-            if(!pair)return;
+            if(!pair)
+            {
+                if (animationBridge) animationBridge.DaggersSheathed = null;
+                return;
+            }
             if (!models.TryGetValue(pair, out var cached))
             {
                 cached = (Mount(pair.leftModel,LeftGrip,pair.leftOffset,pair.leftEuler),

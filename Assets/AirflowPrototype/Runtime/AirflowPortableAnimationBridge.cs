@@ -22,6 +22,7 @@ namespace AirflowPrototype
         [SerializeField] private Transform optionalWorldLookTarget;
 
         private WindrunnerAnimationSession session;
+        public bool? DaggersSheathed { get; set; }
         private AirCaster caster;
         private PlayerWaterSwim swim;
         private IFeedbackService connectedFeedback;
@@ -252,6 +253,7 @@ namespace AirflowPrototype
             if (hadActionAtEvaluation && PortableActive && !session.HasActiveStandaloneAction)
                 RecoverAbilityPresentation(false);
             hadActionAtEvaluation = session.HasActiveStandaloneAction;
+            session.DaggersSheathed = DaggersSheathed;
             session.Evaluate(in frame, (!swim || !swim.IsSwimming) &&
                 motor.Displacement.LastPhase == PlayerMovementPhase.Locomotion);
         }
