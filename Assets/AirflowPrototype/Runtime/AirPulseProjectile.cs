@@ -122,7 +122,12 @@ namespace AirflowPrototype
                 if(_blade.Done || !_owner){ResolveMiss();return;}
                 bool held=!_blade.InFlight;
                 if(!_blade.TryLaunch())return;
-                if(held)_wind?.BladeDeparted(transform,_blade.Left);
+                if(held)
+                {
+                    _blade.BeginFlight(transform.position, _target ? _target.TargetPosition : transform.position,
+                        _launch.Speed * _launch.Lifetime);
+                    _wind?.BladeDeparted(transform,_blade.Left);
+                }
             }
             float dt = Time.deltaTime;
             _age += dt;
@@ -132,7 +137,7 @@ namespace AirflowPrototype
                 previous + _direction * (_launch.Speed * dt);
 
             transform.position = next;
-            _blade?.Outbound(next,_launch.Speed);
+            _blade?.Outbound(_launch.Speed);
             if(_trail)_trail.transform.localPosition = Vector3.Lerp(_visualOffset, Vector3.zero, _age / .075f);
 
             if (_target != null && _target.IsAvailable)

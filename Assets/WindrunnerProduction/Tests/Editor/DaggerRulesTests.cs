@@ -21,6 +21,40 @@ namespace Windrunner.Production.Tests
             f.SetValue(catalog,array);
         }
 
+        [Test] public void SlingDrawTracksLastLaunchAndRespectsManualTransferAndReset()
+        {
+            var carry=Activator.CreateInstance(Runtime("Windrunner.Daggers.DaggerPlacement"),true);
+            bool Due(float time)=>(bool)Call(carry,"DueToSheathe",time);
+            bool Back(float progress)=>(bool)Call(carry,"Resolve",true,false,false,24f,.22f,
+                "SheatheDaggers",progress,.6f,false);
+            Assert.IsFalse(Due(100f));
+            Call(carry,"Launched",10f,8f);
+            Call(carry,"Launched",16f,8f);
+            Call(carry,"CancelSling");
+            Assert.IsFalse(Due(18f));
+            Assert.IsFalse(Due(23.99f));
+            Assert.IsTrue(Due(24f));
+            Assert.IsFalse(Back(1),"Wait for the owner to finish an active throw before beginning the transfer.");
+            Call(carry,"Begin","SheatheDaggers");
+            Assert.IsFalse(Back(.59f));
+            Assert.IsTrue(Back(.6f));
+            Assert.IsFalse(Due(25f));
+
+            Call(carry,"Launched",30f,2f);
+            Assert.IsTrue(Due(32f));
+            Call(carry,"Launched",33f,8f);
+            Call(carry,"Begin","SheatheDaggers");
+            Assert.IsTrue(Back(1));
+            Assert.IsFalse(Due(42f));
+            Call(carry,"Launched",40f,8f);
+            Call(carry,"Reset");
+            Assert.IsFalse(Due(50f));
+            Assert.IsTrue(Back(1));
+            Call(carry,"Launched",60f,0f);
+            Assert.IsTrue(Back(1));
+            Assert.IsFalse(Due(60f));
+        }
+
         [Test] public void MissingDefinitionRetainsOwnershipAndCooldownAndRewardsGrantOnce()
         {
             var store=new MemoryProgressionStore();

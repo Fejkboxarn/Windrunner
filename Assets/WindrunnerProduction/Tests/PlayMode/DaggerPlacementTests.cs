@@ -432,8 +432,13 @@ namespace Windrunner.Production.Tests
                     Call(deck,"StageSling",false);
                     Call(dash,"CancelAutoDash");
                     Call(OnPlayer("AirPower"),"Refill");
-                    var target=Object.Instantiate(template.gameObject,targets);
-                    target.transform.position=player.transform.position+new Vector3(0,2,17);
+                    // Isolate this throw from the nearer central node. Instantiate in
+                    // position so the prefab's hover uses the intended baseline.
+                    targets.gameObject.SetActive(false);
+                    var offset=sprint ? new Vector3(left?-2.5f:2.5f,2,19) : new Vector3(0,2,17);
+                    var target=Object.Instantiate(template.gameObject,player.transform.position+offset,template.rotation);
+                    var bob=target.GetComponentInChildren(Type.GetType("AirflowPrototype.AirNodeIdleHover, Assembly-CSharp",true),true) as Behaviour;
+                    if(bob)bob.enabled=false;
                     target.SetActive(true);
                     for(int i=0;i<18;i++)yield return null;
                     if(moving)KeyState(sprint?new[]{Key.W,Key.LeftShift}:new[]{Key.W});
@@ -461,6 +466,7 @@ namespace Windrunner.Production.Tests
                         Assert.That(delta,Is.InRange(2f,18f));
                     }
                     var lockedNode=Prop<Component>(caster,"ChargingTarget");
+                    Assert.AreSame(target,lockedNode.gameObject);
                     var shotDirection=(Prop<Vector3>(lockedNode,"TargetPosition")-Prop<Vector3>(caster,"WindEmission")).normalized;
                     Vector3 held=hand.position-chest.position;
                     float handDistance=float.PositiveInfinity;
@@ -506,7 +512,31 @@ namespace Windrunner.Production.Tests
                     Assert.Greater(reach,.22f);
                     Assert.Greater(elevation,0f,"The casting wrist must clear the chest during the strike.");
                     if(moving)Assert.Greater(speed,sprint?10f:4f);
-                    for(int i=0;i<43;i++){Frame(group,angle,3.4f);yield return null;}
+                    var blade=Prop<GameObject>(player,left?"LeftModel":"RightModel").transform;
+                    var start=blade.position;
+                    var course=(Prop<Vector3>(lockedNode,"TargetPosition")-start).normalized;
+                    var last=start;
+                    var lead=start-player.transform.position;
+                    float minStep=float.PositiveInfinity,minLead=0;
+                    int hits=ReadWind<int>("Impacts"),samples=0;
+                    for(int i=0;i<43;i++)
+                    {
+                        Frame(group,angle,3.4f);
+                        yield return null;
+                        if(ReadWind<int>("Impacts")!=hits)continue;
+                        var step=Vector3.Dot(blade.position-last,course);
+                        var ahead=Vector3.Dot(blade.position-player.transform.position-lead,course);
+                        minStep=Mathf.Min(minStep,step);
+                        minLead=Mathf.Min(minLead,ahead);
+                        last=blade.position;
+                        samples++;
+                        if(sprint && i<15)CaptureWindCamera(gameCamera,"bladeSprint"+suffix+i.ToString("00"));
+                    }
+                    Debug.Log($"Blade flight left={left} sprint={sprint} speed={speed:F2} samples={samples} minStep={minStep:F3} minLead={minLead:F3} hits={ReadWind<int>("Impacts")-hits}");
+                    Assert.Greater(samples,5,"Sample actual outbound frames before the catch.");
+                    Assert.Greater(minStep,0f,"The visible blade reversed on the way to a stationary forward node.");
+                    Assert.GreaterOrEqual(minLead,-.01f,"The blade fell behind its departure point relative to the runner.");
+                    Assert.AreEqual(hits+1,ReadWind<int>("Impacts"),"Exactly one impact per throw.");
                     if(sprint)
                     {
                         // Perfect feedback can slow the clock. Bound the 0.83 s release in game time.
@@ -522,28 +552,29 @@ namespace Windrunner.Production.Tests
                 frame=0;
                 yield return NextShot(false,true,false);
                 yield return NextShot(true,true,true);
+                yield return NextShot(false,true,true);
 
-                IEnumerator Commit(bool attack,bool preferred)
+                IEnumerator Commit(bool attack,bool expectBack)
                 {
                     Call(deck,"StageSling",attack);
                     for(int i=0;i<22;i++) yield return null;
                     KeyState(Key.Space);yield return null;KeyState();
                     for(int i=0;i<5;i++)yield return null;
                     Assert.Zero(feet.LeftWeight+feet.RightWeight,"Jump must release both feet.");
-                    Check(preferred);
-                    if (preferred) CaptureWeapons("jump",rig,22);
-                    if (preferred) CaptureWindCamera(gameCamera,"jump");
+                    Check(expectBack);
+                    if (expectBack) CaptureWeapons("jump",rig,22);
+                    if (expectBack) CaptureWindCamera(gameCamera,"jump");
                     InputSystem.QueueStateEvent(mouse,new MouseState().WithButton(MouseButton.Right,true));
                     yield return null;yield return null;
                     Assert.IsTrue(Prop<bool>(sling,"IsCharging"),"Charge on staged target");
                     for(int i=0;i<90 && !Prop<bool>(sling,"IsPerfectWindow");i++)yield return null;
                     Assert.IsTrue(Prop<bool>(sling,"IsPerfectWindow"));
-                    Check(preferred);
+                    Check(expectBack);
                     InputSystem.QueueStateEvent(mouse,new MouseState());
                     yield return null;yield return null;
                     Assert.IsTrue(Prop<bool>(sling,"IsSlinging"));
                     Assert.AreEqual(attack,Prop<bool>(sling,"RequiresAttackWeapons"));
-                    Check(preferred && !attack);
+                    Check(expectBack && !attack);
                 }
                 yield return Commit(false,true);
                 Call(sling,"CancelSling"); yield return null;
@@ -572,8 +603,39 @@ namespace Windrunner.Production.Tests
                     yield return null;
                 }
                 Assert.IsTrue(travel && impact);
-                for(int i=0;i<30;i++) yield return null;
+                float firstLaunch=Time.time;
+                for(int i=0;i<90;i++) yield return null;
+                Check(false);
+                // StageSling first cancels any current sling. Neither this nor a new
+                // charge may clear the previous launch's temporary draw.
+                yield return Commit(false,false);
+                for(int i=0;i<180 && Prop<bool>(sling,"IsSlinging");i++)yield return null;
+                Assert.IsFalse(Prop<bool>(sling,"IsSlinging"));
+                float restart=Time.time;
+                Check(false);
+                Assert.IsTrue(Prop<Windrunner.Production.Progression.ProgressionService>(Session(),"Progression").ReadDaggers().sheathed);
+                using(UnityTimeAuthority.Pause())
+                {
+                    for(int i=0;i<20;i++)yield return null;
+                    Assert.AreEqual(restart,Time.time,.02f);
+                    Check(false);
+                }
+                for(int i=0;i<720 && Time.time-restart<7.96f;i++)
+                {
+                    Assert.IsFalse(Prop<bool>(player,"Sheathed"),"Early auto-sheathe after the second Sling.");
+                    Assert.AreNotEqual("SheatheDaggers",Prop<string>(bridge,"ActiveAnimationAction"));
+                    yield return null;
+                }
+                Assert.Greater(Time.time-firstLaunch,8f);
+                Check(false);
+                for(int i=0;i<15 && Prop<string>(bridge,"ActiveAnimationAction")!="SheatheDaggers";i++)yield return null;
+                Assert.AreEqual("SheatheDaggers",Prop<string>(bridge,"ActiveAnimationAction"));
+                Debug.Log($"Auto-sheathe started {Time.time-restart:F3}s after second Sling, {Time.time-firstLaunch:F3}s after first");
+                Assert.That(Time.time-restart,Is.InRange(7.98f,8.05f));
+                Check(false);
+                for(int i=0;i<90 && !Prop<bool>(player,"Sheathed");i++)yield return null;
                 Check(true);
+                for(int i=0;i<42;i++)yield return null;
                 CaptureWeapons("restored",rig,0);
                 // A launch can chain into a higher-priority flip. Test manual draw after recovery.
                 for(int i=0;i<120;i++)
@@ -589,6 +651,12 @@ namespace Windrunner.Production.Tests
                 Check(false);
                 CaptureWeapons("draw",rig,0);
                 for(int i=0;i<52;i++)yield return null;
+                // A manual draw must survive a complete traversal and a cancelled attack.
+                yield return Commit(false,false);
+                for(int i=0;i<180 && Prop<bool>(sling,"IsSlinging");i++)yield return null;
+                Assert.IsFalse(Prop<bool>(sling,"IsSlinging"));
+                Assert.IsFalse(Prop<Windrunner.Production.Progression.ProgressionService>(Session(),"Progression").ReadDaggers().sheathed);
+                Check(false);
                 yield return Commit(true,false);
                 var enemy=Prop<Component>(sling,"CurrentTarget");
                 Object.Destroy(enemy.gameObject);

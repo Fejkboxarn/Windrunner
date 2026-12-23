@@ -10,8 +10,18 @@ namespace Windrunner.Daggers
     {
         string transfer;
         float recoveryUntil;
-        public void Begin(string action) => transfer = action;
-        public void Reset() { transfer = null; recoveryUntil = 0; }
+        float? drawnUntil;
+        public bool SlingDrawn => drawnUntil.HasValue;
+        public bool DueToSheathe(float now) => now >= drawnUntil;
+        public void Launched(float now, float seconds)
+        {
+            transfer = null;
+            drawnUntil = seconds > 0 ? now + seconds : (float?)null;
+        }
+        public void Begin(string action) { drawnUntil = null; transfer = action; }
+        // Cancelling a later charge must not discard the previous launch's deadline.
+        public void CancelSling() { transfer = null; recoveryUntil = 0; }
+        public void Reset() { CancelSling(); drawnUntil = null; }
         public bool Resolve(bool preference, bool attack, bool impact, float now, float recovery,
             string action, float progress, float switchAt, bool current)
         {
@@ -21,7 +31,7 @@ namespace Windrunner.Daggers
                 recoveryUntil = impact ? now + recovery : 0;
                 return false;
             }
-            if (action == "SlingImpact" && now < recoveryUntil) return false;
+            if (SlingDrawn || (action == "SlingImpact" && now < recoveryUntil)) return false;
             recoveryUntil = 0;
             if (transfer != null && action == transfer && progress < switchAt) return current;
             transfer = null;

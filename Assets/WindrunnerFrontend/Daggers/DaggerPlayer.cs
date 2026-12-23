@@ -16,6 +16,8 @@ namespace Windrunner.Daggers
         public Animator rig;
         public AirPower power;
         public MeshRenderer originalA,originalB;
+        [SerializeField, Min(0), Tooltip("Gameplay seconds to keep sheathed daggers drawn after each successful Air Sling. Zero disables the hold.")]
+        float slingDrawSeconds = 8f;
         public DaggerEquipment Equipment {get;private set;}
         public Transform LeftGrip {get;private set;}
         public Transform RightGrip {get;private set;}
@@ -73,7 +75,11 @@ namespace Windrunner.Daggers
             caster=GetComponent<AirCaster>();
             if(caster)caster.Blades=this;
             if(animationBridge)animationBridge.PoseEvaluated+=FollowBlades;
-            if (sling) sling.SlingCanceled += placement.Reset;
+            if (sling)
+            {
+                sling.SlingLaunched += OnSlingLaunched;
+                sling.SlingCanceled += placement.CancelSling;
+            }
             hidA=originalA.forceRenderingOff;hidB=originalB.forceRenderingOff;
             originalA.forceRenderingOff=originalB.forceRenderingOff=true;
             progression=session.Progression;
@@ -123,9 +129,14 @@ namespace Windrunner.Daggers
                 if (shown && !waitForToggleRelease && input.ButtonPressed("ToggleSheathe"))
                 {
                     waitForToggleRelease = true;
-                    Equipment.ToggleSheathe();
-                    var slot = Equipment.PrefersSheathed ? "SheatheDaggers" : "DrawDaggers";
-                    placement.Begin(!Attack && animationBridge && animationBridge.TryCosmeticAction(slot) ? slot : null);
+                    // A temporary draw is visible but never saved. One press puts it away early.
+                    if (!placement.SlingDrawn || !Equipment.PrefersSheathed) Equipment.ToggleSheathe();
+                    BeginTransfer();
+                }
+                else if (shown && placement.DueToSheathe(Time.time) && !(sling && sling.IsSlinging) &&
+                    (leftCast == null || leftCast.Done) && (rightCast == null || rightCast.Done))
+                {
+                    BeginTransfer();
                 }
 
                 if(!action.IsPressed())waitForRelease=false;
@@ -147,6 +158,16 @@ namespace Windrunner.Daggers
                 nextHud=Time.unscaledTime+.12f;
                 label.text=Time.time<flashUntil?shown.active.displayName:Equipment.Status(shown,false);
             }
+        }
+        void OnSlingLaunched(AirSlingNode node, float quality, bool perfect)
+        {
+            if (isActiveAndEnabled && shown && Equipment.PrefersSheathed)
+                placement.Launched(Time.time, slingDrawSeconds);
+        }
+        void BeginTransfer()
+        {
+            var slot = Equipment.PrefersSheathed ? "SheatheDaggers" : "DrawDaggers";
+            placement.Begin(!Attack && animationBridge && animationBridge.TryCosmeticAction(slot) ? slot : null);
         }
         bool Attack => sling && sling.RequiresAttackWeapons;
         void LateUpdate()
@@ -255,6 +276,7 @@ namespace Windrunner.Daggers
             DrawReserve();
             if(!pair)
             {
+                placement.Reset();
                 if (animationBridge) animationBridge.DaggersSheathed = null;
                 return;
             }
@@ -265,7 +287,7 @@ namespace Windrunner.Daggers
                 models.Add(pair,cached);
             }
             (LeftModel,RightModel) = cached;
-            Attach(Equipment.PrefersSheathed && !Attack);
+            Attach(Equipment.PrefersSheathed && !Attack && !placement.SlingDrawn);
             LeftModel.SetActive(true);
             RightModel.SetActive(true);
             foreach(var passive in pair.passives)passiveHandles.Add(passive.Attach(gameObject));
@@ -409,7 +431,11 @@ namespace Windrunner.Daggers
                 if (cached.left) Destroy(cached.left);
                 if (cached.right) Destroy(cached.right);
             }
-            if (sling) sling.SlingCanceled -= placement.Reset;
+            if (sling)
+            {
+                sling.SlingLaunched -= OnSlingLaunched;
+                sling.SlingCanceled -= placement.CancelSling;
+            }
             if(animationBridge)animationBridge.PoseEvaluated-=FollowBlades;
             if(caster && caster.Blades==this)caster.Blades=null;
             if (LeftBack) Destroy(LeftBack.gameObject);

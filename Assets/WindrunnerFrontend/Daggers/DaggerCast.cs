@@ -18,6 +18,8 @@ namespace Windrunner.Daggers
         Phase phase;
         float graspAt, sweepAt, released, recallAt, duration, caught;
         Vector3 launch, turn, axis, lateral, spinAxis;
+        Vector3 aimPoint, bank;
+        float aimDistance;
         Quaternion launchRotation, turnRotation;
         bool pickedUp;
         const float Draw=.135f, Grasp=.05f, Windup=.26f, Swing=.105f;
@@ -92,15 +94,27 @@ namespace Windrunner.Daggers
 
         Quaternion Spin(float age)=>Quaternion.AngleAxis(age*1150f,spinAxis);
 
-        public void Outbound(Vector3 point,float speed)
+        public void BeginFlight(Vector3 origin, Vector3 target, float range)
+        {
+            // The swept test starts at button release. By the time the hand opens it
+            // can be several metres ahead. Meet the committed ray at the node's depth,
+            // never pull the visible blade back towards the old origin. Preserve misses.
+            float depth = Vector3.Dot(target - origin, axis);
+            aimDistance = Mathf.Max(.001f, depth > 0 ? Mathf.Min(depth, range) : range);
+            aimPoint = origin + axis * aimDistance;
+            var course = aimPoint - launch;
+            bank = Vector3.Cross(Vector3.up, course).normalized * (side * Mathf.Min(.36f, course.magnitude * .1f));
+        }
+
+        public void Outbound(float speed)
         {
             if(phase!=Phase.Outbound)return;
-            float age=Time.time-released;
-            float t=Ease(age/.12f);
-            // Converge from the animated palm to the swept path, banking out on the throwing side.
-            var path=Vector3.Lerp(launch+axis*(age*speed),point,t);
-            model.SetPositionAndRotation(path+lateral*(.36f*4*t*(1-t)),
-                Spin(age)*launchRotation);
+            float age = Time.time - released;
+            float distance = age * speed;
+            float progress = Mathf.Clamp01(distance / aimDistance);
+            var path = Vector3.Lerp(launch, aimPoint, progress) + axis * Mathf.Max(0, distance - aimDistance);
+            float arc = Ease(Mathf.Max(progress, age / .12f));
+            model.SetPositionAndRotation(path + bank * (4 * arc * (1 - arc)), Spin(age) * launchRotation);
         }
 
         public void Recall(Vector3 position)
