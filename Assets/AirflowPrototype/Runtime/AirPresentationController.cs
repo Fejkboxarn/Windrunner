@@ -284,7 +284,7 @@ namespace AirflowPrototype
             float charge01,
             bool ready)
         {
-            if(wind && wind.Active)return;
+            if((caster && caster.Blades) || (wind && wind.Active))return;
             if (settings == null ||
                 castOrigin == null)
             {

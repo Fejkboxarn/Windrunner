@@ -58,6 +58,7 @@ namespace AirflowPrototype.Editor
             studio?.Cleanup();
             if(sourceScene.IsValid())UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(sourceScene);
             sourceScene=default;
+            previewLeft=previewRight=null;
             studio=null; previewRig=null; playhead=0; issue=null; clip=null;
         }
         void Bind()
@@ -114,10 +115,29 @@ namespace AirflowPrototype.Editor
             }
             catch(Exception e){Release();issue=e.Message;}
         }
+        Windrunner.Daggers.DaggerStrokePreview previewLeft,previewRight;
         void MountPreviewDaggers(Animator rig)
         {
             var equipment=bridge.transform.root.GetComponentInChildren<Windrunner.Daggers.DaggerPlayer>(true);
             if(!equipment || !equipment.catalog || !equipment.catalog.initialPair)return;
+            // The FBX supplies the clean preview hierarchy. Copy the character's
+            // renderer assignments onto the disposable rig, never onto the asset.
+            foreach(var source in equipment.rig.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                string relative=AnimationUtility.CalculateTransformPath(source.transform,equipment.rig.transform);
+                var part=rig.transform.Find(relative);
+                if(!part || !part.TryGetComponent<SkinnedMeshRenderer>(out var target))continue;
+                // The prefab has corrected UVs and cloth meshes on the same bones.
+                // Keep all bindings local to the preview scene.
+                if(target.sharedMesh!=source.sharedMesh)
+                {
+                    if(!source.sharedMesh || !source.bones.Select(b=>b?b.name:"")
+                        .SequenceEqual(target.bones.Select(b=>b?b.name:"")))continue;
+                    target.sharedMesh=source.sharedMesh;
+                }
+                target.sharedMaterials=source.sharedMaterials;
+                target.enabled=source.enabled && source.gameObject.activeSelf && !source.forceRenderingOff;
+            }
             var pair=equipment.Equipment?.Equipped ?? equipment.catalog.initialPair;
             foreach(bool left in new[]{true,false})
             {
@@ -130,6 +150,8 @@ namespace AirflowPrototype.Editor
                 var grip=Windrunner.Daggers.DaggerPlayer.CreateHandGrip(rig,hand,left?HumanBodyBones.LeftMiddleProximal:HumanBodyBones.RightMiddleProximal,copy?copy:hand);
                 var weapon=Windrunner.Daggers.DaggerPlayer.Mount(left?pair.leftModel:pair.rightModel,grip,left?pair.leftOffset:pair.rightOffset,left?pair.leftEuler:pair.rightEuler);
                 weapon.transform.localScale=Vector3.Scale(weapon.transform.localScale,left?pair.leftScale:pair.rightScale);
+                var preview=new Windrunner.Daggers.DaggerStrokePreview(rig,pair,left,weapon.transform,grip);
+                if(left)previewLeft=preview;else previewRight=preview;
             }
         }
         void SetPreviewClip(AnimationClip replacement)

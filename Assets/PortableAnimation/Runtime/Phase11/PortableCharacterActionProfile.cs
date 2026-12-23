@@ -4,6 +4,20 @@ using UnityEngine;
 
 namespace PortableAnimation
 {
+    // Visual refinements on top of the three clip assignments. A missing row
+    // always preserves the original motion profile, including its body masks.
+    public enum ActionGait { Idle, Walk, Run, Sprint, Rising, Falling }
+
+    [Serializable]
+    public sealed class ActionBlend
+    {
+        public ActionGait gait;
+        public bool sheathed;
+        [Range(0,1)] public float clip = 1;
+        [Range(0,1)] public float arm = 1;
+        [Range(0,1)] public float torso = 1;
+    }
+
     public enum ActionMotionContext { GroundedMoving, Stationary, Airborne }
 
     [Serializable]
@@ -29,6 +43,15 @@ namespace PortableAnimation
     public sealed class PortableCharacterAction
     {
         public string id = "Action";
+        public List<ActionBlend> blends = new List<ActionBlend>();
+
+        public ActionBlend Blend(ActionGait gait, bool sheathed)
+        {
+            if (blends != null)
+                foreach (var b in blends)
+                    if (b != null && b.gait == gait && b.sheathed == sheathed) return b;
+            return null;
+        }
         public VisualPlaybackSettings playback = new VisualPlaybackSettings();
         [Tooltip("Related phases, e.g. Sling or Cast. Cancellation can target this group.")]
         public string group = "";
@@ -92,6 +115,12 @@ namespace PortableAnimation
                 PortableCharacterAction action = actions[i];
                 if (action == null || string.IsNullOrWhiteSpace(action.id))
                     throw new InvalidOperationException("Action " + i + " has no ID.");
+                if (action.blends != null)
+                    foreach (var b in action.blends)
+                        if (b == null || !Enum.IsDefined(typeof(ActionGait), b.gait) ||
+                            !(b.clip >= 0 && b.clip <= 1 && b.arm >= 0 && b.arm <= 1 && b.torso >= 0 && b.torso <= 1) ||
+                            action.Blend(b.gait, b.sheathed) != b)
+                            throw new InvalidOperationException("Invalid or duplicate motion blend for " + action.id);
                 action.playback?.AssertValid();
                 action.stationary?.playback?.AssertValid();
                 action.airborne?.playback?.AssertValid();

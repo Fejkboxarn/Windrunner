@@ -396,18 +396,22 @@ namespace Windrunner.Production.Tests
                 int impacts=ReadWind<int>("Impacts");
                 CaptureWeapons("cast",rig,103,4.2f);
                 float strike=0;
-                bool drewRight=false,releaseBurst=false;
+                bool drewRight=false,sawDeparture=false;
                 for(int i=0;i<22;i++)
                 {
                     Frame("arc",-110,3.4f);yield return null;
                     if(rightBlade.parent==rightGrip)drewRight=true;
-                    if(Prop<bool>(player,"RightInFlight") && ReadWind<int>("Vertices")>0)releaseBurst=true;
+                    if(Prop<bool>(player,"RightInFlight") && ReadWind<int>("Impacts")==impacts)
+                    {
+                        sawDeparture=true;
+                        Assert.Zero(ReadWind<int>("Vertices"),"The departing dagger needs no muzzle burst or projectile trail.");
+                    }
                     Assert.AreSame(Prop<Transform>(player,"LeftBack"),Prop<GameObject>(player,"LeftModel").transform.parent);
                     strike=Mathf.Max(strike,Vector3.Dot(wrist.position-chest.position,chest.forward)-chamber);
                 }
                 CaptureWeapons("palm",rig,-90,2.5f);
                 CaptureWeapons("palm-front",rig,180,2.5f);
-                Assert.IsTrue(releaseBurst,"The burst should still play on departure.");
+                Assert.IsTrue(sawDeparture,"Sample the departing blade before the node impact.");
                 Assert.IsTrue(drewRight,"Only the selected blade should leave the back after release.");
                 Assert.Greater(strike,.26f);
                 for(int i=0;i<65;i++)
@@ -474,7 +478,9 @@ namespace Windrunner.Production.Tests
                     // through blade departure, never the later reach for the catch.
                     float reach=float.NegativeInfinity,elevation=0;
                     bool departed=false;
-                    for(int i=0;i<60 && !departed && Time.time-releasedAt<.36f;i++)
+                    // Keep the game-time deadline when the perfect window spans more
+                    // than 60 rendered frames at the reduced time scale.
+                    for(int i=0;i<96 && !departed && Time.time-releasedAt<.36f;i++)
                     {
                         Frame(group,angle,3.4f);yield return null;
                         if(i==2)
@@ -487,7 +493,7 @@ namespace Windrunner.Production.Tests
                             CaptureWindCamera(gameCamera,"release"+suffix+(moving?"Move":"Idle"));
                         }
                         departed=Prop<bool>(player,left?"LeftInFlight":"RightInFlight");
-                        if(i==20 || departed)Debug.Log($"Cast{suffix} frame {i} elapsed={Time.time-releasedAt:F3} departed={departed} speed={Time.timeScale:F2}");
+                        if(i==20 || i==59 || departed)Debug.Log($"Cast{suffix} frame {i} elapsed={Time.time-releasedAt:F3} departed={departed} speed={Time.timeScale:F2}");
                         float advance=Vector3.Dot(hand.position-chest.position-held,shotDirection);
                         if(advance<=reach)continue;
                         reach=advance;
@@ -495,6 +501,7 @@ namespace Windrunner.Production.Tests
                     }
                     float speed=Prop<float>(OnPlayer("PlayerMotor"),"HorizontalSpeed");
                     Assert.IsTrue(departed,"Blade did not leave the throwing hand within the sweep window.");
+                    Assert.LessOrEqual(Time.time-releasedAt,.36f);
                     Debug.Log($"Cast{suffix} sprint={sprint} speed={speed:F2} wrist advance={reach:F3} height above chest={elevation:F3}");
                     Assert.Greater(reach,.22f);
                     Assert.Greater(elevation,0f,"The casting wrist must clear the chest during the strike.");

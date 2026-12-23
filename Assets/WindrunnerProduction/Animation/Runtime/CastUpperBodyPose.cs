@@ -1,3 +1,4 @@
+using PortableAnimation;
 using UnityEngine;
 using UnityEngine.Animations;
 using UnityEngine.Playables;
@@ -5,7 +6,7 @@ using UnityEngine.Playables;
 namespace Windrunner.Production.Animation
 {
     // Applied to the newly sampled pose, never to last frame's scene transforms.
-    internal sealed class CastUpperBodyPose
+    public sealed class CastUpperBodyPose
     {
         private readonly Animator animator;
         private readonly WindrunnerAnimationProfile profile;
@@ -30,6 +31,7 @@ namespace Windrunner.Production.Animation
             }
             job.leftThrow = new DaggerArm(animator,true);
             job.rightThrow = new DaggerArm(animator,false);
+            job.hips = Bind(HumanBodyBones.Hips);
             job.spine = Bind(HumanBodyBones.Spine);
             job.chest = Bind(HumanBodyBones.Chest);
             job.leftArm = Bind(HumanBodyBones.LeftUpperArm);
@@ -43,15 +45,64 @@ namespace Windrunner.Production.Animation
             return playable;
         }
 
-        public void Update(in WindrunnerMotionFrame motion, string action, bool isolated, DaggerArmPose left, DaggerArmPose right)
+        private Vector2 leftMix, rightMix;
+        private bool hasLeft, hasRight;
+
+        private bool? CarryForAction(string id)
         {
+            if (id=="CastCharge" || id=="CastRelease") return hasRight ? job.rightPose.fromBack : null;
+            if (id=="CastChargeLeft" || id=="CastReleaseLeft") return hasLeft ? job.leftPose.fromBack : null;
+            return null;
+        }
+
+        private static void MixArm(PortableCharacterActionProfile actions, ActionGait gait, bool left, float dt,
+            ref DaggerArmPose pose, ref Vector2 mix, ref bool live)
+        {
+            if (pose.weight<=0 || !actions) { live=false; return; }
+            string id=pose.charging ? (left?"CastChargeLeft":"CastCharge") : (left?"CastReleaseLeft":"CastRelease");
+            ActionBlend row=null;
+            for (int i=0;i<actions.Count;i++)
+            {
+                var clip=actions.Action(i);
+                if (clip.id!=id) continue;
+                row=clip.Blend(gait,pose.fromBack);
+                break;
+            }
+            var target=row==null ? Vector2.one : new Vector2(row.arm,row.torso);
+            mix=live ? Vector2.Lerp(mix,target,1-Mathf.Exp(-3*dt/actions.contextFadeSeconds)) : target;
+            live=true;
+            pose.weight*=Mathf.Lerp(mix.x,1,pose.gripLock);
+            pose.torso*=mix.y;
+        }
+
+        public void Update(in WindrunnerMotionFrame motion, GroundOnlyPipelineRuntime graph, bool? sheathed,
+            DaggerArmPose left, DaggerArmPose right)
+        {
+            string action=graph.ActiveAction;
+            bool isolated=graph.DebugIsolateLocomotion;
+            var actions=graph.ActionProfile;
+            graph.Sheathed=sheathed;
+            if (graph.ActionCarry==null) graph.ActionCarry=CarryForAction;
+            if (actions)
+            {
+                var context=actions.SelectContext(motion.Grounded,motion.HorizontalSpeed,graph.Context);
+                float rate=motion.HorizontalSpeed*profile.motionSpeedMultiplier/Mathf.Max(.1f,profile.fullRunSpeed);
+                graph.Gait=context==ActionMotionContext.Airborne ? (motion.VerticalSpeed>.15f?ActionGait.Rising:ActionGait.Falling) :
+                    context==ActionMotionContext.Stationary ? ActionGait.Idle :
+                    rate<profile.standaloneGroundProfile.WalkToRunStart ? ActionGait.Walk : rate>1?ActionGait.Sprint:ActionGait.Run;
+            }
             if (!playable.IsValid()) return;
             bool holding = action == "CastCharge" || action == "CastChargeLeft";
             bool firing = action == "CastRelease" || action == "CastReleaseLeft";
-            bool allowThrow = !isolated && !motion.Slinging && action != "DoubleJumpFlip" && !action.StartsWith("Sling",System.StringComparison.Ordinal);
+            // Flip owns the base action. The participating hand still owns the
+            // live dagger even when the montage cannot accept a Cast request.
+            bool allowThrow = !isolated && !motion.Slinging;
+            job.spin = Mathf.MoveTowards(job.spin, action=="DoubleJumpFlip" ? 1f : 0f, motion.DeltaTime*18f);
             job.leftPose = allowThrow ? left : default;
             job.rightPose = allowThrow ? right : default;
             float dt = motion.DeltaTime;
+            MixArm(actions,graph.Gait,true,dt,ref job.leftPose,ref leftMix,ref hasLeft);
+            MixArm(actions,graph.Gait,false,dt,ref job.rightPose,ref rightMix,ref hasRight);
             if (isolated || (!holding && !firing && action != "None"))
             {
                 strength = 0;
@@ -80,7 +131,7 @@ namespace Windrunner.Production.Animation
                 strength = Mathf.Max(0, strength - dt * 9);
             }
 
-            if (strength == 0 && aim.sqrMagnitude < .0001f && job.leftPose.weight == 0 && job.rightPose.weight == 0)
+            if (strength == 0 && aim.sqrMagnitude < .0001f && !hasLeft && !hasRight)
             {
                 aim = Vector2.zero;
                 if (job.active)
@@ -102,6 +153,7 @@ namespace Windrunner.Production.Animation
             job.active = true;
             job.basis = basis;
             var aimRotation = new Vector3(-aim.y - 1.15f * breath, aim.x + .7f * drift * side, 0);
+            if (job.left ? hasLeft : hasRight) aimRotation *= job.left ? leftMix.y : rightMix.y;
             var throwTurn = Vector3.ClampMagnitude(job.leftPose.torso + job.rightPose.torso, 25f);
             job.torso = basis * Quaternion.Euler(aimRotation + throwTurn) * inverse;
             job.arm = basis * Quaternion.Euler(-2.2f * drift, side * 1.8f * pulse, side * 2.8f * breath) * inverse;
@@ -111,7 +163,8 @@ namespace Windrunner.Production.Animation
 
         private struct OffsetJob : IAnimationJob
         {
-            public TransformStreamHandle spine, chest, leftArm, rightArm, leftHand, rightHand;
+            public float spin;
+            public TransformStreamHandle hips, spine, chest, leftArm, rightArm, leftHand, rightHand;
             public Quaternion torso, arm, wrist, basis;
             public DaggerArm leftThrow, rightThrow;
             public DaggerArmPose leftPose, rightPose;
@@ -125,8 +178,20 @@ namespace Windrunner.Production.Animation
                 bool split = spine.IsValid(stream) && chest.IsValid(stream);
                 Rotate(stream, spine, split ? Quaternion.Slerp(Quaternion.identity, torso, .35f) : torso);
                 Rotate(stream, chest, split ? Quaternion.Slerp(Quaternion.identity, torso, .65f) : torso);
-                leftThrow.Apply(stream,chest,basis,leftPose);
-                rightThrow.Apply(stream,chest,basis,rightPose);
+                // Solve in the animated torso frame during a spin. Steering
+                // the elbow in world space while the hilt rotates can invert the wrist.
+                var armFrame=basis;
+                if(spin>0 && hips.IsValid(stream) && chest.IsValid(stream) &&
+                    leftArm.IsValid(stream) && rightArm.IsValid(stream))
+                {
+                    var up=chest.GetPosition(stream)-hips.GetPosition(stream);
+                    var across=rightArm.GetPosition(stream)-leftArm.GetPosition(stream);
+                    var forward=Vector3.Cross(across,up);
+                    if(forward.sqrMagnitude>1e-6f)
+                        armFrame=Quaternion.Slerp(basis,Quaternion.LookRotation(forward,up),spin);
+                }
+                leftThrow.Apply(stream,chest,armFrame,leftPose);
+                rightThrow.Apply(stream,chest,armFrame,rightPose);
                 Rotate(stream, left ? leftArm : rightArm, arm);
                 Rotate(stream, left ? leftHand : rightHand, wrist);
             }

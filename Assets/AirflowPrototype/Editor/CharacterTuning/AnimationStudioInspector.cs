@@ -17,6 +17,108 @@ namespace AirflowPrototype.Editor
         bool channels;
         int contributionView;
         static readonly string[] Presets={"Full Body","Upper Body","Arms Only","Right Arm","Left Arm","Torso and Arms","Airborne Action"};
+        bool openBlends, blendSheathed;
+        ActionGait blendGait=ActionGait.Run;
+        bool PreviewBlends=>action>=0 && settingsTab==3;
+        static readonly string[] GaitLabels={"Idle","Walk","Run","Sprint","Rising","Falling"};
+        static readonly string[] CarryLabels={"Drawn","Sheathed"};
+
+        [MenuItem("Tools/Windrunner/Dagger Animation Blends")]
+        public static void OpenBlends()
+        {
+            var window=GetWindow<DaggerMotionPreview>("Animation Studio V2");
+            window.openBlends=true;
+            window.Repaint();
+        }
+
+        static int GaitContext(ActionGait gait)=>gait==ActionGait.Idle ? 0 :
+            gait==ActionGait.Rising || gait==ActionGait.Falling ? 2 : 1;
+
+        void SelectBlend(ActionGait gait,bool sheathed)
+        {
+            blendGait=gait;
+            blendSheathed=sheathed;
+            composed=true;
+            playhead=0;
+            rebuild=true;
+            if(activeContext!=GaitContext(gait))SelectAction(action,GaitContext(gait));
+        }
+
+        static int FindBlend(SerializedProperty rows,ActionGait gait,bool sheathed)
+        {
+            for(int i=0;i<rows.arraySize;i++)
+            {
+                var row=rows.GetArrayElementAtIndex(i);
+                if(row.FindPropertyRelative("gait").enumValueIndex==(int)gait &&
+                    row.FindPropertyRelative("sheathed").boolValue==sheathed)return i;
+            }
+            return -1;
+        }
+
+        void BlendPanel(SerializedObject so,string path)
+        {
+            var selected=Actions.Action(action);
+            bool charge=selected.id=="CastCharge" || selected.id=="CastChargeLeft";
+            bool release=selected.id=="CastRelease" || selected.id=="CastReleaseLeft";
+            EditorGUILayout.Space();
+            GUILayout.Label(ObjectNames.NicifyVariableName(selected.id),EditorStyles.boldLabel);
+            bool sheathed=GUILayout.Toolbar(blendSheathed?1:0,CarryLabels)==1;
+            var gait=(ActionGait)EditorGUILayout.Popup("Locomotion",(int)blendGait,GaitLabels);
+            if(gait!=blendGait || sheathed!=blendSheathed)SelectBlend(gait,sheathed);
+            var rows=so.FindProperty(path+".blends");
+            int index=FindBlend(rows,gait,sheathed);
+            bool custom=index>=0;
+            if(EditorGUILayout.ToggleLeft("Customize this combination",custom)!=custom)
+            {
+                if(custom)rows.DeleteArrayElementAtIndex(index);
+                else
+                {
+                    index=rows.arraySize++;
+                    var created=rows.GetArrayElementAtIndex(index);
+                    created.FindPropertyRelative("gait").enumValueIndex=(int)gait;
+                    created.FindPropertyRelative("sheathed").boolValue=sheathed;
+                    foreach(string field in new[]{"clip","arm","torso"})created.FindPropertyRelative(field).floatValue=1;
+                }
+                custom=!custom;
+            }
+            if(custom)
+            {
+                var row=rows.GetArrayElementAtIndex(index);
+                EditorGUILayout.Slider(row.FindPropertyRelative("clip"),0,1,"Clip influence");
+                if(charge || release)
+                {
+                    EditorGUILayout.Slider(row.FindPropertyRelative("arm"),0,1,charge?"Charge arm":"Follow-through");
+                    EditorGUILayout.Slider(row.FindPropertyRelative("torso"),0,1,"Torso turn");
+                }
+            }
+            else EditorGUILayout.HelpBox("Uses the existing action and body mask at full influence.",MessageType.Info);
+            EditorGUILayout.HelpBox("Clip influence multiplies the current assignment. Lower values reveal more locomotion. Clear Customize to reset this combination."+
+                (charge || release ? " The final arm pose has separate controls. Pickup, release contact and catch stay locked." : ""),MessageType.None);
+            if(!composed)EditorGUILayout.HelpBox("Select Production graph to see blends.",MessageType.Info);
+            if((charge || release) && previewLeft==null)EditorGUILayout.HelpBox("No dagger rig available. Showing clip layers only.",MessageType.Warning);
+            if(so.ApplyModifiedProperties()){rebuild=true;issue=null;}
+            GUILayout.Label("Clip influence by state",EditorStyles.miniBoldLabel);
+            using(new EditorGUILayout.HorizontalScope())
+            {
+                GUILayout.Label("Motion",GUILayout.Width(64));
+                foreach(var name in CarryLabels)GUILayout.Label(name,EditorStyles.centeredGreyMiniLabel);
+            }
+            for(int i=0;i<GaitLabels.Length;i++)
+                using(new EditorGUILayout.HorizontalScope())
+                {
+                    GUILayout.Label(GaitLabels[i],GUILayout.Width(64));
+                    for(int j=0;j<2;j++)
+                    {
+                        var b=selected.Blend((ActionGait)i,j==1);
+                        var old=GUI.backgroundColor;
+                        if(i==(int)gait && (j==1)==sheathed)GUI.backgroundColor=Color.cyan;
+                        if(GUILayout.Button(b==null?"Default":$"{b.clip:P0}",EditorStyles.miniButton))
+                            SelectBlend((ActionGait)i,j==1);
+                        GUI.backgroundColor=old;
+                    }
+                }
+        }
+
         void InspectorPanel()
         {
             GUILayout.Label("Assignment & tuning",EditorStyles.boldLabel);
@@ -36,13 +138,19 @@ namespace AirflowPrototype.Editor
                 {
                     int context=GUILayout.Toolbar(activeContext,ContextNames);
                     if(context!=activeContext)SelectAction(action,context);
-                    int tab=GUILayout.Toolbar(settingsTab,Tabs);if(tab!=settingsTab && tab==1)skeleton=true;settingsTab=tab;
+                    int tab=GUILayout.Toolbar(settingsTab,Tabs);if(tab!=settingsTab)
+                    {
+                        if(tab==1)skeleton=true;
+                        if(tab==3){composed=true;skeleton=false;}
+                        settingsTab=tab;rebuild=true;
+                    }
                 }
                 var dest=slots[slot];
                 using var so=new SerializedObject(dest.entry.Draft);
                 var field=so.FindProperty(dest.path);
                 if(field==null)return;
                 string path=action>=0?"actions.Array.data["+action+"]":"";
+                if(PreviewBlends){BlendPanel(so,path);return;}
                 string prefix=path+(activeContext==0?".stationary":activeContext==2?".airborne":"");
                 bool contextual=action>=0 && activeContext!=1;
                 void Prop(string key,string label)=>EditorGUILayout.PropertyField(so.FindProperty(key),new GUIContent(label));

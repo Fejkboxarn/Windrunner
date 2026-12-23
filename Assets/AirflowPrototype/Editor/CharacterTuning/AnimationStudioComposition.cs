@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using PortableAnimation;
+using Windrunner.Production.Animation;
 using PortableAnimation.Authoring;
 using UnityEditor;
 using UnityEngine;
@@ -14,6 +15,9 @@ namespace AirflowPrototype.Editor
     {
         float previewStep=1f/60;
         bool draftDirty;
+        CastUpperBodyPose previewPose;
+        bool strokeLeft,strokeRelease,strokeCast;
+        float strokeTime;
         void BuildPreview()
         {
             rebuild=false;DisposeComposition();RefreshUsed();
@@ -62,13 +66,36 @@ namespace AirflowPrototype.Editor
                     if(chosen && selected.GetAnimationClip()!=chosen)SetPreviewClip(chosen);
                     mixer.SetInputWeight(1,chosen?1:0);clip=libraryClip;playhead=elapsed;
                 }
-                composition=new GroundOnlyPipelineRuntime(previewRig,previewGround,previewActions,timingComparison == 2,composed);
+                bool blends=PreviewBlends && composed;
+                previewLeft?.Reset(blends && blendSheathed);
+                previewRight?.Reset(blends && blendSheathed);
+                previewPose=blends ? new CastUpperBodyPose(previewRig,draftProfile) : null;
+                string id=action>=0 ? previewActions.Action(action).id : "";
+                strokeCast=id=="CastCharge" || id=="CastChargeLeft" || id=="CastRelease" || id=="CastReleaseLeft";
+                strokeLeft=id.EndsWith("Left",StringComparison.Ordinal);
+                strokeRelease=id.StartsWith("CastRelease",StringComparison.Ordinal);
+                strokeTime=0;
+                composition=new GroundOnlyPipelineRuntime(previewRig,previewGround,previewActions,timingComparison == 2,composed,
+                    composeFinalPose:previewPose!=null ? previewPose.Connect : null,runArmSource:blends?"AirDash":null);
+                if(blends)
+                {
+                    composition.RunArmStrength=blendSheathed?0:1;
+                    composition.RunOverlayStrength=blendSheathed?0:1;
+                }
                 previewFrame=0;
                 bool stop=action<0 && slots[slot].label.IndexOf("Stop",StringComparison.OrdinalIgnoreCase)>=0;
                 bool starting=action<0 && slots[slot].label.Contains("Start");
                 bool jump=action<0 && slot==(int)GroundPose.JumpStart;
                 bool land=action<0 && slot==(int)GroundPose.Land;
-                for(int i=0;i<75;i++)PreviewTick(starting?0:stop?8.5f:PreviewSpeed(),jump || (!land && activeContext!=2),true);
+                for(int i=0;i<75;i++)
+                {
+                    if(blends && strokeRelease && i==48)
+                        for(int j=0;j<previewActions.Count;j++)
+                            if(previewActions.Action(j).id==(strokeLeft?"CastChargeLeft":"CastCharge"))
+                                composition.RequestAction(j);
+                    PreviewTick(starting?0:stop?8.5f:PreviewSpeed(),jump || (!land && activeContext!=2),true);
+                }
+                if(blends && strokeRelease)composition.CancelGroup("Cast");
                 if(action>=0)composition.RequestAction(action);
                 else
                 {
@@ -81,6 +108,17 @@ namespace AirflowPrototype.Editor
         }
         float PreviewSpeed()
         {
+            if(PreviewBlends)
+            {
+                float full=draftProfile.fullRunSpeed/Mathf.Max(.01f,draftProfile.motionSpeedMultiplier);
+                return blendGait switch
+                {
+                    ActionGait.Idle=>0,
+                    ActionGait.Walk=>full*draftGround.WalkToRunStart*.65f,
+                    ActionGait.Sprint=>full*1.76f,
+                    _=>full*Mathf.Lerp(draftGround.WalkToRunStart,1,.77f)
+                };
+            }
             if(action>=0)return activeContext==0?0:6;
             if (simulateGroundSpeed && GroundMotionProfile.IsDirectionalSlot(slots[slot].path)) return simulatedGroundSpeed;
             string name=slots[slot].label;
@@ -102,9 +140,27 @@ namespace AirflowPrototype.Editor
             bool jump=action<0 && slot==(int)GroundPose.JumpStart;
             var velocity=new Vector3(x,0,z).normalized*metres;
             float dt=delta<0?previewStep:delta;
-            var motion=new AnimationFrameState(previewFrame++,dt,velocity,Mathf.Clamp01(metres/8.5f),
-                grounded?LocomotionMode.Grounded:LocomotionMode.Airborne);
-            composition.Evaluate(new GroundMotionFrame(motion,grounded,direction.Contains("Rise") || jump?3:-2,yaw,jump && !warmup && previewFrame==76,metres),metres);
+            float vertical=direction.Contains("Rise") || jump || (PreviewBlends && blendGait==ActionGait.Rising)?3:-2;
+            float full=PreviewBlends?draftProfile.fullRunSpeed/Mathf.Max(.01f,draftProfile.motionSpeedMultiplier):8.5f;
+            if(previewPose!=null)
+            {
+                DaggerArmPose pose=default;
+                if(!warmup)strokeTime+=dt;
+                if(strokeCast && (!warmup || strokeRelease && previewFrame>=48))
+                {
+                    float sample=warmup?(previewFrame-75)*previewStep:strokeTime;
+                    var weapon=strokeLeft?previewLeft:previewRight;
+                    if(weapon!=null)pose=weapon.Sample(sample,blendSheathed,strokeRelease);
+                }
+                if(pose.finishRelease && composition.ActiveAction==previewActions.Action(action).id)
+                    composition.CancelAction();
+                var frame=new WindrunnerMotionFrame(previewFrame,dt,velocity,metres,vertical,yaw,0,0,
+                    grounded,false,false,velocity,Vector3.forward);
+                previewPose.Update(in frame,composition,blendSheathed,strokeLeft?pose:default,strokeLeft?default:pose);
+            }
+            var motion=new AnimationFrameState(previewFrame++,dt,previewPose!=null?velocity/full:velocity,
+                Mathf.Clamp01(metres/full),grounded?LocomotionMode.Grounded:LocomotionMode.Airborne);
+            composition.Evaluate(new GroundMotionFrame(motion,grounded,vertical,yaw,jump && !warmup && previewFrame==76,metres),metres);
         }
         void AdvancePreview()
         {

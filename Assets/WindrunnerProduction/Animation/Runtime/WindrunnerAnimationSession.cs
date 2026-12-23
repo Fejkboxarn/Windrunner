@@ -377,7 +377,7 @@ namespace Windrunner.Production.Animation
                     if ((RightThrow.finishRelease && standaloneGraph.ActiveAction == "CastRelease") ||
                         (LeftThrow.finishRelease && standaloneGraph.ActiveAction == "CastReleaseLeft"))
                         standaloneGraph.CancelAction();
-                    castPose.Update(in motion, standaloneGraph.ActiveAction, standaloneGraph.DebugIsolateLocomotion, LeftThrow, RightThrow);
+                    castPose.Update(in motion, standaloneGraph, DaggersSheathed, LeftThrow, RightThrow);
                     standaloneGraph.RunOverlayStrength = DaggersSheathed == true ? 0 : 1;
                     standaloneGraph.RunArmStrength = DaggersSheathed == false ? 1 : 0;
                     standaloneGraph.RunRate = DaggersSheathed == true && standaloneGraph.ActiveAction == "AirDash" && !adaptive

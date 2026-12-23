@@ -139,6 +139,9 @@ namespace Windrunner.Production.Tests
                     Assert.IsNull(type.GetField("issue",Hidden).GetValue(window));
                     var draft=(PortableCharacterActionProfile)type.GetProperty("Actions",Hidden).GetValue(window);
                     var air=draft.Action(4).airborne;
+                    var charge=draft.Action(3);
+                    charge.blends.RemoveAll(b=>b.gait==ActionGait.Run && b.sheathed);
+                    charge.blends.Add(new ActionBlend{gait=ActionGait.Run,sheathed=true,clip=.62f,arm=.85f,torso=.33f});
                     air.clip=expected;air.regions.enabled=true;
                     air.playback.mode=VisualPlaybackMode.AuthoredSpeed;air.playback.baseSpeed=.7f;
                     air.playback.reverse=true;air.playback.useCurve=true;
@@ -173,6 +176,11 @@ namespace Windrunner.Production.Tests
                     created=true;File.Delete(marker);
                 }
                 var reloaded=AssetDatabase.LoadAssetAtPath<Windrunner.Production.Animation.WindrunnerAnimationProfile>(rootPath);
+                var run=reloaded.standaloneActionProfile.Action(3).Blend(ActionGait.Run,true);
+                Assert.IsNotNull(run);
+                Assert.AreEqual(.62f,run.clip);
+                Assert.AreEqual(.85f,run.arm);
+                Assert.AreEqual(.33f,run.torso);
                 var phase=reloaded.standaloneActionProfile.Action(4);
                 Assert.AreSame(expected,phase.airborne.clip);
                 Assert.IsTrue(phase.airborne.playback.reverse);
@@ -358,7 +366,89 @@ namespace Windrunner.Production.Tests
             }
         }
 
-        static void CaptureWindow(EditorWindow window)
+        [Test]
+        public void DaggerBlendsUseRealGripAndIsolateGaitCarryAndPhase()
+        {
+            var type=Type.GetType("AirflowPrototype.Editor.DaggerMotionPreview, Assembly-CSharp-Editor",true);
+            var window=(EditorWindow)ScriptableObject.CreateInstance(type);
+            T Get<T>(string name)=>(T)type.GetField(name,Hidden).GetValue(window);
+            void Set(string name,object value)=>type.GetField(name,Hidden).SetValue(window,value);
+            void Call(string name,params object[] args)=>type.GetMethod(name,Hidden).Invoke(window,args);
+            try
+            {
+                Call("InitializeStudio");
+                Assert.IsNull(Get<string>("issue"));
+                var rig=Get<Animator>("previewRig");
+                var actions=(PortableCharacterActionProfile)type.GetProperty("Actions",Hidden).GetValue(window);
+                var source=AssetDatabase.LoadAssetAtPath<PortableCharacterActionProfile>(
+                    "Assets/WindrunnerProduction/Animation/Generated/WindrunnerActionClips.asset");
+                string before=EditorJsonUtility.ToJson(source);
+                int Index(string id)
+                {
+                    for(int i=0;i<actions.Count;i++)if(actions.Action(i).id==id)return i;
+                    throw new AssertionException(id);
+                }
+                int charge=Index("CastCharge");
+                // Keep this test independent of future designer-authored defaults.
+                actions.Action(charge).blends.Clear();
+                Set("settingsTab",3);Set("playing",false);
+                Call("SelectAction",charge,1);
+                var grip=rig.GetBoneTransform(HumanBodyBones.RightHand).Find("Right dagger grip");
+                Assert.IsTrue(grip,"The preview must have production dagger bindings.");
+                GroundOnlyPipelineRuntime Sample(ActionGait gait,bool back,float time=.36f)
+                {
+                    Call("SelectBlend",gait,back);
+                    Call("BuildPreview");
+                    Assert.IsNull(Get<string>("issue"));
+                    Set("playhead",time);Call("AdvancePreview");
+                    var graph=Get<GroundOnlyPipelineRuntime>("composition");
+                    Assert.AreEqual(gait,graph.Gait);
+                    Assert.AreEqual(back,graph.Sheathed);
+                    return graph;
+                }
+                Sample(ActionGait.Run,true);
+                Vector3 Wrist()=>rig.transform.InverseTransformPoint(grip.position);
+                Assert.Zero(grip.childCount,"The charging dagger must still be on the back.");
+                var rule=new ActionBlend{gait=ActionGait.Run,sheathed=true,clip=.65f,arm=.94f,torso=.7f};
+                actions.Action(charge).blends.Add(rule);
+                var running=Sample(ActionGait.Run,true);
+                float Upper(GroundOnlyPipelineRuntime graph)=>graph.FinalRotationContribution(charge,
+                    ActionMotionContext.GroundedMoving,HumanBodyBones.RightUpperArm);
+                Assert.That(Upper(running),Is.EqualTo(.65f).Within(.02f));
+                var near=Wrist();
+                rule.arm=.35f;
+                Sample(ActionGait.Run,true);
+                Assert.Greater(Vector3.Distance(near,Wrist()),.05f,"The final arm must respond to its own control.");
+                rule.arm=.94f;
+                Sample(ActionGait.Run,true);
+                if(SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
+                    CaptureWindow(window,"dagger-blends");
+                foreach(ActionGait gait in Enum.GetValues(typeof(ActionGait)))
+                {
+                    var graph=Sample(gait,true);
+                    if(gait==ActionGait.Sprint || gait==ActionGait.Walk)
+                        Assert.That(Upper(graph),Is.EqualTo(1).Within(.02f));
+                }
+                Assert.That(Upper(Sample(ActionGait.Run,false)),Is.EqualTo(1).Within(.02f));
+                Assert.AreEqual(1,grip.childCount);
+                Call("SelectAction",Index("CastRelease"),1);
+                Sample(ActionGait.Run,true,.16f);
+                Assert.AreEqual(1,grip.childCount,"The preview must actually draw the sheathed dagger.");
+                Set("playhead",.37f);Call("AdvancePreview");
+                Assert.AreEqual(0,grip.childCount,"The hand must release the weapon.");
+                Call("SelectAction",Index("CastChargeLeft"),2);
+                Sample(ActionGait.Falling,true);
+                Assert.AreEqual(before,EditorJsonUtility.ToJson(source));
+            }
+            finally
+            {
+                typeof(EditorWindow).GetProperty("hasUnsavedChanges").SetValue(window,false);
+                if(window && typeof(EditorWindow).GetField("m_Parent",Hidden).GetValue(window) is Object host && host)window.Close();
+                if(window)Object.DestroyImmediate(window);
+            }
+        }
+
+        static void CaptureWindow(EditorWindow window,string file="animation-studio-v2")
         {
             window.Show();window.position=new Rect(0,0,1240,780);
             typeof(EditorWindow).GetMethod("RepaintImmediately",Hidden).Invoke(window,null);
@@ -381,7 +471,7 @@ namespace Windrunner.Production.Tests
                     }
                 pixels.SetPixels32(colors);pixels.Apply();
                 Directory.CreateDirectory("Logs/ProductionMigration");
-                File.WriteAllBytes("Logs/ProductionMigration/animation-studio-v2.png",pixels.EncodeToPNG());
+                File.WriteAllBytes("Logs/ProductionMigration/"+file+".png",pixels.EncodeToPNG());
             }
             finally{RenderTexture.active=previous;Object.DestroyImmediate(pixels);RenderTexture.ReleaseTemporary(rt);}
         }

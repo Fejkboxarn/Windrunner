@@ -25,7 +25,7 @@ namespace AirflowPrototype.Editor
         int groundSlots => slots.FindIndex(s=>s.path.StartsWith("actions.",StringComparison.Ordinal));
         static readonly string[] ContextNames={"Idle","Moving","Airborne"};
         static readonly string[] Categories={"All","Idle","Movement","Jump","Airborne","Cast","Dash","Sling","Combat"};
-        static readonly string[] Tabs={"Assignment","Body mask","Timing & Speed"};
+        static readonly string[] Tabs={"Assignment","Body mask","Timing","Blends"};
         ActionMotionContext Mode => activeContext==0?ActionMotionContext.Stationary:
             activeContext==2?ActionMotionContext.Airborne:ActionMotionContext.GroundedMoving;
         PortableCharacterActionProfile Actions => draft?.Entries.Find(e=>e.Source==draftProfile.standaloneActionProfile)?.Draft as PortableCharacterActionProfile;
@@ -35,7 +35,7 @@ namespace AirflowPrototype.Editor
         void UndoPreview(){rebuild=true;Repaint();}
         void DisposeComposition()
         {
-            composition?.Dispose();composition=null;
+            composition?.Dispose();composition=null;previewPose=null;
             if(previewActions)DestroyImmediate(previewActions);
             if(previewGround)DestroyImmediate(previewGround);
         }
@@ -94,6 +94,9 @@ namespace AirflowPrototype.Editor
         void SelectAction(int index,int context)
         {
             action=index;activeContext=context;
+            blendGait=context==0 ? ActionGait.Idle :
+                context==2 ? (blendGait==ActionGait.Rising ? ActionGait.Rising : ActionGait.Falling) :
+                blendGait==ActionGait.Walk || blendGait==ActionGait.Sprint ? blendGait : ActionGait.Run;
             slot=groundSlots+index*3+(context==0?1:context==1?0:2);
             SelectAssigned();
         }
@@ -122,6 +125,17 @@ namespace AirflowPrototype.Editor
         {
             if(Application.isPlaying){EditorGUILayout.HelpBox("Gameplay lane is running. Press Insert to inspect its evaluated pose. Stop Play to resume authoring.",MessageType.Info);return;}
             if(!initialized)InitializeStudio();
+            if(openBlends && draft!=null)
+            {
+                openBlends=false;
+                for(int i=0;i<Actions.Count;i++)
+                    if(Actions.Action(i).id=="CastCharge")
+                    {
+                        settingsTab=3;composed=true;skeleton=noMask=false;timingComparison=0;
+                        blendSheathed=true;blendGait=ActionGait.Run;
+                        SelectAction(i,1);editScroll=default;break;
+                    }
+            }
             if(!previewRig || draft==null)
             {
                 EditorGUILayout.HelpBox(issue??"Load the production character to begin.",MessageType.Info);
@@ -251,7 +265,8 @@ namespace AirflowPrototype.Editor
                 studio.camera.transform.LookAt(pivot);
                 studio.BeginPreview(rect,GUIStyle.none);studio.Render(true);GUI.DrawTexture(rect,studio.EndPreview(),ScaleMode.StretchToFill);
                 if(skeleton)DrawBones(rect);
-                GUI.Label(new Rect(rect.x+8,rect.y+7,rect.width-16,22),action<0?slots[slot].label:Actions.Action(action).id+"   /   "+ContextNames[activeContext]+(composed && noMask?"   ·   full-body comparison":""),EditorStyles.whiteBoldLabel);
+                GUI.Label(new Rect(rect.x+8,rect.y+7,rect.width-16,22),action<0?slots[slot].label:Actions.Action(action).id+"   /   "+
+                    (PreviewBlends ? blendGait+"   /   "+(blendSheathed?"Sheathed":"Drawn") : ContextNames[activeContext])+(composed && noMask?"   ·   full-body comparison":""),EditorStyles.whiteBoldLabel);
             }
             using(new EditorGUILayout.HorizontalScope())
             {

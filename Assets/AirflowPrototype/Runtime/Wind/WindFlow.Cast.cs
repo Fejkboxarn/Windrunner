@@ -107,11 +107,11 @@ namespace AirflowPrototype
                 if(!s.impacted && !s.pulse){s=default;continue;}
                 if(s.dagger && !s.drawn && !s.impacted)
                 {
-                    // Keep the release burst queued until the blade actually leaves the palm.
+                    // Keep tracking the hit while the blade is still in the hand.
                     ActiveShots++;
                     continue;
                 }
-                if(s.age<p.releaseSeconds)
+                if(!s.dagger && s.age<p.releaseSeconds)
                 {
                     float f=s.age/p.releaseSeconds;
                     Burst(s.hand,s.direction,f,.42f,p.releaseStrength*s.strength,false,s.perfect);

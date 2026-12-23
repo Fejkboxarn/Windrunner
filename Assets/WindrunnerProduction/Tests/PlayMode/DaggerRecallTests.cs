@@ -60,6 +60,8 @@ namespace Windrunner.Production.Tests
                 for(int i=0;i<32;i++)yield return null;
                 IEnumerator Throw(bool left,bool back,bool toggle,bool miss,string label)
                 {
+                    bool spinTest=label.StartsWith("spin",StringComparison.Ordinal);
+                    bool jumping=spinTest || label=="jump";
                     Call(deck,"StageSling",false);
                     targets.gameObject.SetActive(false);
                     Call(player.GetComponent(Air("AirDash")),"CancelAutoDash");
@@ -112,9 +114,50 @@ namespace Windrunner.Production.Tests
                     Assert.AreSame(Prop<Transform>(player,other+(back?"Back":"Grip")),rest.parent);
                     Assert.Zero((int)flow.GetType().GetProperty("Vertices").GetValue(flow),"Charging must leave the hand clear.");
                     float heldBend=Bend();
+                    if(jumping)
+                    {
+                        float startHeight=player.transform.position.y;
+                        float largestGap=0;
+                        Keys(Key.Space);yield return null;Keys();
+                        for(int j=0;j<5;j++)yield return null;
+                        if(spinTest)
+                        {
+                            Windrunner.Production.Feedback.WindrunnerFeedbackHost.Active.Service.Publish(
+                                Windrunner.Production.Feedback.FeedbackKey.Flip,Windrunner.Production.Feedback.FeedbackRequest.At(bridge.transform));
+                        }
+                        for(int j=0;j<11;j++)
+                        {
+                            yield return null;
+                            Assert.AreSame(node,Prop<Component>(caster,"ChargingTarget"));
+                            if(spinTest)Assert.AreEqual("DoubleJumpFlip",Prop<string>(bridge,"ActiveAnimationAction"));
+                            if(back)largestGap=Mathf.Max(largestGap,Vector3.Distance(hand.position,blade.position));
+                            if(render && spinTest)CaptureWeapons($"seq-priority-{label}-{j:00}",rig,24,4.8f);
+                        }
+                        Assert.Greater(player.transform.position.y-startHeight,.5f,"Must charge in a real jump.");
+                        if(back)Assert.That(largestGap,Is.InRange(.045f,.16f),"Keep the palm poised through the airborne action.");
+                        Debug.Log($"AIR {label} max hover {largestGap:F3}m");
+                    }
+                    // A spinning torso can turn over 30 degrees in one frame.
+                    // Measure the additional grip motion in that moving frame.
+                    var previousChest=chest.rotation;
+                    float worldStep=0;
+                    float GripStep(Quaternion previous,Quaternion current)
+                    {
+                        worldStep=Mathf.Max(worldStep,Quaternion.Angle(previous,current));
+                        if(spinTest)previous=chest.rotation*Quaternion.Inverse(previousChest)*previous;
+                        return Quaternion.Angle(previous,current);
+                    }
                     var priorHand=wrist.rotation;
                     var shoulder=rig.GetBoneTransform(left?HumanBodyBones.LeftUpperArm:HumanBodyBones.RightUpperArm);
-                    Vector3 HandOffset()=>rig.transform.InverseTransformDirection(hand.position-shoulder.position);
+                    Vector3 HandOffset()
+                    {
+                        var offset=hand.position-shoulder.position;
+                        if(!spinTest)return rig.transform.InverseTransformDirection(offset);
+                        var up=chest.position-rig.GetBoneTransform(HumanBodyBones.Hips).position;
+                        var lateral=rig.GetBoneTransform(HumanBodyBones.RightUpperArm).position-
+                            rig.GetBoneTransform(HumanBodyBones.LeftUpperArm).position;
+                        return Quaternion.Inverse(Quaternion.LookRotation(Vector3.Cross(lateral,up),up))*offset;
+                    }
                     void CaptureStroke(int frame)
                     {
                         if(render && (label=="drawn" || label=="back"))
@@ -140,14 +183,17 @@ namespace Windrunner.Production.Tests
                     for(int i=0;i<(miss?190:110);i++)
                     {
                         yield return null;
+                        if(spinTest && !away)
+                            Assert.AreEqual("DoubleJumpFlip",Prop<string>(bridge,"ActiveAnimationAction"),"Throwing must preserve the spin.");
+                        if(render && spinTest && i<24)CaptureWeapons($"seq-priority-{label}-{i+11:00}",rig,24,4.8f);
                         if(i<34)CaptureStroke(i+1);
                         if(!away && blade.parent!=player.transform)
                         {
                             highPoint=Mathf.Max(highPoint,HandOffset().y);
                             if(blade.parent==hand)gripRotation=blade.localRotation;
                             maxBend=Mathf.Max(maxBend,Bend());
-                            bladeStep=Mathf.Max(bladeStep,Quaternion.Angle(prior,blade.rotation));
-                            wristStep=Mathf.Max(wristStep,Quaternion.Angle(priorHand,wrist.rotation));
+                            bladeStep=Mathf.Max(bladeStep,GripStep(prior,blade.rotation));
+                            wristStep=Mathf.Max(wristStep,GripStep(priorHand,wrist.rotation));
                             priorHand=wrist.rotation;
                             CaptureGrip(i+1);
                         }
@@ -168,8 +214,8 @@ namespace Windrunner.Production.Tests
                                 awayAt=Time.time;
                                 Assert.Less(Quaternion.Angle(hand.rotation*gripRotation,blade.rotation),.5f,
                                     "Departure must inherit the last held rotation.");
-                                bladeStep=Mathf.Max(bladeStep,Quaternion.Angle(prior,blade.rotation));
-                                wristStep=Mathf.Max(wristStep,Quaternion.Angle(priorHand,wrist.rotation));
+                                bladeStep=Mathf.Max(bladeStep,GripStep(prior,blade.rotation));
+                                wristStep=Mathf.Max(wristStep,GripStep(priorHand,wrist.rotation));
                             }
                             // Time input from actual departure, independent of the draw duration.
                             flightFrames++;
@@ -177,14 +223,14 @@ namespace Windrunner.Production.Tests
                             {
                                 across=Mathf.Max(across,(left?1:-1)*HandOffset().x);
                                 if(away)flightStep=Mathf.Max(flightStep,Quaternion.Angle(prior,blade.rotation));
-                                followStep=Mathf.Max(followStep,Quaternion.Angle(priorHand,wrist.rotation));
+                                followStep=Mathf.Max(followStep,GripStep(priorHand,wrist.rotation));
                                 priorHand=wrist.rotation;
                             }
                             if(flightFrames==7 && miss)Object.Destroy(node.gameObject);
                             if(flightFrames==8 && toggle)Keys(label=="toggle"?new[]{Key.W,Key.Z}:new[]{Key.Z});
                             if(flightFrames==9 && toggle)Keys(label=="toggle"?new[]{Key.W}:Array.Empty<Key>());
                             var delta=Vector3.Distance(Wrist(),restWrist);
-                            if(!toggle && Time.time-awayAt>.23f && Vector3.Distance(blade.position,hand.position)>8f)
+                            if(!toggle && !jumping && Time.time-awayAt>.23f && Vector3.Distance(blade.position,hand.position)>8f)
                             {
                                 Assert.AreEqual("None",Prop<string>(bridge,"ActiveAnimationAction"));
                                 restError=Mathf.Min(restError,delta);
@@ -206,11 +252,12 @@ namespace Windrunner.Production.Tests
                             catchFrame=i;
                         }
                         if(i%2==0 && i<100)Shot(label,i+30,angle);
+                        previousChest=chest.rotation;
                         prior=blade.rotation;
                     }
                     Keys();
                     Debug.Log($"BLADE {label} hover={hoverGap:F3} pickup gap={gap:F3} max={distance:F2} spin={spin:F1} catch={catchFrame} impacts={Impacts()-previous}");
-                    if(!toggle)
+                    if(!toggle && !jumping)
                     {
                         Debug.Log($"WAIT {label} relaxed frames={relaxed} closest to rest={restError:F3}m catch reach={catchReach:F3}m");
                         Assert.GreaterOrEqual(relaxed,5,"The arm must visibly return to idle between strike and catch.");
@@ -218,11 +265,12 @@ namespace Windrunner.Production.Tests
                     }
                     // Fixed 60 Hz. Measure the actual bones and blade before free flight.
                     Debug.Log($"GRIP {label} hold={heldBend:F1} peak bend={maxBend:F1} wrist step={wristStep:F1} blade step={bladeStep:F1}");
-                    Debug.Log($"SWEEP {label} high={highPoint:F2} across={across:F2} flight step={flightStep:F1} follow wrist={followStep:F1}");
+                    Debug.Log($"SWEEP {label} high={highPoint:F2} across={across:F2} flight step={flightStep:F1} follow wrist={followStep:F1} world step={worldStep:F1}");
                     Assert.Less(heldBend,30f,"Charging should leave the wrist close to the forearm line.");
                     Assert.Less(maxBend,45f,"Avoid a folded wrist at pickup or during the swing.");
                     Assert.Less(wristStep,45f,"The wrist must not reverse when the elbow extends.");
                     Assert.Less(bladeStep,45f,"No sudden blade flip at pickup or before release.");
+                    Assert.Less(worldStep,70f,"No absolute flip even during the spin.");
                     Assert.Less(followStep,45f,"Keep the wrist continuous through the follow-through.");
                     Assert.That(flightStep,Is.InRange(18f,21f),"Free spin starts from the final grip at 1150 degrees/sec.");
                     if(back)Assert.Greater(highPoint,.35f,"Draw up over the shoulder.");
@@ -246,10 +294,15 @@ namespace Windrunner.Production.Tests
                 }
                 yield return Throw(false,false,false,false,"drawn");
                 yield return Throw(true,false,false,false,"serveLeft");
+                yield return Throw(false,false,false,false,"spinDrawn");
+                yield return Throw(true,false,false,false,"spinLeftDrawn");
                 Keys(Key.Z); yield return null;Keys();
                 for(int i=0;i<85;i++)yield return null;
                 yield return Throw(true,true,false,false,"back");
                 yield return Throw(false,true,false,false,"right");
+                yield return Throw(false,true,false,false,"jump");
+                yield return Throw(true,true,false,false,"spin");
+                yield return Throw(false,true,false,false,"spinRight");
                 yield return Throw(true,true,true,false,"toggle");
                 yield return Throw(false,false,true,true,"miss");
 

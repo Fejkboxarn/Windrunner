@@ -3,6 +3,16 @@
 For per-slot speeds, curves, reverse and original/saved/draft comparison, use the [Timing & Speed guide](AnimationPlayback.md).
 
 
+## Adjust blends for a movement and carry state
+
+1. Open **Tools > Windrunner > Dagger Animation Blends** in Edit Mode. This shortcut opens the **Blends** tab of Animation Authoring Studio V2 on **CastCharge / Run / Sheathed**. Select a different action in **Destination** or in the assignment matrix. **CastCharge** and **CastRelease** control the right hand. Their **Left** variants are independent.
+2. Select **Drawn** or **Sheathed**, then **Idle**, **Walk**, **Run**, **Sprint**, **Rising** or **Falling**. The cells below jump to the same combinations. **Default** means the existing assignment and body mask are used at their original strength. A percentage shows the clip multiplier for a customized combination.
+3. Enable **Customize this combination**. Lower **Clip influence** to reveal more of the locomotion beneath the action. For a sheathed running charge, start with the charge arm at full influence and lower the clip to soften the other shoulder. Use **Charge arm** to change how strongly the hand reaches towards the hilt. **Follow-through** adjusts the arm after a throw. **Torso turn** scales the additional turn and aim. The final grip stays protected at pickup, departure and catch. Clear **Customize** to reset just this cell.
+4. Compare **Unsaved draft** and **Saved production** with **Production graph** selected. Drag the character to orbit, pause and scrub. The Blends tab samples the actual hand solver on the preview rig and hides the weapon once released. The preview uses a forward target and has no live projectile, catch or reward spin. Use **Test draft in lane** to check those in play.
+5. Press **Save** for the selected profile or **Revert** to discard the draft. These settings affect animation only. The original Idle, Moving and Airborne assignments still control clips, masks and timing. Changing state blends the multipliers with the existing context fade and does not restart the action.
+
+Walk ends at the ground profile's walk-to-run threshold. Sprint starts above the normalized full run speed. Rising uses vertical speed above 0.15 m/s. A throw uses the carry state in which it started even if the player changes preference before catching. A full-body flip keeps its action slot while the throwing arm follows the torso and live dagger. The clip slider only affects a clip while it is actually playing.
+
 ## Compare and edit on the production character
 
 1. Open **Tools > Windrunner > Animation Authoring Studio V2** in Edit Mode. The toolbar shows the root character profile whose ground and action modules will receive explicit saves. The Studio can load the production Avatar and dagger mounts in a preview scene even from the title scene.

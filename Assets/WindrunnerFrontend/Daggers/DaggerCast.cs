@@ -26,18 +26,24 @@ namespace Windrunner.Daggers
         public bool InFlight=>phase==Phase.Outbound || phase==Phase.Recall;
 
         public DaggerCast(DaggerPlayer player, DaggerPair pair, bool left)
+            : this(player.transform,player.rig.transform,pair,left,player.Sheathed,
+                (left?player.LeftModel:player.RightModel).transform,left?player.LeftGrip:player.RightGrip,
+                left?player.LeftBack:player.RightBack,Time.time) { }
+
+        internal DaggerCast(Transform owner,Transform basis,DaggerPair pair,bool left,bool back,
+            Transform model,Transform hand,Transform socket,float now)
         {
+            this.owner=owner;
+            this.basis=basis;
             this.pair=pair;
-            owner=player.transform;
-            basis=player.rig.transform;
+            this.model=model;
+            this.hand=hand;
+            this.socket=socket;
             Left=left;
             side=left?-1:1;
-            fromBack=player.Sheathed;
+            fromBack=back;
             pickedUp=!fromBack;
-            began=Time.time;
-            model=(left?player.LeftModel:player.RightModel).transform;
-            hand=left?player.LeftGrip:player.RightGrip;
-            socket=left?player.LeftBack:player.RightBack;
+            began=now;
             var backOffset=left?pair.leftBackOffset:pair.rightBackOffset;
             // Keep the open palm just outside the hilt in the chest socket frame.
             hover=Quaternion.Inverse(socket.rotation)*basis.TransformDirection(new Vector3(side*.10f,.025f,.03f));
@@ -51,23 +57,27 @@ namespace Windrunner.Daggers
             };
         }
 
-        public void Commit(Vector3 direction)
+        public void Commit(Vector3 direction)=>Commit(direction,Time.time);
+
+        internal void Commit(Vector3 direction,float now)
         {
             axis=direction.normalized;
             lateral=Vector3.Cross(Vector3.up,axis).normalized*side;
             if(lateral.sqrMagnitude<.5f)lateral=owner.right*side;
             // Only a committed release closes the gap. A tap still needs time to reach the back.
-            graspAt=Mathf.Max(Time.time+Grasp,began+Draw);
-            sweepAt=fromBack ? graspAt+(Windup-Draw) : Mathf.Max(Time.time,began+Swing);
+            graspAt=Mathf.Max(now+Grasp,began+Draw);
+            sweepAt=fromBack ? graspAt+(Windup-Draw) : Mathf.Max(now,began+Swing);
             phase=Phase.Sweep;
         }
 
-        public bool TryLaunch()
+        public bool TryLaunch()=>TryLaunch(Time.time);
+
+        internal bool TryLaunch(float now)
         {
             if(phase==Phase.Outbound)return true;
-            if(phase!=Phase.Sweep || Time.time<sweepAt+Swing)return false;
+            if(phase!=Phase.Sweep || now<sweepAt+Swing)return false;
             if(!pickedUp)Grab();
-            released=Time.time;
+            released=now;
             launch=model.position;
             launchRotation=model.rotation;
             // Continue from the actual grip. Pitch an overhead release or bank the
@@ -151,34 +161,38 @@ namespace Windrunner.Daggers
 
         static float Ease(float t)=>Mathf.SmoothStep(0,1,t);
 
-        public DaggerArmPose Advance(bool back)
+        public DaggerArmPose Advance(bool back)=>Advance(back,Time.time);
+
+        internal DaggerArmPose Advance(bool back,float now)
         {
             if(Done)return default;
-            float age=Time.time-began;
-            if(!pickedUp && phase==Phase.Sweep && Time.time>=graspAt)Grab();
+            float age=now-began;
+            if(!pickedUp && phase==Phase.Sweep && now>=graspAt)Grab();
             var pose=binding;
-            float grasp=phase==Phase.Hold ? 0 : Ease(1+(Time.time-graspAt)/Grasp);
+            pose.fromBack=fromBack;
+            pose.charging=phase==Phase.Hold;
+            float grasp=phase==Phase.Hold ? 0 : Ease(1+(now-graspAt)/Grasp);
             if(fromBack && grasp<1)pose.socket+=hover*(1-grasp);
-            float swing=phase==Phase.Hold?0:Mathf.Clamp01((Time.time-sweepAt)/Swing);
+            float swing=phase==Phase.Hold?0:Mathf.Clamp01((now-sweepAt)/Swing);
             float attack=Ease(swing);
             float reach=0;
-            float recoil=phase==Phase.Recover?Time.time-caught:0;
+            float recoil=phase==Phase.Recover?now-caught:0;
             // The hilt leaves the mount early in a single uninterrupted overhead stroke.
-            float stroke=phase==Phase.Hold ? 0 : Mathf.Clamp01((Time.time-graspAt)/(Windup-Draw+Swing));
+            float stroke=phase==Phase.Hold ? 0 : Mathf.Clamp01((now-graspAt)/(Windup-Draw+Swing));
             float pickup=fromBack ? 1-Ease(stroke/.54f) : 0;
             float putAway=0;
             pose.weight=Ease(age/(fromBack?Draw:.12f));
             if(InFlight)
             {
                 // Relinquish the arm to the current locomotion, even on a long miss.
-                float afterStrike=Time.time-released-.04f;
+                float afterStrike=now-released-.04f;
                 pose.finishRelease=afterStrike>=0;
                 float followWeight=1-Ease((afterStrike-.025f)/.14f);
                 if(phase==Phase.Recall)
                 {
                     // Start near the last six metres. Bound the lead time for very short or long returns.
                     float lead=Mathf.Clamp(duration*6f/Mathf.Max(.1f,Vector3.Distance(turn,hand.position)),.10f,.155f);
-                    float remaining=duration-(Time.time-recallAt);
+                    float remaining=duration-(now-recallAt);
                     reach=Ease((lead-remaining)/(lead-.015f));
                 }
                 pose.weight=Mathf.Max(followWeight,reach);
@@ -205,10 +219,14 @@ namespace Windrunner.Daggers
             pose.back=Mathf.Max(putAway,pickup);
             pose.close=phase==Phase.Recover ? Ease(recoil/.045f)*(1-Ease((recoil-.29f)/.075f)) :
                 InFlight ? 0 : (fromBack?grasp:1)*(1-Ease((attack-.74f)/.26f));
-            float follow=InFlight || phase==Phase.Recover ? Mathf.Clamp01((Time.time-released)/.105f):0;
+            float follow=InFlight || phase==Phase.Recover ? Mathf.Clamp01((now-released)/.105f):0;
             // Shoulder-relative arcs in arm lengths, mirrored for the selected hand.
             // Carry momentum beyond release, then blend back into locomotion.
             float coast=follow*(2-follow);
+            // Preserve full contact during the pickup, launch and catch, even
+            // when the designer softens the preparation or follow-through.
+            pose.gripLock=phase==Phase.Hold ? 0 : phase==Phase.Sweep ? (fromBack?grasp:Ease(swing*3)) :
+                Mathf.Max(1-coast,reach);
             var catchPole=new Vector3(side*.93f,-.76f,-.64f);
             float drive=fromBack?Ease((stroke-.42f)/.58f):attack;
             Vector3 goal, edge, pole;
@@ -268,4 +286,50 @@ namespace Windrunner.Daggers
             return pose;
         }
     }
+
+#if UNITY_EDITOR
+    // A disposable Studio character can sample the production draw without
+    // player services, input, a projectile or a gameplay clock.
+    public sealed class DaggerStrokePreview
+    {
+        readonly Transform rig, model, grip, socket;
+        readonly DaggerPair pair;
+        readonly bool left;
+        DaggerCast cast;
+        bool committed;
+
+        public DaggerStrokePreview(Animator animator,DaggerPair pair,bool left,Transform model,Transform grip)
+        {
+            this.pair=pair;
+            this.left=left;
+            this.model=model;
+            this.grip=grip;
+            rig=animator.transform;
+            socket=animator.GetBoneTransform(HumanBodyBones.Chest) ?? animator.GetBoneTransform(HumanBodyBones.Spine);
+        }
+
+        public void Reset(bool sheathed)
+        {
+            cast=null;
+            committed=false;
+            model.gameObject.SetActive(true);
+            DaggerPlayer.Place(model,pair,left,sheathed,grip,socket);
+        }
+
+        public DaggerArmPose Sample(float seconds,bool sheathed,bool release)
+        {
+            if(cast==null)
+            {
+                cast=new DaggerCast(rig,rig,pair,left,sheathed,model,grip,socket,release ? -.45f : 0);
+            }
+            if(release && !committed && seconds>=0)
+            {
+                cast.Commit(rig.forward,0);
+                committed=true;
+            }
+            if(release && !cast.InFlight && cast.TryLaunch(seconds))model.gameObject.SetActive(false);
+            return cast.Advance(sheathed,seconds);
+        }
+    }
+#endif
 }

@@ -42,10 +42,17 @@ namespace PortableAnimation
         private readonly List<PoseLayer> layers = new List<PoseLayer>();
         private readonly bool[,] available;
         private ActionMotionContext context;
+        private readonly float[] clipBlends;
+        public ActionGait Gait { get; set; }
+        public bool? Sheathed { get; set; }
+        // A live action may outlast a carry switch. Keep that action's original
+        // equipment context independently of the locomotion under it.
+        public Func<string,bool?> ActionCarry { get; set; }
         private (HumanBodyBones bone, AuthoringBodyRegion region,string path)[] bones;
         private Transform[] hierarchy;
         private PoseLayer[] clock;
         private PoseLayer[,] choices;
+        public PortableCharacterActionProfile ActionProfile => actionProfile;
         public ActionMotionContext Context => context;
         public float FinalRotationContribution(int action,ActionMotionContext variant,HumanBodyBones bone)
         {
@@ -190,6 +197,8 @@ namespace PortableAnimation
             actionProfile = optionalActions;
             this.originalTiming = originalTiming;
             available = new bool[LiveActionCount,3];
+            clipBlends = new float[LiveActionCount];
+            Array.Fill(clipBlends, 1f);
             clock=new PoseLayer[LiveActionCount];choices=new PoseLayer[LiveActionCount,3];
             var timings = new PortableActionPlayback.Timing[LiveActionCount];
             for (int i = 0; i < timings.Length; i++)
@@ -399,6 +408,10 @@ namespace PortableAnimation
             }
             for(int i=0;i<clock.Length;i++)
             {
+                var action = actionProfile.Action(i);
+                bool? carry = ActionCarry?.Invoke(action.id) ?? Sheathed;
+                float target = carry.HasValue ? action.Blend(Gait, carry.Value)?.clip ?? 1f : 1f;
+                clipBlends[i] = playback.Weight(i) <= 0 ? target : Mathf.Lerp(clipBlends[i], target, step);
                 var next=choices[i,(int)context]??choices[i,0];
                 if(next==clock[i])continue;
                 playback.ChangeTiming(i,next.timing);clock[i]=next;
@@ -411,7 +424,7 @@ namespace PortableAnimation
                 layer.phase=phase;
                 layer.seconds=Mathf.Min(Mathf.Lerp(layer.start,layer.end,phase)*layer.clip.length,
                     Mathf.Max(0,layer.clip.length-.0001f));
-                float alpha=debugIsolateLocomotion ? 0 : layer.share*layer.weight*playback.Weight(layer.action);
+                float alpha=debugIsolateLocomotion ? 0 : layer.share*layer.weight*playback.Weight(layer.action)*clipBlends[layer.action];
                 if(layer.action==runSlot)alpha*=overlayStrength;
                 if(layer.weighted!=null)
                 {

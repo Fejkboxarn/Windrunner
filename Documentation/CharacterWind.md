@@ -2,7 +2,7 @@
 
 Gameplay and Wind Preview now start with [exposed skin and hair](SurfaceWind.md). The same guide covers the post-Sling hand trails. Choose **Original** for the previous aura settings below. The [earlier A/B/C gallery](WindStudies.html) remains available for comparison.
 
-Equipped [Air Node throws](DaggerCarry.md) use the actual dagger for flight and return. The target indicator shows charge timing. The equipped hand has no gathering spiral or pre-launch flare. The release burst starts at blade departure. Impact feedback and ambient AirPower surface wind are independent. Preview shows the original wind study without the equipment layer.
+Equipped [Air Node throws](DaggerCarry.md) use the actual dagger for flight and return. The target indicator shows charge timing. The equipped hand has no gathering spiral or pre-launch flare. Equipped throws emit no release burst or projectile trail, including with the fallback presenter. Impact feedback and ambient AirPower surface wind are independent. Preview shows the original wind study without the equipment layer.
 
 Open **Tools → Windrunner → Wind Preview** in Edit Mode. The preview loads the Thief prefab and the production portable profile into a separate preview scene. No player controllers, save session, inventory, camera input or quest services are started.
 
