@@ -53,7 +53,7 @@ namespace AirflowPrototype.Editor
         public readonly float gameplayDistance;
         public bool Sheathed { get; private set; }
         public bool gameplayView;
-        public int Vertices => flow.Vertices+flow.StudyVertices;
+        public int Vertices => flow.Vertices+flow.StudyVertices+flow.TrailVertices;
         public Vector3 Foot => rig.GetBoneTransform(HumanBodyBones.LeftFoot).position-rig.transform.position;
         public Vector3 Wrist => rig.GetBoneTransform(HumanBodyBones.RightHand).position-rig.transform.position;
         internal Transform Actor => rig.transform;
@@ -342,6 +342,8 @@ namespace AirflowPrototype.Editor
             if(live!=null && !live.IsDisposed)
             {
                 live.RegionView=EditorGUILayout.Toggle("Show region masks",live.RegionView);
+                if(live.SurfaceProfile && live.SurfaceProfile.SkinOnly)
+                    live.HideTrails=!EditorGUILayout.Toggle("Movement trails",!live.HideTrails);
                 Lift(live);
                 if(GUILayout.Button("Restore original"))ClearLive();
             }
@@ -350,7 +352,7 @@ namespace AirflowPrototype.Editor
         static void Open()=>GetWindow<WindPreview>("Wind preview");
         void OnEnable()
         {
-            minSize=new Vector2(555,660);
+            minSize=new Vector2(570,680);
             EditorApplication.playModeStateChanged+=Mode;
         }
         void Mode(PlayModeStateChange state)=>CloseStage();
@@ -413,7 +415,7 @@ namespace AirflowPrototype.Editor
                 Event.current.Use();
                 Repaint();
             }
-            EditorGUILayout.LabelField($"AirPower {stage.flow.Power:P0}    •    {stage.flow.SurfaceCount} surface layers    •    {stage.flow.Particles} wisps    •    {stage.drawTime:0} μs CPU");
+            EditorGUILayout.LabelField($"AirPower {stage.flow.Power:P0}   •   {stage.flow.SurfaceCount} layers   •   {stage.flow.TrailVertices} trail vertices   •   {stage.flow.Particles} wisps   •   {stage.drawTime:0} μs CPU");
             stage.move=(WindMove)GUILayout.Toolbar((int)stage.move,new[]{"Idle","Run","Sprint","Jump","Sling","Fall","Air Dash"});
             using(new EditorGUILayout.HorizontalScope())
             {
@@ -451,6 +453,8 @@ namespace AirflowPrototype.Editor
                 if(Lift(stage.flow)){stage.Tick(0);Repaint();}
                 if(choice==1 && stage.Outfit)
                 {
+                    bool trails=EditorGUILayout.Toggle("Movement trails",!stage.flow.HideTrails);
+                    if(trails==stage.flow.HideTrails){stage.flow.HideTrails=!trails;stage.Tick(0);Repaint();}
                     using(new EditorGUILayout.HorizontalScope())
                     {
                         bool hood=stage.Outfit.Current==ThiefAppearance.Outfit.HoodUp;

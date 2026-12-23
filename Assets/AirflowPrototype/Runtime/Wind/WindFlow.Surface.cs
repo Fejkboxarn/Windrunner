@@ -12,6 +12,9 @@ namespace AirflowPrototype
     {
         readonly Animator surfaceRig;
         SurfaceLayer layer;
+        MovementTrails trails;
+        public int TrailVertices=>trails?.Vertices??0;
+        public bool HideTrails { get; set; }
         public SurfaceWindProfile SurfaceProfile=>layer?.Profile;
         public bool RegionView { get; set; }
         public float SurfaceClock=>layer?.Clock??0;
@@ -23,6 +26,8 @@ namespace AirflowPrototype
             SetStudy(null);
             if(!profile || !profile.material || !profile.material.shader.isSupported)return;
             layer=new SurfaceLayer(surfaceRig,profile);
+            if(surfaceRig && profile.SkinOnly && profile.trailMaterial && profile.trailMaterial.shader.isSupported)
+                trails=new MovementTrails(surfaceRig.transform,profile);
         }
 
         // Mesh and bone palettes are shared. Do not write to original material slots or

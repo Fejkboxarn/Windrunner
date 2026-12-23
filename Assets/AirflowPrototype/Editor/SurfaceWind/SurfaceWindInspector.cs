@@ -13,7 +13,7 @@ namespace AirflowPrototype.Editor
                     "aroundScarf","acrossLeather","downCloth");
             else
                 DrawPropertiesExcluding(serializedObject,"m_Script","liftMillimetres","fingers","neck","alongFingers","upNeck",
-                    "hairIntensity","alongHair","hairGust");
+                    "hairIntensity","alongHair","hairGust","trailMaterial","trailIntensity","trailLength","trailWidth","trailCurl");
             serializedObject.ApplyModifiedProperties();
         }
     }

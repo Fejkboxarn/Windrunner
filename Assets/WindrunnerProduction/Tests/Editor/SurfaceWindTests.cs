@@ -265,6 +265,57 @@ namespace Windrunner.Production.Tests
         }
 
         [Test]
+        public void TrailsRequireMotionAndClearOnPowerLossTeleportAndProfileChange()
+        {
+            var skin=AssetDatabase.LoadMainAssetAtPath(Root+"SkinWind.asset");
+            var mat=AssetDatabase.LoadAssetAtPath<Material>(Root+"Slipstream.mat");
+            Assert.IsTrue(mat && mat.shader.isSupported && !ShaderUtil.ShaderHasError(mat.shader));
+            foreach(var texture in new[]{"_Eddy","_Stroke","_Fibres"})Assert.IsNotNull(mat.GetTexture(texture));
+            Call("SetSurface",skin);
+            int Count()=>Read<int>("TrailVertices");
+            void Run()
+            {
+                for(int i=0;i<20;i++)
+                {
+                    actor.transform.position+=Vector3.forward*(8f/60);
+                    Tick(1);
+                }
+                Assert.That(Count(),Is.InRange(4,512));
+            }
+            for(int i=0;i<30;i++)Tick(1);
+            Assert.Zero(Count(),"Idle pose");
+            Run();
+            int vertices=Count();
+            Tick(1,0);
+            Assert.AreEqual(vertices,Count());
+            foreach(string toggle in new[]{"RegionView","HideTrails"})
+            {
+                type.GetProperty(toggle).SetValue(flow,true);
+                Tick(1,0);
+                Assert.Zero(Count());
+                type.GetProperty(toggle).SetValue(flow,false);
+                Tick(1,0);
+                Assert.AreEqual(vertices,Count());
+            }
+            for(int i=0;i<30;i++)Tick(1);
+            Assert.Zero(Count(),"The wake must settle after stopping");
+            Run();
+            actor.transform.position+=Vector3.right*50;
+            Tick(1);
+            Assert.Zero(Count(),"No streak across a teleport");
+            Run();
+            Tick(0);
+            Assert.Zero(Count());
+            Run();
+            Call("Reset");
+            Assert.Zero(Count());
+            Run();
+            Call("SetSurface",profile);
+            Tick(1);
+            Assert.Zero(Count());
+        }
+
+        [Test]
         public void RepeatedSwitchingDoesNotReplaceMaterialsOrAccumulateOverlays()
         {
             var src=rig.GetComponentsInChildren<SkinnedMeshRenderer>().Single(r=>r.name=="Thief_Main");

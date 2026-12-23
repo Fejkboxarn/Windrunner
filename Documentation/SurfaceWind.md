@@ -1,5 +1,19 @@
 # Character surface wind
 
+## Movement trails
+
+![Unity movement trail views and a crop from the gameplay camera](WindTrails.png)
+
+Open **Tools → Windrunner → Wind Preview**. Choose **Exposed skin + hair**, **Sprint** and **Full body**. Drag to orbit. Switch **Movement trails** off and on to compare while paused. Use **Gameplay distance** to see how much of the screen the strokes occupy. The window toggle is temporary. For Play Mode, select **Find active wind player** and opt into the same profile.
+
+**Inspect profile → Movement trails** controls intensity, length, width and curl. Set intensity to zero for the skin and hair alone. The [trail material](../Assets/AirflowPrototype/Editor/SurfaceWind/Slipstream.mat) has wash and crest colors. The strokes use the existing split brush, shear and fibre textures. The full-surface backup and the shipping player stay unchanged.
+
+Two strokes lift off the forearms. Shorter filaments follow the fingers above 27% main AirPower. A short world-space history follows turns, fades when movement stops and clears on a teleport, reset or depletion. The renderer reuses WindStrips with one additional dynamic mesh, up to 296 vertices and no particles. The original cast, projectile and impact presentation still runs independently.
+
+[Local side and chase motion](../Logs/WindTrails/Motion.png) covers run, sprint, jump, Air Dash, fall and stop in the Editor preview. [Gameplay camera crop](../Logs/WindTrails/Gameplay.png) shows two changes of direction with real player input on the disposable acceptance deck. Both are animated PNGs at 30 fps. Reproduce the source frames with `AirflowPrototype.Editor.TrailReview.Motion` and the Play Mode test below with `WINDRUNNER_TRAIL_REEL=1`.
+
+Unity 6000.6.2f1 D3D11 in the isolated checkout passed 7/7 SurfaceWindTests in Edit Mode and 1/1 SurfaceWindFollowsGameplayPowerAndCamera in Play Mode. Logs and results are in `Logs/WindCurrents/Logs/` under `trailEdit`, `trailCameraFinal` and `trailMotion`. All four new metadata GUIDs are unique and all 16 distinct profile and trail material GUIDs resolve. No full suite or standalone build was run. Judge visibility in busy vegetation and very tight camera turns in gameplay.
+
 ## Exposed skin + hair
 
 ![Unity Play Mode. Full hair and the fitted fringe under the hood at empty, half and full power.](HairWind.png)

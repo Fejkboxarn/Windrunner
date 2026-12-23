@@ -40,6 +40,9 @@ namespace AirflowPrototype
             if(IsDisposed)return;
             layer?.Dispose();
             layer=null;
+            trails?.Dispose();
+            trails=null;
+            HideTrails=false;
             RegionView=false;
             PreviewLift=null;
             studyStrips?.Dispose();
@@ -59,6 +62,7 @@ namespace AirflowPrototype
         void ResetStudy()
         {
             layer?.Reset();
+            trails?.Reset();
             if(studyStrips==null)return;
             beat=shed=0;
             spawn=0;

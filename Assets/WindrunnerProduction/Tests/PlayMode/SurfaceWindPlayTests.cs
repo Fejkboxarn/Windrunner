@@ -117,9 +117,26 @@ namespace Windrunner.Production.Tests
                 yield return null;
                 overlay.GetPropertyBlock(block);
                 Assert.AreEqual(.016f*Read<float>("Power"),block.GetVector("_Lift").x,.00001f);
+                bool reel=Environment.GetEnvironmentVariable("WINDRUNNER_TRAIL_REEL")=="1";
+                const string game="Logs/WindTrails/Game";
+                if(reel)Directory.CreateDirectory(game);
+                // Allow deceleration and the tail from the first traversal to finish.
+                for(int i=0;i<90;i++)yield return null;
+                Assert.Zero(Read<int>("TrailVertices"));
+                for(int f=0;f<120;f++)
+                {
+                    if(f==0 || f==48 || f==86)InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.W));
+                    if(f==30)InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.W,Key.D));
+                    if(f==68)InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.W,Key.A));
+                    yield return null;
+                    if(f>15)Assert.Greater(Read<int>("TrailVertices"),0);
+                    if(reel && f%2==0)SurfaceFrame(cam,$"{game}/{f/2:000}.png");
+                }
+                InputSystem.QueueStateEvent(keyboard,new KeyboardState());
                 Call(power,"Spend",Prop<float>(power,"Current"));
                 yield return null;
                 Assert.Zero(Read<int>("SurfaceCount"));
+                Assert.Zero(Read<int>("TrailVertices"));
                 Call(power,"Refill");
                 yield return null;
                 Assert.AreEqual(3,Read<int>("SurfaceCount"));
@@ -127,6 +144,7 @@ namespace Windrunner.Production.Tests
                 CollectionAssert.AreEqual(originals,main.sharedMaterials);
                 Apply(null);
                 yield return null;yield return null;
+                Assert.Zero(Read<int>("TrailVertices"));
                 Assert.Greater(Read<int>("Vertices"),0);
                 Assert.IsFalse(rig.GetComponentsInChildren<SkinnedMeshRenderer>(true).Any(r=>r.name.StartsWith("Surface wind")));
                 CollectionAssert.AreEqual(originals,main.sharedMaterials);
