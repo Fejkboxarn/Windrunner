@@ -40,15 +40,23 @@ namespace Windrunner.Daggers
                 else continue;
                 if(!mesh)continue;
                 var part=CopyPose(renderer.transform,renderer.name);
+                // BakeMesh already includes the rig's inherited scale. Only apply the mesh object's own scale.
+                if (renderer is SkinnedMeshRenderer) part.localScale = renderer.transform.localScale;
                 part.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
-                part.gameObject.AddComponent<MeshRenderer>().sharedMaterials=renderer.sharedMaterials;
-                var world=renderer.bounds;
+                var snapshot = part.gameObject.AddComponent<MeshRenderer>();
+                snapshot.sharedMaterials=renderer.sharedMaterials;
+                var world = new Bounds(part.TransformPoint(mesh.bounds.center), Vector3.zero);
+                for (int i = 0; i < 8; i++)
+                {
+                    var signs = new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1);
+                    world.Encapsulate(part.TransformPoint(mesh.bounds.center + Vector3.Scale(signs, mesh.bounds.extents)));
+                }
                 if(first){bounds=world;first=false;}else bounds.Encapsulate(world);
             }
             var cameraObject=new GameObject("Portrait camera");cameraObject.transform.SetParent(stage.transform,false);
             camera=cameraObject.AddComponent<Camera>();camera.enabled=false;camera.cullingMask=1<<Layer;
             camera.clearFlags=CameraClearFlags.SolidColor;camera.backgroundColor=Windrunner.Production.WindrunnerUITheme.Current.background;
-            var center=Quaternion.Inverse(player.transform.rotation)*(bounds.center-player.transform.position);
+            var center=stage.transform.InverseTransformPoint(bounds.center);
             var height=Mathf.Max(1.5f,bounds.size.y);
             camera.transform.localPosition=center+new Vector3(0,height*.035f,height*player.catalog.previewDistance);
             camera.transform.LookAt(stage.transform.TransformPoint(center));camera.fieldOfView=37;camera.nearClipPlane=.03f;camera.farClipPlane=height*5;
@@ -77,7 +85,33 @@ namespace Windrunner.Daggers
         {
             if(!texture.IsCreated())return;
             stage.SetActive(true);
-            try{camera.Render();}finally{stage.SetActive(false);}
+            try
+            {
+                // Preserve the usual framing unless an equipped weapon would be cropped.
+                float halfHeight = Mathf.Tan(37f * .5f * Mathf.Deg2Rad);
+                void Fit(GameObject model)
+                {
+                    if (!model) return;
+                    foreach (var part in model.GetComponentsInChildren<MeshRenderer>())
+                    {
+                        var bounds = part.localBounds;
+                        var toCamera = camera.transform.worldToLocalMatrix * part.transform.localToWorldMatrix;
+                        for (int i = 0; i < 8; i++)
+                        {
+                            var signs = new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1);
+                            var point = toCamera.MultiplyPoint3x4(bounds.center + Vector3.Scale(signs, bounds.extents));
+                            if (-point.z <= camera.nearClipPlane) continue;
+                            float size = Mathf.Max(Mathf.Abs(point.x) / camera.aspect, Mathf.Abs(point.y));
+                            halfHeight = Mathf.Max(halfHeight, size / (-point.z * .94f));
+                        }
+                    }
+                }
+                Fit(leftModel);
+                Fit(rightModel);
+                camera.fieldOfView = 2f * Mathf.Atan(halfHeight) * Mathf.Rad2Deg;
+                camera.Render();
+            }
+            finally{stage.SetActive(false);}
         }
         public void Dispose()
         {
