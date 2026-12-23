@@ -78,37 +78,63 @@ namespace Windrunner.Production.Tests
                     var flow=Prop<object>(wind,"Flow");
                     int Impacts()=>(int)flow.GetType().GetProperty("Impacts").GetValue(flow);
                     int previous=Impacts();
-                    float angle=left?112:-112;
+                    float angle=left?28:-112;
                     Press(true);
                     var backPosition=socket.InverseTransformPoint(blade.position);
-                    float gap=0;
+                    var chest=rig.GetBoneTransform(HumanBodyBones.Chest);
+                    Vector3 Wrist()=>Quaternion.Inverse(chest.rotation)*(hand.position-chest.position);
+                    var restWrist=Wrist();
+                    float gap=0,hoverGap=0;
                     for(int i=0;i<30;i++)
                     {
-                        bool onBack=blade.parent==socket;
                         yield return null;
-                        if(onBack && blade.parent==hand)
-                            gap=Vector3.Distance(hand.position,socket.TransformPoint(backPosition));
+                        Assert.AreSame(back?socket:hand,blade.parent,"Charging must not move the weapon.");
+                        if(back && i>=20)
+                        {
+                            hoverGap=Vector3.Distance(hand.position,blade.position);
+                            Assert.That(hoverGap,Is.InRange(.045f,.16f),"Keep the palm poised beside the hilt.");
+                        }
                         if(i%2==0)Shot(label,i,angle);
                     }
                     Assert.AreSame(node,Prop<Component>(caster,"ChargingTarget"));
                     Assert.AreEqual(left,Prop<bool?>(player,"ChargingLeft"));
                     Assert.AreEqual(left?"CastChargeLeft":"CastCharge",Prop<string>(bridge,"ActiveAnimationAction"));
-                    Assert.AreSame(hand,blade.parent);
+                    Assert.AreSame(back?socket:hand,blade.parent);
                     Assert.AreSame(Prop<Transform>(player,other+(back?"Back":"Grip")),rest.parent);
                     Press(false);
-                    bool away=false,caught=false;
-                    float distance=0,spin=0;
-                    int catchFrame=0;
+                    bool away=false,caught=false,grasped=!back;
+                    float distance=0,spin=0,awayAt=0,restError=float.PositiveInfinity;
+                    int relaxed=0;
+                    float catchReach=0;
+                    int catchFrame=0,flightFrames=0;
                     if(label=="toggle")Keys(Key.W);
                     var prior=blade.rotation;
                     for(int i=0;i<(miss?190:110);i++)
                     {
                         yield return null;
-                        if(i==15 && toggle)Keys(label=="toggle"?new[]{Key.W,Key.Z}:new[]{Key.Z});
-                        if(i==16 && toggle)Keys(label=="toggle"?new[]{Key.W}:Array.Empty<Key>());
-                        if(i==14 && miss)Object.Destroy(node.gameObject);
+                        if(!grasped && blade.parent==hand)
+                        {
+                            gap=Vector3.Distance(hand.position,socket.TransformPoint(backPosition));
+                            grasped=true;
+                        }
                         if(Prop<bool>(player,side+"InFlight"))
                         {
+                            Assert.IsTrue(grasped,"The back draw must pass through the hand after release.");
+                            if(!away)awayAt=Time.time;
+                            // Time input from actual departure, independent of the draw duration.
+                            flightFrames++;
+                            if(flightFrames==7 && miss)Object.Destroy(node.gameObject);
+                            if(flightFrames==8 && toggle)Keys(label=="toggle"?new[]{Key.W,Key.Z}:new[]{Key.Z});
+                            if(flightFrames==9 && toggle)Keys(label=="toggle"?new[]{Key.W}:Array.Empty<Key>());
+                            var delta=Vector3.Distance(Wrist(),restWrist);
+                            if(!toggle && Time.time-awayAt>.23f && Vector3.Distance(blade.position,hand.position)>8f)
+                            {
+                                Assert.AreEqual("None",Prop<string>(bridge,"ActiveAnimationAction"));
+                                restError=Mathf.Min(restError,delta);
+                                if(delta<.10f)relaxed++;
+                            }
+                            if(relaxed>0 && Vector3.Distance(blade.position,hand.position)<4f)
+                                catchReach=Mathf.Max(catchReach,delta);
                             Assert.AreSame(player.transform,blade.parent);
                             Assert.IsTrue(blade.gameObject.activeInHierarchy);
                             distance=Mathf.Max(distance,Vector3.Distance(blade.position,hand.position));
@@ -126,7 +152,13 @@ namespace Windrunner.Production.Tests
                         prior=blade.rotation;
                     }
                     Keys();
-                    Debug.Log($"BLADE {label} pickup gap={gap:F3} max={distance:F2} spin={spin:F1} catch={catchFrame} impacts={Impacts()-previous}");
+                    Debug.Log($"BLADE {label} hover={hoverGap:F3} pickup gap={gap:F3} max={distance:F2} spin={spin:F1} catch={catchFrame} impacts={Impacts()-previous}");
+                    if(!toggle)
+                    {
+                        Debug.Log($"WAIT {label} relaxed frames={relaxed} closest to rest={restError:F3}m catch reach={catchReach:F3}m");
+                        Assert.GreaterOrEqual(relaxed,5,"The arm must visibly return to idle between strike and catch.");
+                        Assert.Greater(catchReach,.30f,"Reach back out when the dagger approaches.");
+                    }
                     Assert.IsTrue(away && caught);
                     Assert.Less(gap,.11f);
                     Assert.Greater(distance,10);
@@ -155,6 +187,7 @@ namespace Windrunner.Production.Tests
                 Press(true);
                 for(int i=0;i<19;i++)yield return null;
                 Assert.AreEqual(false,Prop<bool?>(player,"ChargingLeft"));
+                Assert.AreSame(Prop<Transform>(player,"RightBack"),Prop<GameObject>(player,"RightModel").transform.parent);
                 rapid.gameObject.SetActive(false);
                 yield return null;yield return null;
                 Assert.IsFalse(Prop<bool>(caster,"IsCharging"));

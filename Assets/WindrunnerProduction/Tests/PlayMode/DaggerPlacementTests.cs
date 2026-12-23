@@ -378,13 +378,10 @@ namespace Windrunner.Production.Tests
                 float chamber=Vector3.Dot(wrist.position-chest.position,chest.forward);
                 var gameCamera=Prop<Camera>(caster,"ViewCamera");
                 CaptureWindCamera(gameCamera,"hold");
-                void CheckRightDraw()
-                {
-                    Assert.IsTrue(Prop<bool>(player,"Sheathed"));
-                    Assert.AreSame(Prop<Transform>(player,"LeftBack"),Prop<GameObject>(player,"LeftModel").transform.parent);
-                    Assert.AreSame(Prop<Transform>(player,"RightGrip"),Prop<GameObject>(player,"RightModel").transform.parent);
-                }
-                CheckRightDraw();
+                Check(true);
+                var rightGrip=Prop<Transform>(player,"RightGrip");
+                var rightBlade=Prop<GameObject>(player,"RightModel").transform;
+                Assert.That(Vector3.Distance(rightGrip.position,rightBlade.position),Is.InRange(.045f,.16f));
                 InputSystem.QueueStateEvent(mouse,new MouseState());
                 yield return null;yield return null;
                 var pulse=(Component)Object.FindObjectsByType(pulseType).Single();
@@ -397,16 +394,19 @@ namespace Windrunner.Production.Tests
                 Assert.IsNull(pulse.GetComponentInChildren<TrailRenderer>());
                 Assert.Less(Vector3.Distance(wrist.position,ReadWind<Vector3>("LastMuzzle")),.15f);
                 int impacts=ReadWind<int>("Impacts");
-                CheckRightDraw();
                 CaptureWeapons("cast",rig,103,4.2f);
                 float strike=0;
-                for(int i=0;i<11;i++)
+                bool drewRight=false;
+                for(int i=0;i<22;i++)
                 {
                     Frame("arc",-110,3.4f);yield return null;
+                    if(rightBlade.parent==rightGrip)drewRight=true;
+                    Assert.AreSame(Prop<Transform>(player,"LeftBack"),Prop<GameObject>(player,"LeftModel").transform.parent);
                     strike=Mathf.Max(strike,Vector3.Dot(wrist.position-chest.position,chest.forward)-chamber);
                 }
                 CaptureWeapons("palm",rig,-90,2.5f);
                 CaptureWeapons("palm-front",rig,180,2.5f);
+                Assert.IsTrue(drewRight,"Only the selected blade should leave the back after release.");
                 Assert.Greater(strike,.26f);
                 for(int i=0;i<65;i++)
                 {
@@ -468,14 +468,14 @@ namespace Windrunner.Production.Tests
                     releaseEvent.AddEventHandler(caster,observe);
                     float releasedAt=Time.time;
                     InputSystem.QueueStateEvent(mouse,new MouseState());
-                    // The upward follow-through can already be past full extension on
-                    // frame nine for a long hold without perfect-release slowdown.
+                    // Include the post-release back draw and the original sweep.
                     float reach=float.NegativeInfinity,elevation=0;
-                    for(int i=0;i<13;i++)
+                    for(int i=0;i<21;i++)
                     {
                         Frame(group,angle,3.4f);yield return null;
                         if(i==2)
                         {
+                            Assert.AreEqual("CastRelease"+suffix,Prop<string>(bridge,"ActiveAnimationAction"));
                             releaseEvent.RemoveEventHandler(caster,observe);
                             Assert.AreEqual(1,launches);
                             Debug.Log($"WIND RELEASE left={left}, moving={moving}, sprint={sprint}, hand distance={handDistance:F4}");
@@ -487,7 +487,6 @@ namespace Windrunner.Production.Tests
                         reach=advance;
                         elevation=hand.position.y-chest.position.y;
                     }
-                    Assert.AreEqual("CastRelease"+suffix,Prop<string>(bridge,"ActiveAnimationAction"));
                     float speed=Prop<float>(OnPlayer("PlayerMotor"),"HorizontalSpeed");
                     Debug.Log($"Cast{suffix} sprint={sprint} speed={speed:F2} wrist advance={reach:F3} height above chest={elevation:F3}");
                     Assert.Greater(reach,.22f);

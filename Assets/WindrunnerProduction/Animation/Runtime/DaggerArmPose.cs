@@ -8,6 +8,7 @@ namespace Windrunner.Production.Animation
     public struct DaggerArmPose
     {
         public float weight, back, close;
+        public bool finishRelease;
         public Vector3 socket, offset, elbow, blade, gripOffset;
         public Quaternion socketRotation, gripRotation, modelRotation;
     }

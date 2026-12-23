@@ -372,6 +372,11 @@ namespace Windrunner.Production.Animation
                     new Vector2(motion.ResolvedLocalVelocity.x, motion.ResolvedLocalVelocity.z).magnitude);
                 if (standaloneGraph != null)
                 {
+                    // Fade the release clip along with the procedural follow-through.
+                    // Another hand may already have started a new charge or release.
+                    if ((RightThrow.finishRelease && standaloneGraph.ActiveAction == "CastRelease") ||
+                        (LeftThrow.finishRelease && standaloneGraph.ActiveAction == "CastReleaseLeft"))
+                        standaloneGraph.CancelAction();
                     castPose.Update(in motion, standaloneGraph.ActiveAction, standaloneGraph.DebugIsolateLocomotion, LeftThrow, RightThrow);
                     standaloneGraph.RunOverlayStrength = DaggersSheathed == true ? 0 : 1;
                     standaloneGraph.RunArmStrength = DaggersSheathed == false ? 1 : 0;

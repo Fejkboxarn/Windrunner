@@ -368,12 +368,29 @@ namespace Windrunner.Production.Tests
                 move.RemoveBindingOverride(up);
                 yield return null;yield return null;
                 Assert.AreEqual(Vector2.zero,Prop<Vector2>(overlay,"Movement"));
+                // ResetAt teleports the controller, but the motor retains its last facing.
+                // Face down the lane after the diagonal movement and gamepad checks.
+                InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.W));
+                for(int i=0;i<24;i++)yield return null;
+                InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+                for(int i=0;i<30;i++)yield return null;
                 lane.GetMethod("ThrowLedge",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).Invoke(deck,null);
                 var owner=(Behaviour)bridge;
                 owner.enabled=false; owner.enabled=true;
                 Assert.AreEqual(1,bridge.GetComponents(overlayType).Length);
                 Assert.IsFalse(animator.applyRootMotion);
-                for(int i=0;i<40;i++)yield return null;
+                // This fixture edits slot 4 (right release). The normal lane's nearest
+                // node can select the left hand. Isolate a right-hand back draw here.
+                Prop<Transform>((Component)deck,"Targets").gameObject.SetActive(false);
+                var target=new GameObject("Right release target").AddComponent(Type.GetType("AirflowPrototype.AirNode, Assembly-CSharp",true));
+                target.transform.position=bridge.transform.position+new Vector3(3,2,15);
+                var equipment=bridge.GetComponent(Type.GetType("Windrunner.Daggers.DaggerPlayer, Assembly-CSharp",true));
+                InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.Z));
+                yield return null;
+                InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+                for(int i=0;i<80;i++)yield return null;
+                Assert.IsTrue(Prop<bool>(equipment,"Sheathed"));
+                Assert.Greater(Vector3.Dot(target.transform.position-animator.transform.position,animator.transform.right),.12f);
                 var position=bridge.transform.position;
                 var wrist=hand.rotation;
                 InputSystem.QueueStateEvent(mouse,new MouseState().WithButton(MouseButton.Left,true));
@@ -396,6 +413,8 @@ namespace Windrunner.Production.Tests
                 Assert.AreEqual("CastCharge",Prop<string>(bridge,"ActiveAnimationAction"));
                 Assert.AreEqual(observed+1,feedback.ObservedCount,"Pose recovery must not replay gameplay feedback.");
                 var caster=bridge.GetComponent(Type.GetType("AirflowPrototype.AirCaster, Assembly-CSharp",true));
+                Assert.AreSame(target,Prop<Component>(caster,"ChargingTarget"));
+                Assert.AreSame(Prop<Transform>(equipment,"RightBack"),Prop<GameObject>(equipment,"RightModel").transform.parent);
                 var pulse=caster.GetType().GetEvent("PulseReleased");
                 int releaseCount=0;
                 Action<float,bool> countRelease=(amount,perfect)=>releaseCount++;
@@ -403,7 +422,8 @@ namespace Windrunner.Production.Tests
                 InputSystem.QueueStateEvent(mouse,new MouseState());
                 yield return null;yield return null;
                 Assert.AreEqual("CastRelease",Prop<string>(bridge,"ActiveAnimationAction"));
-                for(int i=0;i<10;i++)yield return null;
+                // Start moving during the draw so the ledge transition occurs before
+                // the release gives the arm back to locomotion.
                 yield return CaptureRecording(adaptiveTiming?"adaptive-stationary-throw":customTiming?"reverse-curve-stationary-throw":"context-stationary-throw");
                 InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.D));
                 for(int i=0;i<9;i++)yield return null;

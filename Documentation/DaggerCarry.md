@@ -10,9 +10,9 @@ A live AirSlingNodeHealth is the existing damage contract. The controller sample
 
 Use the existing Air Cast input with a dagger pair equipped. The target's side relative to the facing character selects the hand at the start of charge. Inside 12 cm of the centre plane the usual alternating hand breaks the tie. The hand stays locked through the throw. If one dagger is away, the free hand can throw the other. While both are away or the Arsenal slot is empty, a press does nothing. Replacing the pair clears its active throws.
 
-With blades on the back, the selected hand reaches behind the shoulder, grasps one hilt and clears the hood. A drawn blade starts low and swings sideways. Release still samples the original charge, perfect window, aim assist and target immediately. The blade leaves after a 105 ms swing. Very short holds first complete the wind-up (260 ms from charge start for a back draw, 105 ms when drawn).
+With blades on the back, hold Cast to bring the open hand beside the hilt. Both blades stay on the back until release. Canceling leaves them there. On a committed release the hand closes the gap in 50 ms, draws for 125 ms and swings for 105 ms. A tap first allows at least 135 ms from charge start to reach the hilt. A drawn dagger retains the low sideways swing. The original charge, perfect window, aim assist and target are sampled on button release.
 
-The existing AirPulseProjectile component runs the outbound swept hit check using the release snapshot. The equipped model itself spins out from the palm. Only the outbound path can credit a hit. The blade arcs back after contact or the configured flight timeout on a miss. The existing reward timer runs independently of the 235–650 ms return flight. The receiving hand reaches out and closes on the hilt. Press **Z** or **D-pad Up** in flight to change the final placement. The throw does not write a new carry preference.
+The existing AirPulseProjectile component runs the outbound swept hit check using the release snapshot. The equipped model itself spins out from the palm. Only the outbound path can credit a hit. The blade arcs back after contact or the configured flight timeout on a miss. The existing reward timer runs independently of the 235–650 ms return flight. The release clip and arm follow-through fade back to the current idle, running or airborne pose. The receiving hand reaches out in the last 100–155 ms of return, depending on closing speed, and closes on the hilt. A very short return can blend straight into the catch. Press **Z** or **D-pad Up** in flight to change the final placement. The throw does not write a new carry preference.
 
 ## Tune the production character
 
@@ -33,17 +33,23 @@ During Play the locked Air Node guides the spine (35%) and chest (65%). The legs
 Open **Tools → Windrunner → Acceptance → Play traversal and rewards lane**. This starts StartingWorld with temporary data. Stop Play and launch again to reset. No Zone 01 edits are needed.
 
 1. With Training equipped, press Z twice. Check for one weapon per hand or shoulder and no leftover copies. Sheathe again, sprint, turn, jump and fall. Inspect the crossing, raised and lowered hood, shoulder clearance and landing.
-2. Aim at nodes on each side while still, running, dashing and airborne. Try both carry states. Look for one spinning blade, an empty throwing hand in flight, a catch and the expected final placement. Change carry in mid-flight. Check normal and perfect releases, one reward per hit and a clean return to the Dash stride. Try throwing again before the first blade returns.
+2. Aim at nodes on each side while still, running, dashing and airborne. Try both carry states. Hold while sheathed and check the gap next to the handle. Release and look for one spinning blade. At a distant node, the empty arm should settle into the normal stride before reaching out for the catch. Check the final placement. Change carry in mid-flight. Check normal and perfect releases, one reward per hit and a clean return to the Dash stride. Try throwing again before the first blade returns.
 3. Press Shift+F6 to reset and stage the traversal sphere, jump, aim and release Sling in its marked window. The daggers should stay on the back. Press Shift+F6 again for the enemy. Aim and hold to charge, then release in the window. Expect hands on commitment through contact, followed by a return to the back. Repeat with weapons drawn.
 4. Press F6 during charge or travel to hide the targets. Confirm cancellation restores the selected placement. F6 restores targets. F5 returns to the deck. Check Z is blocked while paused and in the Arsenal. Try both pairs, unequip, then re-equip.
 5. In a separate disposable normal save, sheathe, save, return to title and Continue. Check the same pair and placement, and confirm a different slot retains its own preference.
 
 Automated tests use the same lane. SheathedCastTraversalAndOffensiveSling writes disposable camera captures in Logs/weapon-*.png. These are isolated Unity renders and may include marker or particle effects from the lane.
 
-## Throw validation
+## Initial throw validation before the charge and catch adjustment
 
 Unity 6000.6.2f1 in the isolated WindCurrents checkout passed 52/52 selected Edit Mode tests (dagger rules, action playback, production regressions and wind) and 25/25 selected Play Mode tests (abilities, four story quests, Arsenal, movement, wind and throws). Local results are under Logs/throwEdit.xml and Logs/throwPlay.xml in that checkout. DaggerSideDrawThrowAndRecall uses the real input, player and a temporary Air Node. Set WINDRUNNER_CAPTURE_THROW=1 for the paired views. The temporary target has no art.
 
 At a fixed 60 Hz the right drawn and left sheathed captures caught at frame indices 52 and 51 after release, each with a single impact. The moving carry change caught at 47, with the blade staying in hand. Destroying the target gave zero impacts and a catch at 137. The test also covers canceled draw, a second throw with the other hand, blocking a third, pause and equipment replacement.
 
 Review hood and cloak clearance, quick turns, dagger scale and catch timing in the actual level. These targeted checks did not include a standalone build or full project suite.
+
+## Sheathed charge and recovery validation
+
+Unity 6000.6.2f1 in the isolated WindCurrents checkout passed 24/24 selected Edit Mode checks (Logs/poiseEdit.xml) and 28/28 selected Play Mode checks (Logs/poisePlay.xml). Three animation context tests initially requested the right clip after diagonal input left the character facing across the ledge. The disposable fixture now walks forward before resetting and supplies one explicit right-side target. It checks the back draw through a flip interruption and the same release through the transition off the ledge.
+
+At 60 Hz in the 15 m lane the left grip hovered 10.8 cm from the hilt and closed to 4 mm at transfer. The idle tests measured 20 frames near rest with the sheathed start and 21 with the drawn start before the catch. Both produced a single impact. The moving carry toggle also produced one impact and the removed target produced none. The paired Unity capture is local at Logs/DaggerPoise/Motion.png. Check the feel of the additional 175 ms between a held sheathed release and the start of the swing during live traversal. No full suite or Windows build for this adjustment.

@@ -12,14 +12,15 @@ namespace Windrunner.Daggers
         readonly DaggerPair pair;
         readonly bool fromBack;
         readonly float began, side;
+        readonly Vector3 hover;
         readonly DaggerArmPose binding;
         public readonly bool Left;
         Phase phase;
-        float sweepAt, released, recallAt, duration, caught;
+        float graspAt, sweepAt, released, recallAt, duration, caught;
         Vector3 launch, turn, axis, lateral;
         Quaternion launchRotation, turnRotation, spinBase;
         bool pickedUp;
-        const float Draw=.135f, Windup=.26f, Swing=.105f;
+        const float Draw=.135f, Grasp=.05f, Windup=.26f, Swing=.105f;
         public bool Done=>phase==Phase.Done;
         public bool Available=>Done || phase==Phase.Recover;
         public bool InFlight=>phase==Phase.Outbound || phase==Phase.Recall;
@@ -38,6 +39,8 @@ namespace Windrunner.Daggers
             hand=left?player.LeftGrip:player.RightGrip;
             socket=left?player.LeftBack:player.RightBack;
             var backOffset=left?pair.leftBackOffset:pair.rightBackOffset;
+            // Keep the open palm just outside the hilt in the chest socket frame.
+            hover=Quaternion.Inverse(socket.rotation)*basis.TransformDirection(new Vector3(side*.10f,.025f,.03f));
             binding=new DaggerArmPose
             {
                 socket=Quaternion.Inverse(socket.rotation)*socket.TransformVector(backOffset),
@@ -54,7 +57,9 @@ namespace Windrunner.Daggers
             lateral=Vector3.Cross(Vector3.up,axis).normalized*side;
             if(lateral.sqrMagnitude<.5f)lateral=owner.right*side;
             spinBase=Quaternion.LookRotation((Vector3.up+lateral*.32f).normalized,axis);
-            sweepAt=Mathf.Max(Time.time,began+(fromBack?Windup:.105f));
+            // Only a committed release closes the gap. A tap still needs time to reach the back.
+            graspAt=Mathf.Max(Time.time+Grasp,began+Draw);
+            sweepAt=fromBack ? graspAt+(Windup-Draw) : Mathf.Max(Time.time,began+Swing);
             phase=Phase.Sweep;
         }
 
@@ -135,14 +140,35 @@ namespace Windrunner.Daggers
         {
             if(Done)return default;
             float age=Time.time-began;
-            if(!pickedUp && phase!=Phase.Recover && age>=Draw)Grab();
+            if(!pickedUp && phase==Phase.Sweep && Time.time>=graspAt)Grab();
             var pose=binding;
+            float grasp=phase==Phase.Hold ? 0 : Ease(1+(Time.time-graspAt)/Grasp);
+            if(fromBack && grasp<1)pose.socket+=hover*(1-grasp);
             float attack=phase==Phase.Hold?0:Ease((Time.time-sweepAt)/Swing);
-            float reach=phase==Phase.Recall?Ease((Time.time-recallAt-duration+.2f)/.18f):0;
+            float reach=0;
             float recoil=phase==Phase.Recover?Time.time-caught:0;
-            float pickup=fromBack?1-Ease((age-Draw)/(Windup-Draw)):0;
+            float pickup=!fromBack ? 0 : phase==Phase.Hold ? 1 : 1-Ease((Time.time-graspAt)/(Windup-Draw));
             float putAway=0;
             pose.weight=Ease(age/(fromBack?Draw:.12f));
+            if(InFlight)
+            {
+                // Relinquish the arm to the current locomotion, even on a long miss.
+                float afterStrike=Time.time-released-.04f;
+                pose.finishRelease=afterStrike>=0;
+                float followWeight=1-Ease(afterStrike/.14f);
+                if(phase==Phase.Recall)
+                {
+                    // Start near the last six metres. Bound the lead time for very short or long returns.
+                    float lead=Mathf.Clamp(duration*6f/Mathf.Max(.1f,Vector3.Distance(turn,hand.position)),.10f,.155f);
+                    float remaining=duration-(Time.time-recallAt);
+                    reach=Ease((lead-remaining)/(lead-.015f));
+                }
+                pose.weight=Mathf.Max(followWeight,reach);
+                if(pose.weight<=0)return pose;
+                // Weight already blends from the rest pose. Aim directly at the catch
+                // unless the blade is so close it overlaps the follow-through.
+                if(reach>0)reach/=pose.weight;
+            }
             if(phase==Phase.Recover)
             {
                 reach=1;
@@ -158,7 +184,7 @@ namespace Windrunner.Daggers
             }
             pose.back=Mathf.Max(putAway,pickup);
             pose.close=phase==Phase.Recover ? Ease(recoil/.045f)*(1-Ease((recoil-.29f)/.075f)) :
-                InFlight ? 0 : (fromBack?Ease((age-.072f)/.069f):1)*(1-Ease((attack-.74f)/.26f));
+                InFlight ? 0 : (fromBack?grasp:1)*(1-Ease((attack-.74f)/.26f));
             float follow=InFlight || phase==Phase.Recover ? Ease((Time.time-released)/.24f):0;
             // Shoulder-relative targets in arm lengths. The low drawn wind-up opens
             // sideways. A back draw clears the shoulder before the same forward snap.
