@@ -18,8 +18,10 @@ namespace MagicaCloth2
         /// [OK] Runtime changes.
         /// [OK] Export/Import with Presets
         /// </summary>
-        [Range(0.0f, 2.0f)]
+        [Range(0.0f, MaxInfluence)]
         public float influence = 1.0f;
+        // Windrunner: keep the Inspector and runtime validation in sync.
+        const float MaxInfluence = 5.0f;
 
         /// <summary>
         /// 揺れの周期（値を大きくすると周期が速くなる）
@@ -83,7 +85,7 @@ namespace MagicaCloth2
 
         public void DataValidate()
         {
-            influence = Mathf.Clamp(influence, 0.0f, 2.0f);
+            influence = Mathf.Clamp(influence, 0.0f, MaxInfluence);
             frequency = Mathf.Clamp(frequency, 0.0f, 2.0f);
             turbulence = Mathf.Clamp(turbulence, 0.0f, 2.0f);
             blend = Mathf.Clamp01(blend);

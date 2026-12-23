@@ -118,10 +118,11 @@ namespace Windrunner.Production.Tests
                     var influence = settings.FindProperty("serializeData.wind.influence");
                     Assert.IsNotNull(influence);
                     if (part != hood && part != folded) continue;
-                    influence.floatValue = part == hood ? 0f : .45f;
+                    influence.floatValue = part == hood ? 0f : 5f;
                     settings.ApplyModifiedProperties();
                 }
-                Assert.AreEqual(.45f, folded.SerializeData.wind.influence);
+                folded.SerializeData.wind.DataValidate();
+                Assert.AreEqual(5f, folded.SerializeData.wind.influence);
                 Assert.AreEqual(0, hood.SerializeData.wind.influence);
                 foreach (var part in parts.Where(c => c != hood && c != folded))
                     Assert.AreEqual(original[part], part.SerializeData.wind.influence, part.name);
@@ -154,7 +155,7 @@ namespace Windrunner.Production.Tests
                 Assert.Greater(capePeak, 1f);
                 actor.GetComponent<ThiefAppearance>().ShowHoodDown();
                 yield return null;
-                Assert.AreEqual(.45f, folded.SerializeData.wind.influence);
+                Assert.AreEqual(5f, folded.SerializeData.wind.influence);
                 env.preview = false;
                 yield return null;
                 Assert.AreEqual(Shader.GetGlobalFloat("TF_WIND_STRENGTH") * 7.5f, wind.main, .001f);
