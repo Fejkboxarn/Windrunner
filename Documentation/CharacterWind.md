@@ -57,6 +57,12 @@ WindValidation.Measure uses a 15 m/s sprint at full power in the preview, 120 wa
 
 GC.GetAllocatedBytesForCurrentThread reported a 0-byte delta in each warmed loop. The loop excludes camera draws, preview UI, profile binding, production projectile creation, native buffers and unrelated gameplay. One mesh, one material and one unlit pass are submitted by design. Actual GPU time, frame-wide draw calls, overdraw and standalone performance have not been measured. Test again on target hardware. Projectiles still use the game's existing GameObject lifetime. This pass pools visual state only.
 
+### Windows development build
+
+The guarded MainMenu development build succeeded in the isolated checkout on Unity 6000.6.2f1. Runtime integration checkpoint bddcf2e4 has the same committed tree as the isolated implementation cbb5aeec. The build used the committed Zone 01, MainMenu and StartingWorld, and excluded the original checkout’s uncommitted scene edits. Unity reported 2,318.75 seconds, 3,277,855,400 bytes, 0 errors and 85 warnings. Silk Air compiled for both DX11 and DX12. The build report lists 47 shader warnings, 33 C# or analyzer warnings, two mesh preparation warnings, two stripped debug shaders and a missing script on the FEEL MM_6D_Shake asset. None of those messages names Silk Air or the changed runtime scripts. The build was not launched against a player save.
+
+The local executable is under `Logs/WindCurrents/Builds/WindCurrentsDev`. See `Logs/WindCurrents/Logs/ProductionMigration/WindCurrentsDev-build.json` for the complete warnings. This output is separate from previous builds. The isolated project’s automatic material and project setting rewrites are excluded from the integration commit.
+
 ### Outstanding acceptance
 
 The rendered default is a candidate for art review. Check distant visibility and color under local post-processing, clipping around the cloak and sheathed weapons during sharp turns, camera-near intersections, alignment on close nodes and how the cast reads at full speed. The preview Sling is an animation sample with synthetic velocity. Use the actual traversal lane to judge weapons and target distance. A real body-surface simulation, enemy-specific Air Cast damage feedback, authored two-handed clips, and a VFX Graph install are outside this change.
