@@ -1,6 +1,6 @@
 # Character wind • artist guide
 
-The window now opens the optional [skinned surface preview](SurfaceWind.md) in Edit Mode. Choose **Original** for the settings below. The saved production configuration remains the original. The [earlier A/B/C gallery](WindStudies.html) remains available for comparison.
+Gameplay and Wind Preview now start with [exposed skin and hair](SurfaceWind.md). The same guide covers the post-Sling hand trails. Choose **Original** for the previous aura settings below. The [earlier A/B/C gallery](WindStudies.html) remains available for comparison.
 
 Open **Tools → Windrunner → Wind Preview** in Edit Mode. The preview loads the Thief prefab and the production portable profile into a separate preview scene. No player controllers, save session, inventory, camera input or quest services are started.
 

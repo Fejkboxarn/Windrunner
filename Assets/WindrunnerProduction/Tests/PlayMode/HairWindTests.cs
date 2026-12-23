@@ -22,7 +22,7 @@ namespace Windrunner.Production.Tests
             float previous=Time.captureDeltaTime;
             Time.captureDeltaTime=1f/60;
             var actor=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Thief/Thief.prefab"));
-            var draft=Object.Instantiate(AssetDatabase.LoadMainAssetAtPath("Assets/AirflowPrototype/Editor/SurfaceWind/SkinWind.asset"));
+            var draft=Object.Instantiate(AssetDatabase.LoadMainAssetAtPath("Assets/AirflowPrototype/Runtime/Wind/SurfaceWind/SkinWind.asset"));
             var baked=new Mesh();
             var vertices=new List<Vector3>();
             IDisposable flow=null;

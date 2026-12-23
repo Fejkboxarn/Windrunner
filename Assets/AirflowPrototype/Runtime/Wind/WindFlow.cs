@@ -40,9 +40,7 @@ namespace AirflowPrototype
 
         public WindFlow(Animator rig, WindPresentation settings)
         {
-#if UNITY_EDITOR
             surfaceRig=rig;
-#endif
             p=settings;
             chest=rig.GetBoneTransform(HumanBodyBones.Chest) ?? rig.GetBoneTransform(HumanBodyBones.Spine);
             hips=rig.GetBoneTransform(HumanBodyBones.Hips);
@@ -111,16 +109,13 @@ namespace AirflowPrototype
             right=(arms[0].shoulder.position-arms[1].shoulder.position).normalized;
             up=(chest.position-hips.position).normalized;
             forward=Vector3.Cross(right,up).normalized;
-#if UNITY_EDITOR
             if(layer!=null)
-            {
                 layer.Step(dt,target<=0?0:Power,RegionView,PreviewLift);
-                trails?.Step(this,dt,target<=0?0:Power,velocity,boosted);
-            }
+#if UNITY_EDITOR
             else if(studyStrips!=null && study && study.material && study.material.shader.isSupported)
                 StudyBody(dt,velocity,grounded,charging,Left(animatedLeft),target>0);
-            else
 #endif
+            else
             {
 #if UNITY_EDITOR
                 if(studyStrips!=null)SetStudy(null);
@@ -277,6 +272,7 @@ namespace AirflowPrototype
 
         public void Reset()
         {
+            layer?.Reset();
 #if UNITY_EDITOR
             ResetStudy();
 #endif
@@ -291,10 +287,8 @@ namespace AirflowPrototype
         }
         public void Dispose()
         {
-#if UNITY_EDITOR
-            SetStudy(null);
+            ClearPresentation();
             IsDisposed=true;
-#endif
             strips.Dispose();
         }
     }

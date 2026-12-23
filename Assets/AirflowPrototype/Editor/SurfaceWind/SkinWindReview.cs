@@ -9,7 +9,7 @@ namespace AirflowPrototype.Editor
 {
     public static class SkinWindReview
     {
-        const string Root=SurfaceAuthoring.Root;
+        const string Root=SurfaceAuthoring.RuntimeRoot;
         public static SurfaceWindProfile Profile=>AssetDatabase.LoadAssetAtPath<SurfaceWindProfile>(Root+"SkinWind.asset");
 
         // Author once on the current Thief mesh. Never classify by animated pose or

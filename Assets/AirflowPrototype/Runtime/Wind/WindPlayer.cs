@@ -38,7 +38,11 @@ namespace AirflowPrototype
                 !power || !motor)return;
             var rig=animationBridge.HumanoidAnimator;
             if(!rig || !rig.isHuman || !rig.gameObject.activeInHierarchy)return;
-            if(flow==null)flow=new WindFlow(rig,settings);
+            if(flow==null)
+            {
+                flow=new WindFlow(rig,settings);
+                flow.RestoreDefault();
+            }
             if(!flow.Ready){StopFlow();return;}
             caster.Wind=this;
             live=true;

@@ -11,6 +11,7 @@ namespace AirflowPrototype.Editor
     // metre space. Unlike rendered positions they never move relative to a vertex.
     internal static class SurfaceAuthoring
     {
+        public const string RuntimeRoot="Assets/AirflowPrototype/Runtime/Wind/SurfaceWind/";
         public const string Root="Assets/AirflowPrototype/Editor/SurfaceWind/";
         public static SurfaceWindProfile Profile=>AssetDatabase.LoadAssetAtPath<SurfaceWindProfile>(Root+"SurfaceWind.asset");
 
@@ -19,7 +20,7 @@ namespace AirflowPrototype.Editor
             var t=new Texture2D(width,height,format,tiled,true){
                 name=name,wrapMode=tiled?TextureWrapMode.Repeat:TextureWrapMode.Clamp,
                 filterMode=tiled?FilterMode.Trilinear:FilterMode.Point,anisoLevel=tiled?4:0};
-            string path=Root+name+".asset";
+            string path=(tiled || name.EndsWith(" Skin") || name.EndsWith(" Locks")?RuntimeRoot:Root)+name+".asset";
             if(AssetDatabase.LoadMainAssetAtPath(path))throw new InvalidOperationException("Already authored "+path);
             AssetDatabase.CreateAsset(t,path);
             return t;
@@ -119,7 +120,7 @@ namespace AirflowPrototype.Editor
         public static void Install()
         {
             if(Profile)return;
-            var shader=AssetDatabase.LoadAssetAtPath<Shader>(Root+"SurfaceWind.shader");
+            var shader=AssetDatabase.LoadAssetAtPath<Shader>(RuntimeRoot+"SurfaceWind.shader");
             if(!shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader))throw new Exception("Invalid surface shader");
             var p=ScriptableObject.CreateInstance<SurfaceWindProfile>();
             var m=new Material(shader);

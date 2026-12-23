@@ -11,6 +11,10 @@ namespace AirflowPrototype
         public bool effectsEnabled = true;
         public WindDetail quality = WindDetail.High;
         public Material material;
+        [Tooltip("Character surface driven by main AirPower. Empty uses the original aura.")]
+        public SurfaceWindProfile defaultSurface;
+        [Tooltip("Default hand trails on Sling impact and airborne Air Node rewards.")]
+        public Material handTrail;
         [ColorUsage(true,true)] public Color air = new Color(.30f,.84f,1f);
         [ColorUsage(true,true)] public Color highlight = new Color(.94f,1f,1f);
         [Header("Main AirPower only")]

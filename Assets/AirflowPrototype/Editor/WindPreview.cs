@@ -53,7 +53,7 @@ namespace AirflowPrototype.Editor
         public readonly float gameplayDistance;
         public bool Sheathed { get; private set; }
         public bool gameplayView;
-        public int Vertices => flow.Vertices+flow.StudyVertices+flow.TrailVertices;
+        public int Vertices => flow.Vertices+flow.StudyVertices;
         public Vector3 Foot => rig.GetBoneTransform(HumanBodyBones.LeftFoot).position-rig.transform.position;
         public Vector3 Wrist => rig.GetBoneTransform(HumanBodyBones.RightHand).position-rig.transform.position;
         internal Transform Actor => rig.transform;
@@ -315,44 +315,42 @@ namespace AirflowPrototype.Editor
         WindFlow live;
         void ClearLive()
         {
-            if(live!=null && !live.IsDisposed)live.SetStudy(null);
+            if(live!=null && !live.IsDisposed)live.RestoreDefault();
             live=null;
         }
 
         void LiveCompare()
         {
-            EditorGUILayout.HelpBox("Optional Play Mode comparison uses this player's real AirPower and movement. Closing the window restores Original.",MessageType.Info);
+            EditorGUILayout.HelpBox("Optional Play Mode comparison uses this player's real AirPower and movement. Closing the window restores the gameplay default.",MessageType.Info);
             var next=(WindPlayer)EditorGUILayout.ObjectField("Player",player,typeof(WindPlayer),true);
             if(next!=player){ClearLive();player=next;}
             if(!player && GUILayout.Button("Find active wind player"))player=FindAnyObjectByType<WindPlayer>();
             using(new EditorGUI.DisabledScope(!player || !player.Active))
             {
-                int id=live!=null && !live.IsDisposed && live.SurfaceProfile?(live.SurfaceProfile.SkinOnly?1:2):0;
+                var current=player && player.Active?player.Flow:null;
+                int id=current!=null && current.SurfaceProfile?(current.SurfaceProfile.SkinOnly?1:2):0;
                 int selected=EditorGUILayout.Popup("Compare aura",id,Choices);
                 if(selected!=id)
                 {
-                    ClearLive();
-                    if(selected>0)
-                    {
-                        live=player.Flow;
-                        live.SetSurface(Profile(selected));
-                    }
+                    live=current;
+                    live.SetSurface(Profile(selected));
                 }
             }
-            if(live!=null && !live.IsDisposed)
+            if(player && player.Active)
             {
-                live.RegionView=EditorGUILayout.Toggle("Show region masks",live.RegionView);
-                if(live.SurfaceProfile && live.SurfaceProfile.SkinOnly)
-                    live.HideTrails=!EditorGUILayout.Toggle("Movement trails",!live.HideTrails);
-                Lift(live);
-                if(GUILayout.Button("Restore original"))ClearLive();
+                var current=player.Flow;
+                EditorGUI.BeginChangeCheck();
+                current.RegionView=EditorGUILayout.Toggle("Show region masks",current.RegionView);
+                bool masksChanged=EditorGUI.EndChangeCheck();
+                if(Lift(current) || masksChanged)live=current;
+                if(live!=null && GUILayout.Button("Restore default"))ClearLive();
             }
         }
         [MenuItem("Tools/Windrunner/Wind Preview")]
         static void Open()=>GetWindow<WindPreview>("Wind preview");
         void OnEnable()
         {
-            minSize=new Vector2(570,680);
+            minSize=new Vector2(555,660);
             EditorApplication.playModeStateChanged+=Mode;
         }
         void Mode(PlayModeStateChange state)=>CloseStage();
@@ -415,7 +413,7 @@ namespace AirflowPrototype.Editor
                 Event.current.Use();
                 Repaint();
             }
-            EditorGUILayout.LabelField($"AirPower {stage.flow.Power:P0}   •   {stage.flow.SurfaceCount} layers   •   {stage.flow.TrailVertices} trail vertices   •   {stage.flow.Particles} wisps   •   {stage.drawTime:0} μs CPU");
+            EditorGUILayout.LabelField($"AirPower {stage.flow.Power:P0}    •    {stage.flow.SurfaceCount} surface layers    •    {stage.flow.Particles} wisps    •    {stage.drawTime:0} μs CPU");
             stage.move=(WindMove)GUILayout.Toolbar((int)stage.move,new[]{"Idle","Run","Sprint","Jump","Sling","Fall","Air Dash"});
             using(new EditorGUILayout.HorizontalScope())
             {
@@ -453,8 +451,6 @@ namespace AirflowPrototype.Editor
                 if(Lift(stage.flow)){stage.Tick(0);Repaint();}
                 if(choice==1 && stage.Outfit)
                 {
-                    bool trails=EditorGUILayout.Toggle("Movement trails",!stage.flow.HideTrails);
-                    if(trails==stage.flow.HideTrails){stage.flow.HideTrails=!trails;stage.Tick(0);Repaint();}
                     using(new EditorGUILayout.HorizontalScope())
                     {
                         bool hood=stage.Outfit.Current==ThiefAppearance.Outfit.HoodUp;

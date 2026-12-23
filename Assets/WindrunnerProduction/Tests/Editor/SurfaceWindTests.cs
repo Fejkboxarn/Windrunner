@@ -42,6 +42,33 @@ namespace Windrunner.Production.Tests
         }
 
         [Test]
+        public void PlayerUsesRuntimeSkinAndTheSameBrushForBothHandTrails()
+        {
+            var settings=Resources.Load("WindPresentation");
+            using var config=new SerializedObject(settings);
+            var skin=config.FindProperty("defaultSurface").objectReferenceValue;
+            Assert.IsNotNull(skin);
+            Call("RestoreDefault");
+            Tick(1);
+            Assert.AreSame(skin,Read<Object>("SurfaceProfile"));
+            Assert.Greater(Read<int>("SurfaceCount"),0);
+            Assert.Zero(Read<int>("Vertices"));
+            var trail=(Material)config.FindProperty("handTrail").objectReferenceValue;
+            Assert.IsTrue(trail && trail.shader.isSupported);
+            Assert.IsFalse(ShaderUtil.ShaderHasError(trail.shader));
+            using var profileData=new SerializedObject(skin);
+            var surface=(Material)profileData.FindProperty("material").objectReferenceValue;
+            Assert.IsTrue(surface.IsKeywordEnabled("_EXPOSED_SKIN"));
+            foreach(string k in new[]{"_Stroke","_Eddy"})
+            {
+                Assert.IsNotNull(surface.GetTexture(k));
+                Assert.AreSame(surface.GetTexture(k),trail.GetTexture(k));
+            }
+            foreach(string path in AssetDatabase.GetDependencies(AssetDatabase.GetAssetPath(settings)))
+                if(path.StartsWith("Assets/"))StringAssert.DoesNotContain("/Editor/",path);
+        }
+
+        [Test]
         public void AuthoringDataCoversBothHoodsAndMultiMaterialSkin()
         {
             var m=AssetDatabase.LoadAssetAtPath<Material>(Root+"SurfaceWind.mat");
@@ -161,7 +188,7 @@ namespace Windrunner.Production.Tests
         [Test]
         public void SkinOnlyIslandsExcludeSleevesGlovesAndClothAcrossOutfits()
         {
-            var skin=AssetDatabase.LoadMainAssetAtPath(Root+"SkinWind.asset");
+            var skin=AssetDatabase.LoadMainAssetAtPath("Assets/AirflowPrototype/Runtime/Wind/SurfaceWind/SkinWind.asset");
             Assert.IsNotNull(skin);
             Call("SetSurface",skin);
             Assert.AreEqual(5,Copies().Length);
@@ -228,7 +255,7 @@ namespace Windrunner.Production.Tests
         [Test]
         public void LiftIsBoundedPowerScaledAndTemporaryWithFlatDiagnosticAndBackup()
         {
-            var skin=AssetDatabase.LoadMainAssetAtPath(Root+"SkinWind.asset");
+            var skin=AssetDatabase.LoadMainAssetAtPath("Assets/AirflowPrototype/Runtime/Wind/SurfaceWind/SkinWind.asset");
             Call("SetSurface",skin);
             var arm=Copies().Single(c=>c.name.EndsWith("Thief_Main"));
             var block=new MaterialPropertyBlock();
@@ -262,57 +289,6 @@ namespace Windrunner.Production.Tests
             Assert.IsFalse(backup.IsKeywordEnabled("_EXPOSED_SKIN"));
             Assert.AreEqual(3,backup.GetFloat("_WindDepth"));
             Assert.AreEqual(5,Read<int>("SurfaceCount"));
-        }
-
-        [Test]
-        public void TrailsRequireMotionAndClearOnPowerLossTeleportAndProfileChange()
-        {
-            var skin=AssetDatabase.LoadMainAssetAtPath(Root+"SkinWind.asset");
-            var mat=AssetDatabase.LoadAssetAtPath<Material>(Root+"Slipstream.mat");
-            Assert.IsTrue(mat && mat.shader.isSupported && !ShaderUtil.ShaderHasError(mat.shader));
-            foreach(var texture in new[]{"_Eddy","_Stroke","_Fibres"})Assert.IsNotNull(mat.GetTexture(texture));
-            Call("SetSurface",skin);
-            int Count()=>Read<int>("TrailVertices");
-            void Run()
-            {
-                for(int i=0;i<20;i++)
-                {
-                    actor.transform.position+=Vector3.forward*(8f/60);
-                    Tick(1);
-                }
-                Assert.That(Count(),Is.InRange(4,512));
-            }
-            for(int i=0;i<30;i++)Tick(1);
-            Assert.Zero(Count(),"Idle pose");
-            Run();
-            int vertices=Count();
-            Tick(1,0);
-            Assert.AreEqual(vertices,Count());
-            foreach(string toggle in new[]{"RegionView","HideTrails"})
-            {
-                type.GetProperty(toggle).SetValue(flow,true);
-                Tick(1,0);
-                Assert.Zero(Count());
-                type.GetProperty(toggle).SetValue(flow,false);
-                Tick(1,0);
-                Assert.AreEqual(vertices,Count());
-            }
-            for(int i=0;i<30;i++)Tick(1);
-            Assert.Zero(Count(),"The wake must settle after stopping");
-            Run();
-            actor.transform.position+=Vector3.right*50;
-            Tick(1);
-            Assert.Zero(Count(),"No streak across a teleport");
-            Run();
-            Tick(0);
-            Assert.Zero(Count());
-            Run();
-            Call("Reset");
-            Assert.Zero(Count());
-            Run();
-            Call("SetSurface",profile);
-            Tick(1);
-            Assert.Zero(Count());
         }
 
         [Test]

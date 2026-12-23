@@ -1,4 +1,3 @@
-#if UNITY_EDITOR
 using System;
 using UnityEngine;
 
@@ -15,7 +14,6 @@ namespace AirflowPrototype
         public Texture2D paint;
     }
 
-    // Only selected on the disposable preview or an explicit Play Mode override.
     public sealed class SurfaceWindProfile : ScriptableObject
     {
         public Material material;
@@ -39,13 +37,6 @@ namespace AirflowPrototype
         [Range(-3,3)] public float alongHair=1.36f;
         [Tooltip("Extra gust applied to MC Hair at full AirPower. Zero leaves ordinary environment wind intact.")]
         [Range(0,2)] public float hairGust=1;
-        [Header("Movement trails")]
-        public Material trailMaterial;
-        [Range(0,2)] public float trailIntensity=1;
-        [Range(.35f,1.6f)] public float trailLength=1;
-        [Range(.3f,2)] public float trailWidth=1;
-        [Range(0,2)] public float trailCurl=1;
         public bool SkinOnly=>bindings!=null && bindings.Length>0 && bindings[0]?.region==SurfaceBinding.Region.Exposed;
     }
 }
-#endif

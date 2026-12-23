@@ -7,8 +7,8 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: Slipstream
-  m_Shader: {fileID: 4800000, guid: ff36798dc337d49478ef19e9f9e4e4a8, type: 3}
+  m_Name: HandCurrent
+  m_Shader: {fileID: 4800000, guid: d25b190f0ace9024d8a669a64be263f3, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -27,18 +27,16 @@ Material:
         m_Texture: {fileID: 2800000, guid: f43381c168657c442abb4187be54f988, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
-    - _Fibres:
-        m_Texture: {fileID: 2800000, guid: e1b971e31605df64ba08b2c160653e2d, type: 3}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
     - _Stroke:
         m_Texture: {fileID: 2800000, guid: 32c5e2862f9454546953eaa5d1c11092, type: 2}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _Speed: 0.72
+    - _Strength: 0.92
     m_Colors:
-    - _Tip: {r: 0.91, g: 1, b: 1, a: 1}
-    - _Wash: {r: 0.12999997, g: 0.77, b: 0.94, a: 1}
+    - _Tip: {r: 0.9, g: 0.99499995, b: 1, a: 1}
+    - _Wash: {r: 0.18999994, g: 0.78, b: 0.88, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

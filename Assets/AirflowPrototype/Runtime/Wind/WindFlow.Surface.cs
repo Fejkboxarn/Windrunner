@@ -1,4 +1,3 @@
-#if UNITY_EDITOR
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -12,22 +11,39 @@ namespace AirflowPrototype
     {
         readonly Animator surfaceRig;
         SurfaceLayer layer;
-        MovementTrails trails;
-        public int TrailVertices=>trails?.Vertices??0;
-        public bool HideTrails { get; set; }
         public SurfaceWindProfile SurfaceProfile=>layer?.Profile;
         public bool RegionView { get; set; }
         public float SurfaceClock=>layer?.Clock??0;
         public int SurfaceCount=>layer?.Visible??0;
         public float? PreviewLift { get; set; }
+        public bool IsDisposed { get; private set; }
+
+        void ClearPresentation()
+        {
+#if UNITY_EDITOR
+            studyStrips?.Dispose();
+            studyStrips=null;
+            study=null;
+#endif
+            layer?.Dispose();
+            layer=null;
+            RegionView=false;
+            PreviewLift=null;
+            Array.Clear(wisps,0,wisps.Length);
+            Particles=0;
+            emission=0;
+        }
+
+        public void RestoreDefault()=>SetSurface(p.defaultSurface);
+
         public void SetSurface(SurfaceWindProfile profile)
         {
             if(IsDisposed)return;
-            SetStudy(null);
+            ClearPresentation();
             if(!profile || !profile.material || !profile.material.shader.isSupported)return;
-            layer=new SurfaceLayer(surfaceRig,profile);
-            if(surfaceRig && profile.SkinOnly && profile.trailMaterial && profile.trailMaterial.shader.isSupported)
-                trails=new MovementTrails(surfaceRig.transform,profile);
+            var candidate=new SurfaceLayer(surfaceRig,profile);
+            if(candidate.HasBindings)layer=candidate;
+            else candidate.Dispose();
         }
 
         // Mesh and bone palettes are shared. Do not write to original material slots or
@@ -35,6 +51,7 @@ namespace AirflowPrototype
         sealed class SurfaceLayer : IDisposable
         {
             public readonly SurfaceWindProfile Profile;
+            public bool HasBindings=>pairs.Count>0;
             public float Clock { get; private set; }
             public int Visible { get; private set; }
 
@@ -198,4 +215,3 @@ namespace AirflowPrototype
         }
     }
 }
-#endif

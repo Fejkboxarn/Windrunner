@@ -33,24 +33,12 @@ namespace AirflowPrototype
         Vector3 slip;
         public WindStudyProfile Study => study;
         public int StudyVertices => studyStrips?.Vertices ?? 0;
-        public bool IsDisposed { get; private set; }
 
         public void SetStudy(WindStudyProfile next)
         {
             if(IsDisposed)return;
-            layer?.Dispose();
-            layer=null;
-            trails?.Dispose();
-            trails=null;
-            HideTrails=false;
-            RegionView=false;
-            PreviewLift=null;
-            studyStrips?.Dispose();
-            studyStrips=null;
+            ClearPresentation();
             study=next;
-            System.Array.Clear(wisps,0,wisps.Length);
-            Particles=0;
-            emission=0;
             if(study && study.material)
             {
                 studyStrips=new WindStrips(hips,study.material);
@@ -61,8 +49,6 @@ namespace AirflowPrototype
 
         void ResetStudy()
         {
-            layer?.Reset();
-            trails?.Reset();
             if(studyStrips==null)return;
             beat=shed=0;
             spawn=0;

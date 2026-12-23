@@ -73,6 +73,7 @@ namespace AirflowPrototype
         private TrailRenderer _leftTrail;
         private TrailRenderer _rightTrail;
 
+        private Material _defaultTrail;
         private Material _runtimeMaterial;
 
         private float _emissionRemaining;
@@ -545,6 +546,16 @@ namespace AirflowPrototype
         {
             if (trailMaterial != null)
                 return trailMaterial;
+
+            if (_defaultTrail == null)
+            {
+                var presentation = Resources.Load<WindPresentation>("WindPresentation");
+                if (presentation != null)
+                    _defaultTrail = presentation.handTrail;
+            }
+
+            if (_defaultTrail != null && _defaultTrail.shader.isSupported)
+                return _defaultTrail;
 
             if (_runtimeMaterial != null)
                 return _runtimeMaterial;

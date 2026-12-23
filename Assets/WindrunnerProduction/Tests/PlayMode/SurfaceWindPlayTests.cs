@@ -35,6 +35,7 @@ namespace Windrunner.Production.Tests
             test.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
             InputSystem.settings=test;
             var keyboard=InputSystem.AddDevice<Keyboard>();
+            var mouse=InputSystem.AddDevice<Mouse>();
             float previous=Time.captureDeltaTime;
             const string dir="Logs/SurfaceWind/Game";
             try
@@ -58,7 +59,11 @@ namespace Windrunner.Production.Tests
                 var profile=AssetDatabase.LoadMainAssetAtPath("Assets/AirflowPrototype/Editor/SurfaceWind/SurfaceWind.asset");
                 Assert.IsNotNull(profile);
                 void Apply(Object value)=>flow.GetType().GetMethod("SetSurface").Invoke(flow,new object[]{value});
-                Assert.IsNull(Read<Object>("SurfaceProfile"));
+                var skin=AssetDatabase.LoadMainAssetAtPath("Assets/AirflowPrototype/Runtime/Wind/SurfaceWind/SkinWind.asset");
+                Assert.IsNotNull(skin);
+                Assert.AreSame(skin,Read<Object>("SurfaceProfile"));
+                Assert.AreEqual(3,Read<int>("SurfaceCount"));
+                Assert.Zero(Read<int>("Vertices"));
                 var main=rig.GetComponentsInChildren<SkinnedMeshRenderer>().Single(r=>r.name=="Thief_Main");
                 var originals=main.sharedMaterials;
                 Apply(profile);
@@ -91,9 +96,7 @@ namespace Windrunner.Production.Tests
                 Call(power,"Refill");
                 yield return null;
                 Assert.AreEqual(5,Read<int>("SurfaceCount"));
-                var skin=AssetDatabase.LoadMainAssetAtPath("Assets/AirflowPrototype/Editor/SurfaceWind/SkinWind.asset");
-                Assert.IsNotNull(skin);
-                Apply(skin);
+                flow.GetType().GetMethod("RestoreDefault").Invoke(flow,null);
                 yield return null;
                 yield return null;
                 Assert.AreEqual(3,Read<int>("SurfaceCount"));
@@ -117,26 +120,9 @@ namespace Windrunner.Production.Tests
                 yield return null;
                 overlay.GetPropertyBlock(block);
                 Assert.AreEqual(.016f*Read<float>("Power"),block.GetVector("_Lift").x,.00001f);
-                bool reel=Environment.GetEnvironmentVariable("WINDRUNNER_TRAIL_REEL")=="1";
-                const string game="Logs/WindTrails/Game";
-                if(reel)Directory.CreateDirectory(game);
-                // Allow deceleration and the tail from the first traversal to finish.
-                for(int i=0;i<90;i++)yield return null;
-                Assert.Zero(Read<int>("TrailVertices"));
-                for(int f=0;f<120;f++)
-                {
-                    if(f==0 || f==48 || f==86)InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.W));
-                    if(f==30)InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.W,Key.D));
-                    if(f==68)InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.W,Key.A));
-                    yield return null;
-                    if(f>15)Assert.Greater(Read<int>("TrailVertices"),0);
-                    if(reel && f%2==0)SurfaceFrame(cam,$"{game}/{f/2:000}.png");
-                }
-                InputSystem.QueueStateEvent(keyboard,new KeyboardState());
                 Call(power,"Spend",Prop<float>(power,"Current"));
                 yield return null;
                 Assert.Zero(Read<int>("SurfaceCount"));
-                Assert.Zero(Read<int>("TrailVertices"));
                 Call(power,"Refill");
                 yield return null;
                 Assert.AreEqual(3,Read<int>("SurfaceCount"));
@@ -144,15 +130,19 @@ namespace Windrunner.Production.Tests
                 CollectionAssert.AreEqual(originals,main.sharedMaterials);
                 Apply(null);
                 yield return null;yield return null;
-                Assert.Zero(Read<int>("TrailVertices"));
                 Assert.Greater(Read<int>("Vertices"),0);
                 Assert.IsFalse(rig.GetComponentsInChildren<SkinnedMeshRenderer>(true).Any(r=>r.name.StartsWith("Surface wind")));
                 CollectionAssert.AreEqual(originals,main.sharedMaterials);
+                flow.GetType().GetMethod("RestoreDefault").Invoke(flow,null);
+                yield return null;
+                Assert.AreSame(skin,Read<Object>("SurfaceProfile"));
+                yield return VerifyImpactTrails(deck,player,OnPlayer("AirSlingController"),keyboard,mouse,cam);
                 Debug.Log($"SW GAME {cam.name} fov={cam.fieldOfView} character delta={Vector3.Distance(origin,player.transform.position):F2}");
             }
             finally
             {
                 Time.captureDeltaTime=previous;
+                InputSystem.RemoveDevice(mouse);
                 InputSystem.RemoveDevice(keyboard);
                 InputSystem.settings=settings;
                 settings.hideFlags=oldFlags;
@@ -163,6 +153,88 @@ namespace Windrunner.Production.Tests
             var prior=SceneManager.GetActiveScene();
             SceneManager.SetActiveScene(SceneManager.CreateScene("Surface wind teardown"));
             yield return SceneManager.UnloadSceneAsync(prior);
+        }
+
+        static IEnumerator VerifyImpactTrails(Component deck,Component player,Component sling,Keyboard keys,Mouse mouse,Camera cam)
+        {
+            var owner=player.GetComponentInChildren(Type.GetType("AirflowPrototype.PlayerHandAirTrails, Assembly-CSharp",true),true);
+            Assert.IsNotNull(owner);
+            var trails=player.GetComponentsInChildren<TrailRenderer>(true).Where(r=>r.name.EndsWith("Hand Air Trail")).ToArray();
+            Assert.AreEqual(2,trails.Length);
+            // Non-emitting trails can store many points with entirely degenerate triangles.
+            float Area(TrailRenderer trail)
+            {
+                var baked=new Mesh();
+                try
+                {
+                    trail.BakeMesh(baked,cam,false);
+                    var pts=baked.vertices;
+                    var idx=baked.triangles;
+                    float area=0;
+                    for(int k=0;k<idx.Length;k+=3)
+                        area+=Vector3.Cross(pts[idx[k+1]]-pts[idx[k]],pts[idx[k+2]]-pts[idx[k]]).magnitude;
+                    return area*.5f;
+                }
+                finally{ Object.Destroy(baked); }
+            }
+            foreach(var trail in trails)
+            {
+                Assert.IsFalse(trail.emitting);
+                Assert.Zero(Area(trail));
+            }
+            int impacts=0;
+            Action impact=()=>impacts++;
+            var started=owner.GetType().GetEvent("SlingImpactTrailsStarted");
+            started.AddEventHandler(owner,impact);
+            try
+            {
+                Call(deck,"StageSling",false);
+                for(int i=0;i<22;i++)yield return null;
+                InputSystem.QueueStateEvent(keys,new KeyboardState(Key.Space));
+                yield return null;
+                InputSystem.QueueStateEvent(keys,new KeyboardState());
+                for(int i=0;i<5;i++)yield return null;
+                InputSystem.QueueStateEvent(mouse,new MouseState().WithButton(MouseButton.Right,true));
+                yield return null;yield return null;
+                Assert.IsTrue(Prop<bool>(sling,"IsCharging"));
+                for(int i=0;i<90 && !Prop<bool>(sling,"IsPerfectWindow");i++)yield return null;
+                Assert.IsTrue(Prop<bool>(sling,"IsPerfectWindow"));
+                Assert.IsTrue(trails.All(r=>!r.emitting));
+                InputSystem.QueueStateEvent(mouse,new MouseState());
+                for(int i=0;i<180 && impacts==0;i++)yield return null;
+                Assert.AreEqual(1,impacts);
+                var ink=AssetDatabase.LoadAssetAtPath<Material>("Assets/AirflowPrototype/Runtime/Wind/HandCurrent.mat");
+                Assert.IsTrue(ink && ink.shader.isSupported && ink.GetTexture("_Stroke") && ink.GetTexture("_Eddy"));
+                foreach(var trail in trails)
+                {
+                    Assert.AreSame(ink,trail.sharedMaterial);
+                    Assert.IsTrue(trail.emitting);
+                    Assert.AreEqual(LineTextureMode.Stretch,trail.textureMode);
+                    Assert.AreEqual(.085f,trail.startWidth,.0001f);
+                    Assert.AreEqual(1.1f,trail.time,.0001f);
+                    Assert.Zero(trail.endColor.a);
+                }
+                float start=Time.unscaledTime;
+                bool painted=false;
+                while(trails[0].emitting && Time.unscaledTime-start<2f)
+                {
+                    yield return null;
+                    if(!painted && trails.All(r=>r.positionCount>3))
+                        painted=trails.All(r=>Area(r)>0);
+                }
+                Assert.IsTrue(painted,"Both hands must draw visible geometry after impact.");
+                Assert.IsTrue(trails.All(r=>!r.emitting));
+                // Emission counts real seconds. Allow the renderer its full scaled lifetime too.
+                float stop=Time.unscaledTime;
+                yield return new WaitForSeconds(trails[0].time+.15f);
+                while(Time.unscaledTime-stop<trails[0].time+.15f)yield return null;
+                foreach(var trail in trails)Assert.Zero(Area(trail));
+                Assert.AreEqual(1,impacts);
+            }
+            finally
+            {
+                started.RemoveEventHandler(owner,impact);
+            }
         }
 
         static void SurfaceFrame(Camera camera,string path)
