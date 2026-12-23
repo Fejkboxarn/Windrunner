@@ -171,6 +171,7 @@ namespace Windrunner.Production.Animation
         // Per character. Resuming a charge or cancelling it must not consume a hand.
         private bool castLeft;
         private CastUpperBodyPose castPose;
+        public FootGroundingSolver Grounding { get; private set; }
         private int CastSlot(FeedbackKey key, int fallback)
         {
             if (!castLeft || (key != FeedbackKey.CastChargeStarted && key != FeedbackKey.CastReleased))
@@ -302,6 +303,12 @@ namespace Windrunner.Production.Animation
                     standaloneGraph = new GroundOnlyPipelineRuntime(animator,
                         profile.standaloneGroundProfile, profile.standaloneActionProfile, profile.previewOriginalTiming,
                         composeFinalPose: castPose.Connect);
+                    if (profile.footGrounding && animator.isHuman)
+                    {
+                        var controller = animator.GetComponentInParent<CharacterController>();
+                        Grounding = new FootGroundingSolver(animator, profile.footGrounding,
+                            controller ? controller.transform : animator.transform, controller ? controller.slopeLimit : 50f);
+                    }
                 }
                 else
                 {
@@ -324,7 +331,9 @@ namespace Windrunner.Production.Animation
             }
         }
 
-        public void Evaluate(in WindrunnerMotionFrame motion)
+        public void Evaluate(in WindrunnerMotionFrame motion) => Evaluate(in motion, true);
+
+        public void Evaluate(in WindrunnerMotionFrame motion, bool allowGrounding)
         {
             if (disposed || motion.FrameId == lastFrameId) return;
             lastFrameId = motion.FrameId;
@@ -359,6 +368,14 @@ namespace Windrunner.Production.Animation
                 {
                     castPose.Update(in motion, standaloneGraph.ActiveAction, standaloneGraph.DebugIsolateLocomotion);
                     standaloneGraph.Evaluate(in ground,motion.HorizontalSpeed);
+                    if (Grounding != null)
+                    {
+                        bool blocked = !allowGrounding || motion.Slinging ||
+                            standaloneGraph.ActiveAction == "DoubleJumpFlip" || DebugIsolateLocomotion;
+                        if (motion.Grounded && !motion.JumpStarted && !blocked)
+                            Grounding.FollowSurface(motion.DeltaTime);
+                        else Grounding.Reset();
+                    }
                 }
                 else
                 {
@@ -388,6 +405,7 @@ namespace Windrunner.Production.Animation
         public void StopPortable()
         {
             castPose = null;
+            Grounding = null;
             if (standaloneGraph != null)
             {
                 try { standaloneGraph.Dispose(); }

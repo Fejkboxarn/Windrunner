@@ -8,6 +8,9 @@ namespace PortableAnimation
     {
         [Header("Ground Probes")]
         [SerializeField] private LayerMask groundLayers = ~0;
+        [Tooltip("Ignore surfaces further above or below the animated sole than this distance, in metres.")]
+        [SerializeField, Range(.02f,.25f)] private float surfaceReach = .18f;
+        public float SurfaceReach => Mathf.Clamp(surfaceReach, .02f, .25f);
         [SerializeField, Min(0.1f)] private float probeHeight = 0.65f;
         [SerializeField, Min(0.1f)] private float probeDistance = 1.8f;
         [SerializeField, Range(-0.1f, 0.3f)] private float ankleHeight = 0.075f;
@@ -37,6 +40,9 @@ namespace PortableAnimation
         [Tooltip("Saved in foot-bone local space. Calibrate in an editor rest/idle pose, then fine-tune local offsets below.")]
         [SerializeField] private ShoeSupportCalibration leftSupportCalibration;
         [SerializeField] private ShoeSupportCalibration rightSupportCalibration;
+        [Tooltip("Sole up in each ankle's local axes. Leave zero for pitch-only leveling.")]
+        [SerializeField] private Vector3 leftSoleUp, rightSoleUp;
+        public Vector3 SoleUp(bool left) => left ? leftSoleUp : rightSoleUp;
         [SerializeField] private Vector3 leftToeTipLocalAdjustment;
         [SerializeField] private Vector3 rightToeTipLocalAdjustment;
         [SerializeField] private Vector3 leftHeelTipLocalAdjustment;

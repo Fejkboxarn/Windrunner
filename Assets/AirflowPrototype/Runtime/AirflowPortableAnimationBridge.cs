@@ -23,6 +23,7 @@ namespace AirflowPrototype
 
         private WindrunnerAnimationSession session;
         private AirCaster caster;
+        private PlayerWaterSwim swim;
         private IFeedbackService connectedFeedback;
         private IFeedbackService boundFeedback;
         private bool hasFeedbackBinding;
@@ -120,6 +121,7 @@ namespace AirflowPrototype
         {
             if (session != null) return;
             caster = motor ? motor.GetComponent<AirCaster>() : null;
+            swim = motor ? motor.GetComponent<PlayerWaterSwim>() : null;
             session = new WindrunnerAnimationSession(humanoidAnimator, profile,
                 Array.Empty<Behaviour>(), motor != null ? motor.transform : transform);
             session.MontageSignalRaised += OnMontageSignal;
@@ -250,7 +252,8 @@ namespace AirflowPrototype
             if (hadActionAtEvaluation && PortableActive && !session.HasActiveStandaloneAction)
                 RecoverAbilityPresentation(false);
             hadActionAtEvaluation = session.HasActiveStandaloneAction;
-            session.Evaluate(in frame);
+            session.Evaluate(in frame, (!swim || !swim.IsSwimming) &&
+                motor.Displacement.LastPhase == PlayerMovementPhase.Locomotion);
         }
 
         private void OnMontageSignal(MontageSignal signal)

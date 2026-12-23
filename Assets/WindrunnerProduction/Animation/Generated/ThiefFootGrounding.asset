@@ -1,0 +1,70 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa60c5eb3e6bfba4897cad4a68affcf6, type: 3}
+  m_Name: ThiefFootGrounding
+  m_EditorClassIdentifier: PortableAnimation.Runtime::PortableAnimation.FootGroundingProfile
+  groundLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  surfaceReach: 0.18
+  leftSoleUp: {x: 0, y: -0.557, z: -0.830}
+  rightSoleUp: {x: 0, y: -0.557, z: -0.830}
+  probeHeight: 0.22
+  probeDistance: 0.45
+  ankleHeight: 0.075
+  estimateSolesFromToes: 1
+  toeForwardFraction: 0.62
+  soleDepth: 0.025
+  soleClearance: 0.004
+  leftSoleLocalAdjustment: {x: 0, y: 0, z: 0}
+  rightSoleLocalAdjustment: {x: 0, y: 0, z: 0}
+  shoeSupportMode: 1
+  toeTipForwardMeters: 0.04
+  heelBackFromAnkleMeters: 0.1
+  heelTipHeightAdjustment: 0
+  leftSupportCalibration:
+    ToeLocal: {x: 0, y: 0.21135, z: 0.03006}
+    HeelLocal: {x: 0, y: 0.02616, z: 0.15430}
+    Valid: 1
+  rightSupportCalibration:
+    ToeLocal: {x: 0, y: 0.21135, z: 0.03006}
+    HeelLocal: {x: 0, y: 0.02616, z: 0.15430}
+    Valid: 1
+  leftToeTipLocalAdjustment: {x: 0, y: 0, z: 0}
+  rightToeTipLocalAdjustment: {x: 0, y: 0, z: 0}
+  leftHeelTipLocalAdjustment: {x: 0, y: 0, z: 0}
+  rightHeelTipLocalAdjustment: {x: 0, y: 0, z: 0}
+  supportLineLevelingStrength: 1
+  maxSupportLinePitchCorrection: 22
+  maximumDualGroundHeightDifference: 0.13
+  plantHeight: 0.028
+  releaseHeight: 0.083
+  maxHorizontalLock: 0.4
+  maxPlantVerticalSpeed: 2.5
+  maxPlantPlanarSpeed: 0.95
+  minimumPlantTime: 0.09
+  legIKStrength: 1
+  footWeightSpeed: 22
+  releaseWeightSpeed: 30
+  anchorTransitionSeconds: 0.08
+  velocityFilterSeconds: 0.06
+  maxReachFraction: 0.997
+  maxPelvisDrop: 0.085
+  maxPelvisRaise: 0.025
+  pelvisStrength: 1
+  pelvisSpeed: 0.9
+  forwardMetersPerSecond: 2.5
+  sidewaysMetersPerSecond: 1.8
+  jumpWindupSeconds: 0.62
+  jumpVelocity: 4.2
+  gravity: 9.5
+  maxTravelFromOrigin: 2.7

@@ -39,6 +39,8 @@ namespace Windrunner.Production.Animation
         [System.NonSerialized] public bool previewOriginalTiming;
         public GroundMotionProfile standaloneGroundProfile;
         public PortableCharacterActionProfile standaloneActionProfile;
+        [Tooltip("Optional calibrated boot contacts for the production rig. Leave empty to use the authored stride alone.")]
+        public FootGroundingProfile footGrounding;
 
         [Header("Legacy integrated profile chain (optional advanced mode)")]
         public WeaponPoseProfile weaponProfile;

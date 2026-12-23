@@ -24,6 +24,7 @@ namespace PortableAnimation
             public Quaternion AnimatedFootRotation, DesiredFootRotation, LevelingDelta;
             public float ToeHeight, HeelHeight, Height;
             public float Weight, PlantAge, AnchorBlend, Cooldown;
+            public float SurfaceOffset, RestHeight;
             public float VerticalSpeed, PlanarSpeed;
             public FootSupportContact Contact;
             public RaycastHit ToeHit, HeelHit;
@@ -32,6 +33,8 @@ namespace PortableAnimation
 
         private readonly FootGroundingProfile settings;
         private readonly Transform root, pelvis;
+        private readonly Transform ignoreRoot;
+        private readonly float minimumNormalY;
         private readonly Leg left, right;
         private float pelvisOffset;
 
@@ -59,13 +62,16 @@ namespace PortableAnimation
         public FootSupportContact LeftContact => left.Contact;
         public FootSupportContact RightContact => right.Contact;
 
-        public FootGroundingSolver(Animator animator, FootGroundingProfile profile)
+        public FootGroundingSolver(Animator animator, FootGroundingProfile profile,
+            Transform owner = null, float slopeLimit = 90f)
         {
             if (animator == null || !animator.isHuman || animator.avatar == null ||
                 !animator.avatar.isValid || !animator.avatar.isHuman)
                 throw new InvalidOperationException("A valid Humanoid Avatar is required.");
             settings = profile ?? throw new ArgumentNullException(nameof(profile));
             root = animator.transform;
+            ignoreRoot = owner ? owner : root;
+            minimumNormalY = Mathf.Cos(Mathf.Clamp(slopeLimit,0,90) * Mathf.Deg2Rad);
             pelvis = animator.GetBoneTransform(HumanBodyBones.Hips);
             left = MakeLeg(animator, true, HumanBodyBones.LeftUpperLeg,
                 HumanBodyBones.LeftLowerLeg, HumanBodyBones.LeftFoot,
@@ -110,6 +116,8 @@ namespace PortableAnimation
             leg.Initialized = false;
             leg.Calibrated = false;
             leg.Weight = 0f;
+            leg.SurfaceOffset = 0f;
+            leg.ToeFound = leg.HeelFound = false;
             leg.Contact = FootSupportContact.None;
             leg.PlantAge = 0f;
             leg.Cooldown = 0f;
@@ -139,10 +147,92 @@ namespace PortableAnimation
             }
         }
 
+        // For in-place locomotion at variable motor speeds. Follow each animated
+        // contact vertically instead of dragging a world-space lock through a stride.
+        public void FollowSurface(float dt)
+        {
+            dt = Mathf.Clamp(dt, 0, .05f);
+            float drop = Mathf.Min(FollowFoot(left,dt), FollowFoot(right,dt));
+            pelvisOffset = Mathf.MoveTowards(pelvisOffset,
+                Mathf.Clamp(drop,-settings.MaxPelvisDrop,settings.MaxPelvisRaise) * settings.PelvisStrength,
+                settings.PelvisSpeed * dt);
+            if (pelvisOffset != 0) pelvis.position += Vector3.up * pelvisOffset;
+            ApplyLeg(left);
+            ApplyLeg(right);
+        }
+
+        private float FollowFoot(Leg leg, float dt)
+        {
+            if (!leg.Calibrated) Calibrate(leg);
+            var ankle = leg.Foot.position;
+            var rotation = leg.AnimatedFootRotation = leg.Foot.rotation;
+            leg.RawToe = ankle + rotation * leg.ToeLocal;
+            leg.RawHeel = ankle + rotation * leg.HeelLocal;
+            // Separate animation contact from terrain elevation. High swings
+            // must not plant just because they pass over a step.
+            // A pointed toe can skim the ground during the walking swing.
+            float lift = Mathf.Max(Mathf.Min(leg.RawHeel.y,leg.RawToe.y),
+                ankle.y-leg.RestHeight) - root.position.y;
+            float stance = 1 - Mathf.SmoothStep(0,1,Mathf.InverseLerp(settings.PlantHeight,settings.ReleaseHeight,lift));
+            leg.ToeFound = stance > 0 && Probe(leg,leg.RawToe,out leg.ToeHit)
+                && Mathf.Abs(leg.RawToe.y-leg.ToeHit.point.y) <= settings.SurfaceReach;
+            leg.HeelFound = stance > 0 && Probe(leg,leg.RawHeel,out leg.HeelHit)
+                && Mathf.Abs(leg.RawHeel.y-leg.HeelHit.point.y) <= settings.SurfaceReach;
+            bool support = leg.ToeFound || leg.HeelFound;
+            float goal = support ? stance * settings.IKStrength : 0;
+            leg.Weight = Mathf.MoveTowards(leg.Weight,goal,
+                dt * (goal > leg.Weight ? settings.FootWeightSpeed : settings.ReleaseWeightSpeed));
+            leg.Locked = support && leg.Weight > .5f;
+            var delta = Quaternion.identity;
+            float correction = 0;
+            if (support)
+            {
+                bool both = leg.ToeFound && leg.HeelFound &&
+                    Mathf.Abs(leg.ToeHit.point.y-leg.HeelHit.point.y) <= settings.MaximumDualGroundHeightDifference;
+                if (both)
+                {
+                    // Preserve authored roll-off at heel strike and toe-off.
+                    float flat = 1 - Mathf.SmoothStep(0,1,Mathf.InverseLerp(.035f,.105f,Mathf.Abs(leg.RawToe.y-leg.RawHeel.y)));
+                    Vector3 normal = (leg.ToeHit.normal + leg.HeelHit.normal).normalized;
+                    var soleUp = settings.SoleUp(leg.IsLeft);
+                    var tilt = soleUp.sqrMagnitude > .001f
+                        ? Quaternion.FromToRotation(rotation * soleUp,normal)
+                        : Quaternion.FromToRotation(Vector3.up,normal) *
+                          FootSupportGeometry.SupportLevelRotation(leg.RawHeel,leg.RawToe,Vector3.up,settings.MaxSupportLinePitchCorrection);
+                    delta = Quaternion.Slerp(Quaternion.identity,
+                        Quaternion.RotateTowards(Quaternion.identity,tilt,settings.MaxSupportLinePitchCorrection),
+                        flat * settings.SupportLineLevelingStrength);
+                }
+                float toe = leg.ToeFound ? leg.ToeHit.point.y - (ankle + delta * (leg.RawToe-ankle)).y : float.NegativeInfinity;
+                float heel = leg.HeelFound ? leg.HeelHit.point.y - (ankle + delta * (leg.RawHeel-ankle)).y : float.NegativeInfinity;
+                leg.Contact = both ? FootSupportContact.Both : toe > heel ? FootSupportContact.Toe : FootSupportContact.Heel;
+                leg.RawContact = toe > heel ? leg.RawToe : leg.RawHeel;
+                correction = Mathf.Clamp(Mathf.Max(toe,heel)+settings.SoleClearance,-settings.SurfaceReach,settings.SurfaceReach);
+            }
+            else leg.Contact = FootSupportContact.None;
+
+            float response = FootContactMath.ExponentialResponse(dt,.025f);
+            leg.SurfaceOffset = Mathf.Lerp(leg.SurfaceOffset,correction,response);
+            leg.LevelingDelta = Quaternion.Slerp(leg.LevelingDelta,delta,response);
+            leg.DesiredFootRotation = leg.LevelingDelta * rotation;
+            leg.AnkleTarget = ankle + Vector3.up * leg.SurfaceOffset;
+            leg.TargetSole = leg.RawContact + Vector3.up * leg.SurfaceOffset;
+            if (!support || leg.Weight<=0) return 0;
+
+            // Lower the hips only when the current bend cannot reach the floor.
+            var hip = leg.Thigh.position;
+            var knee = leg.Shin.position;
+            float reach = (Vector3.Distance(hip,knee)+Vector3.Distance(knee,ankle))*settings.MaxReachFraction;
+            var v = hip-leg.AnkleTarget;
+            float vertical = Mathf.Sqrt(Mathf.Max(0,reach*reach-v.x*v.x-v.z*v.z));
+            return Mathf.Max(-settings.MaxPelvisDrop,Mathf.Min(0,vertical-v.y)) * leg.Weight;
+        }
+
         private void Calibrate(Leg leg)
         {
             ShoeSupportCalibration saved = leg.IsLeft
                 ? settings.LeftSupportCalibration : settings.RightSupportCalibration;
+            bool calibrated = saved.Valid;
             if (!saved.Valid)
                 saved = FootSupportGeometry.Estimate(leg.Foot.position,
                     leg.Foot.rotation, leg.Toes == null ? Vector3.zero :
@@ -159,6 +249,15 @@ namespace PortableAnimation
             leg.HeelLocal = saved.HeelLocal + common + (leg.IsLeft
                 ? settings.LeftHeelTipLocalAdjustment :
                     settings.RightHeelTipLocalAdjustment);
+            // Saved offsets are in avatar metres. Estimated offsets already
+            // use posed world distances and must not be scaled a second time.
+            if (calibrated)
+            {
+                float scale = Mathf.Abs(root.lossyScale.y);
+                leg.ToeLocal *= scale;
+                leg.HeelLocal *= scale;
+            }
+            leg.RestHeight = Vector3.ProjectOnPlane(leg.HeelLocal,leg.ToeLocal-leg.HeelLocal).magnitude;
             leg.LevelingDelta = Quaternion.identity;
             leg.Calibrated = true;
         }
@@ -375,8 +474,8 @@ namespace PortableAnimation
             for (int i = 0; i < count; i++)
             {
                 RaycastHit hit = leg.ProbeHits[i];
-                if (hit.collider == null ||
-                    hit.collider.transform.IsChildOf(root)) continue;
+                if (hit.collider == null || hit.normal.y < minimumNormalY ||
+                    hit.collider.transform.IsChildOf(ignoreRoot)) continue;
                 if (hit.distance >= nearest) continue;
                 nearest = hit.distance;
                 closestHit = hit;

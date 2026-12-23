@@ -32,8 +32,9 @@ namespace Windrunner.Production.Tests
             {
                 var chest=rig.GetBoneTransform(HumanBodyBones.Chest);
                 var center=chest.position-Vector3.up*.07f;
+                if(name.StartsWith("boots-"))center=rig.transform.position+Vector3.up*.17f;
                 var forward=Vector3.ProjectOnPlane(name.StartsWith("seq-")?rig.transform.forward:chest.forward,Vector3.up).normalized;
-                camera.transform.position=center-Quaternion.Euler(0,view,0)*forward*distance+Vector3.up*.32f;
+                camera.transform.position=center-Quaternion.Euler(0,view,0)*forward*distance+Vector3.up*(name.StartsWith("boots-")?.035f:.32f);
                 camera.transform.LookAt(center);
                 camera.targetTexture=rt;
                 camera.Render();
@@ -95,6 +96,41 @@ namespace Windrunner.Production.Tests
                     }
                 }
                 for(int i=0;i<35;i++)yield return null;
+                var bridge = (Behaviour)OnPlayer("AirflowPortableAnimationBridge");
+                var animation=(Windrunner.Production.Animation.WindrunnerAnimationSession)bridge.GetType()
+                    .GetField("session",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).GetValue(bridge);
+                var feet=animation.Grounding;
+                Assert.NotNull(feet);
+                Assert.IsTrue(feet.LeftPlanted && feet.RightPlanted);
+                var boots=rig.GetComponentsInChildren<SkinnedMeshRenderer>(true).Single(x=>x.name=="Thief_Main");
+                var deckSurface=deck.transform.Find("Acceptance deck").GetComponent<Collider>().bounds.max.y;
+                float BootClearance()
+                {
+                    var mesh=new Mesh();
+                    try
+                    {
+                        boots.BakeMesh(mesh);
+                        var vertices=mesh.vertices.Select(v=>boots.transform.TransformPoint(v)).ToArray();
+                        foreach(var bone in new[]{HumanBodyBones.LeftFoot,HumanBodyBones.RightFoot})
+                        {
+                            var foot=rig.GetBoneTransform(bone);
+                            float min=vertices.Where(v=>(v-foot.position).sqrMagnitude<.1f).Min(v=>v.y)-deckSurface;
+                            if(!animation.DebugIsolateLocomotion)
+                                Assert.Less(Mathf.Abs(min),.018f,$"{bone} boot clearance {min}m");
+                        }
+                        return vertices.Min(v=>v.y)-deckSurface;
+                    }
+                    finally { Object.Destroy(mesh); }
+                }
+                float corrected=BootClearance();
+                CaptureWeapons("boots-grounded",rig,158,1.67f);
+                animation.DebugIsolateLocomotion=true;
+                for(int i=0;i<3;i++)yield return null;
+                float uncorrected=BootClearance();
+                CaptureWeapons("boots-original",rig,158,1.67f);
+                Debug.Log($"BOOT visible mesh scale {rig.transform.lossyScale} before {uncorrected:F4} after {corrected:F4}");
+                animation.DebugIsolateLocomotion=false;
+                for(int i=0;i<20;i++)yield return null;
                 Check(false);
                 CaptureWeapons("hands",rig,155);
                 bool record=Environment.GetEnvironmentVariable("WINDRUNNER_CAPTURE_GESTURES")=="1";
@@ -199,7 +235,6 @@ namespace Windrunner.Production.Tests
                 Assert.Greater(Vector3.Dot(wrist.position-chest.position,chest.forward)-chamber,.26f);
                 for(int i=0;i<65;i++){Frame("arc",-110,3.4f);yield return null;}
 
-                var bridge = (Behaviour)OnPlayer("AirflowPortableAnimationBridge");
                 var targets=Prop<Transform>(deck,"Targets");
                 var template=targets.Cast<Transform>().First(t=>t.name.StartsWith("Acceptance Air Node"));
                 var dash=OnPlayer("AirDash");
@@ -280,6 +315,7 @@ namespace Windrunner.Production.Tests
                     for(int i=0;i<22;i++) yield return null;
                     KeyState(Key.Space);yield return null;KeyState();
                     for(int i=0;i<5;i++)yield return null;
+                    Assert.Zero(feet.LeftWeight+feet.RightWeight,"Jump must release both feet.");
                     Check(preferred);
                     if (preferred) CaptureWeapons("jump",rig,22);
                     InputSystem.QueueStateEvent(mouse,new MouseState().WithButton(MouseButton.Right,true));
