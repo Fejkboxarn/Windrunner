@@ -18,6 +18,7 @@ namespace Windrunner.Production.Tests
             var actor = Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Thief/Thief.prefab"));
             var fixture = new GameObject("Disposable wind");
             var profile = ScriptableObject.CreateInstance<FoliageEnvironmentProfile>();
+            var baked = new Mesh();
             float previous = Time.captureDeltaTime;
             try
             {
@@ -44,12 +45,22 @@ namespace Windrunner.Production.Tests
                 Assert.AreEqual(7.5f * profile.windStrength, wind.main, .001f);
                 Assert.Greater(Vector3.Dot(wind.GetWindDirection(), Vector3.right), .999f);
                 var bones = hood.SerializeData.rootBones;
+                var fabric = actor.GetComponentsInChildren<SkinnedMeshRenderer>().Single(x => x.name == "Thief_CapeON");
+                Vector3[] Points()
+                {
+                    fabric.BakeMesh(baked);
+                    return baked.vertices.Select(v => actor.transform.InverseTransformPoint(fabric.transform.TransformPoint(v))).ToArray();
+                }
+                Vector3[] initial = null, reversed = null;
                 CollectionAssert.AreEquivalent(new[] { "Hood_Back", "Hood_L", "Hood_R", "Hood_R.001" }, bones.Select(b => b.name));
                 var before = bones.ToDictionary(b => b, b => b.localRotation);
                 var peak = bones.ToDictionary(b => b, b => 0f);
                 int frame = 0;
                 void Measure()
                 {
+                    // Magica restores transforms before the next Update.
+                    if (initial == null) initial = Points();
+                    if (frame == 88 && reversed == null) reversed = Points();
                     foreach (var bone in bones)
                     {
                         if (frame == 0) before[bone] = bone.localRotation;
@@ -68,6 +79,23 @@ namespace Windrunner.Production.Tests
                 Assert.Greater(Vector3.Dot(wind.GetWindDirection(), Vector3.left), .999f);
                 foreach (var entry in peak) Debug.Log($"Wind motion {entry.Key.name} {entry.Value:F2} degrees");
                 foreach (var entry in peak) Assert.That(entry.Value, Is.InRange(2f, 35f), entry.Key.name);
+                Assert.NotNull(reversed);
+                float Displacement(int side)
+                {
+                    // The unanimated FBX faces local -Z. Exclude the front and collar.
+                    var peakMm = 0f;
+                    for (int i = 0; i < initial.Length; i++)
+                    {
+                        var v = initial[i];
+                        if (v.z < .02f || v.y < 1.46f) continue;
+                        if (side == 0 ? Mathf.Abs(v.x) > .04f : side*v.x < .065f) continue;
+                        peakMm = Mathf.Max(peakMm, 1000*Vector3.Distance(v, reversed[i]));
+                    }
+                    return peakMm;
+                }
+                Debug.Log($"FABRIC reversal mm {Displacement(-1):F2} {Displacement(0):F2} {Displacement(1):F2}");
+                foreach (int side in new[]{-1,0,1})
+                    Assert.That(Displacement(side), Is.InRange(16f, 60f), "Rear hood mesh motion in a sustained crosswind reversal");
                 volume.Settings.windStrength = .035f;
                 yield return null;
                 Assert.AreEqual(7.5f * .035f, wind.main, .001f);
@@ -167,6 +195,7 @@ namespace Windrunner.Production.Tests
             finally
             {
                 Time.captureDeltaTime = previous;
+                Object.Destroy(baked);
                 Object.Destroy(actor);
                 Object.Destroy(fixture);
                 Object.Destroy(profile);

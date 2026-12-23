@@ -11,6 +11,8 @@ using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using Windrunner.Production.Input;
+using Windrunner.Production.Animation;
+using Windrunner.Production.Feedback;
 using Windrunner.Production.Unity;
 using Object=UnityEngine.Object;
 
@@ -33,7 +35,7 @@ namespace Windrunner.Production.Tests
                 var chest=rig.GetBoneTransform(HumanBodyBones.Chest);
                 var center=chest.position-Vector3.up*.07f;
                 if(name.StartsWith("boots-"))center=rig.transform.position+Vector3.up*.17f;
-                var forward=Vector3.ProjectOnPlane(name.StartsWith("seq-")?rig.transform.forward:chest.forward,Vector3.up).normalized;
+                var forward=Vector3.ProjectOnPlane((name.StartsWith("seq-")||name.StartsWith("charge-"))?rig.transform.forward:chest.forward,Vector3.up).normalized;
                 camera.transform.position=center-Quaternion.Euler(0,view,0)*forward*distance+Vector3.up*(name.StartsWith("boots-")?.035f:.32f);
                 camera.transform.LookAt(center);
                 camera.targetTexture=rt;
@@ -51,6 +53,75 @@ namespace Windrunner.Production.Tests
                 Object.Destroy(copy);
                 Object.Destroy(camera.gameObject);
             }
+        }
+
+        [UnityTest]
+        public IEnumerator MovingChargeMatchesStationaryHandPose()
+        {
+            var profile=UnityEditor.AssetDatabase.LoadAssetAtPath<WindrunnerAnimationProfile>(
+                "Assets/WindrunnerProduction/Animation/Generated/WindrunnerAnimationProfile.asset");
+            var actor=Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Thief/Thief.prefab"));
+            actor.transform.position=Vector3.up*125;
+            var rig=actor.GetComponent<Animator>();
+            rig.cullingMode=AnimatorCullingMode.AlwaysAnimate;
+            var light=new GameObject("pose light").AddComponent<Light>();
+            light.type=LightType.Directional;
+            light.transform.rotation=Quaternion.Euler(35,165,0);
+            light.intensity=2;
+            try
+            {
+                var chest=rig.GetBoneTransform(HumanBodyBones.Chest);
+                var request=FeedbackRequest.At(actor.transform);
+                foreach(bool left in new[]{false,true})
+                {
+                    var hand=rig.GetBoneTransform(left?HumanBodyBones.LeftHand:HumanBodyBones.RightHand);
+                    var local=new Quaternion[60];
+                    var palm=new Quaternion[60];
+                    var where=new Vector3[60];
+                    foreach(float speed in new[]{0f,7.5f,15f})
+                    {
+                        using var actions=new FeedbackService(null,null,null,null,null,false);
+                        using var session=new WindrunnerAnimationSession(rig,profile,null);
+                        Assert.IsTrue(session.TryStartPortable(),session.LastError);
+                        session.BindFeedback(actions);
+                        int frame=0;
+                        void Step()
+                        {
+                            var state=new WindrunnerMotionFrame(frame++,1f/60,Vector3.forward*speed,
+                                speed,0,0,0,0,true,false,false,castDirection:Vector3.forward);
+                            session.Evaluate(in state);
+                        }
+                        if(left)actions.Publish(FeedbackKey.CastReleased,request);
+                        for(int i=0;i<80;i++)Step();
+                        if(speed>10)actions.Publish(FeedbackKey.DashStarted,request);
+                        actions.Publish(FeedbackKey.CastChargeStarted,request);
+                        for(int i=0;i<35;i++)Step();
+                        Assert.AreEqual(left?"CastChargeLeft":"CastCharge",session.ActiveMontage);
+                        float bend=0,orientation=0,offset=0;
+                        for(int i=0;i<60;i++)
+                        {
+                            Step();
+                            var rotation=Quaternion.Inverse(chest.rotation)*hand.rotation;
+                            var position=chest.InverseTransformPoint(hand.position);
+                            if(speed==0){local[i]=hand.localRotation;palm[i]=rotation;where[i]=position;}
+                            bend=Mathf.Max(bend,Quaternion.Angle(local[i],hand.localRotation));
+                            orientation=Mathf.Max(orientation,Quaternion.Angle(palm[i],rotation));
+                            offset=Mathf.Max(offset,Vector3.Distance(where[i],position));
+                        }
+                        Debug.Log($"CHARGE {hand.name} speed {speed:F1} bend {bend:F2} palm {orientation:F2} position {offset:F3}");
+                        Assert.Less(bend,10f,"Do not fold the charging wrist when locomotion takes over.");
+                        Assert.Less(orientation,15f,"Keep the palm oriented like the stationary charge relative to the chest.");
+                        Assert.Less(offset,.04f,"Keep the same casting chamber relative to the chest.");
+                        // Give Unity a new skinning frame for each preview.
+                        yield return null;
+                        Step();
+                        CaptureWeapons("charge-"+(left?"L":"R")+(int)speed,rig,-140,2.1f);
+                        CaptureWeapons("charge-back"+(left?"L":"R")+(int)speed,rig,15,2.1f);
+                    }
+                }
+            }
+            finally {Object.Destroy(actor);Object.Destroy(light.gameObject);}
+            yield return null;
         }
 
         [UnityTest]
@@ -256,6 +327,7 @@ namespace Windrunner.Production.Tests
                     InputSystem.QueueStateEvent(mouse,new MouseState().WithButton(MouseButton.Left,true));
                     for(int i=0;i<29;i++){Frame(group,angle,3.4f);yield return null;}
                     Assert.AreEqual("CastCharge"+suffix,Prop<string>(bridge,"ActiveAnimationAction"));
+                    CaptureWeapons("charge-game"+suffix+(moving?"Move":"Idle"),rig,-140,2.6f);
                     var hand=rig.GetBoneTransform(left?HumanBodyBones.LeftHand:HumanBodyBones.RightHand);
                     if(!moving)
                     {

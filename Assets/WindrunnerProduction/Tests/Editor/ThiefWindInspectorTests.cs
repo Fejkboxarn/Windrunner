@@ -8,6 +8,27 @@ namespace Windrunner.Production.Tests
     public sealed class ThiefWindInspectorTests
     {
         [Test]
+        public void RaisedHoodRetainsSourceGeometryAndSkinBindings()
+        {
+            SkinnedMeshRenderer Hood(string path) => AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Thief/" + path)
+                .GetComponentsInChildren<SkinnedMeshRenderer>(true).Single(r => r.name == "Thief_CapeON");
+            var source = Hood("Thief - GERG - FINAL.fbx");
+            var equipped = Hood("Thief.prefab");
+            var mesh = equipped.sharedMesh;
+            CollectionAssert.AreEqual(source.sharedMesh.vertices, mesh.vertices);
+            CollectionAssert.AreEqual(source.sharedMesh.triangles, mesh.triangles);
+            CollectionAssert.AreEqual(source.sharedMesh.uv, mesh.uv);
+            CollectionAssert.AreEqual(source.sharedMesh.bindposes, mesh.bindposes);
+            CollectionAssert.AreEqual(source.bones.Select(b => b.name), equipped.bones.Select(b => b.name));
+            Assert.IsTrue(equipped.sharedMaterials.All(m => m && m.shader));
+            var count = equipped.bones.Length;
+            var weights = mesh.boneWeights;
+            Assert.AreEqual(mesh.vertexCount, weights.Length);
+            Assert.IsTrue(weights.All(w => Mathf.Abs(w.weight0+w.weight1+w.weight2+w.weight3-1) < .001f &&
+                w.boneIndex0 < count && w.boneIndex1 < count && w.boneIndex2 < count && w.boneIndex3 < count));
+        }
+
+        [Test]
         public void RootInspectorResolvesAndClothEditsUndoIndependently()
         {
             var actor = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Thief/Thief.prefab"));

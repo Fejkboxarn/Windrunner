@@ -2329,7 +2329,7 @@ MonoBehaviour:
     angleRestorationConstraint:
       useAngleRestoration: 1
       stiffness:
-        value: 0.16
+        value: 0.14
         useCurve: 0
         curve:
           serializedVersion: 2
@@ -2360,7 +2360,7 @@ MonoBehaviour:
     angleLimitConstraint:
       useAngleLimit: 1
       limitAngle:
-        value: 11
+        value: 15
         useCurve: 0
         curve:
           serializedVersion: 2
@@ -2390,7 +2390,7 @@ MonoBehaviour:
     motionConstraint:
       useMaxDistance: 1
       maxDistance:
-        value: 0.011
+        value: 0.015
         useCurve: 0
         curve:
           serializedVersion: 2
@@ -2521,7 +2521,7 @@ MonoBehaviour:
       blend: 0.7
       synchronization: 0.7
       depthWeight: 0
-      movingWind: 0.12
+      movingWind: 0.21
     springConstraint:
       useSpring: 1
       springPower: 0.04
@@ -5260,6 +5260,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -8351430057115838613, guid: dda02ee15ad024441a345c93f0397a23, type: 3}
+      propertyPath: m_Mesh
+      value:
+      objectReference: {fileID: 4300000, guid: c956ef0ae5c33654e81896e3bb73efde, type: 2}
     - target: {fileID: -8351430057115838613, guid: dda02ee15ad024441a345c93f0397a23, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
