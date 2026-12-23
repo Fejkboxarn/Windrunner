@@ -7,9 +7,9 @@ namespace Windrunner.Production.Animation
     // The reach is measured from the animated shoulder. The back socket follows the chest.
     public struct DaggerArmPose
     {
-        public float weight, back, close;
+        public float weight, back, socketTipWeight, close;
         public bool finishRelease;
-        public Vector3 socket, offset, elbow, blade, gripOffset;
+        public Vector3 socket, offset, elbow, blade, gripOffset, torso;
         public Quaternion socketRotation, gripRotation, modelRotation;
     }
 
@@ -83,7 +83,10 @@ namespace Windrunner.Production.Animation
             var blade=basis*pose.blade.normalized;
             var back=chestRotation*pose.socketRotation*Vector3.up;
             var clearance=basis*new Vector3(left?-1:1,0,-.22f).normalized;
-            var edge=pose.back<.5f?Vector3.Slerp(blade,clearance,2*pose.back)
+            // Pickup has its own tip trajectory, independent of how fast the palm
+            // leaves the socket. Keep the outside clearance arc for re-sheathing.
+            var edge=pose.socketTipWeight>0 ? Vector3.Slerp(blade,back,pose.socketTipWeight) :
+                pose.back<.5f?Vector3.Slerp(blade,clearance,2*pose.back)
                 :Vector3.Slerp(clearance,back,2*pose.back-1);
             // Keep the handle across the palm, limiting flexion as the elbow opens.
             var across=Vector3.ProjectOnPlane(edge,lower).normalized;

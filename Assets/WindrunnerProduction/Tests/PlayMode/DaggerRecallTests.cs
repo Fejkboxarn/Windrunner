@@ -113,6 +113,20 @@ namespace Windrunner.Production.Tests
                     Assert.Zero((int)flow.GetType().GetProperty("Vertices").GetValue(flow),"Charging must leave the hand clear.");
                     float heldBend=Bend();
                     var priorHand=wrist.rotation;
+                    var shoulder=rig.GetBoneTransform(left?HumanBodyBones.LeftUpperArm:HumanBodyBones.RightUpperArm);
+                    Vector3 HandOffset()=>rig.transform.InverseTransformDirection(hand.position-shoulder.position);
+                    void CaptureStroke(int frame)
+                    {
+                        if(render && (label=="drawn" || label=="back"))
+                            CaptureWeapons($"seq-style-{label}-{frame:00}",rig,left?88:-165,left?5.3f:4f);
+                    }
+                    float highPoint=HandOffset().y,across=0,flightStep=0,followStep=0;
+                    if(!back)
+                    {
+                        Assert.Less(highPoint,-.30f,"Wind up low beside the hip.");
+                        Assert.Less(HandOffset().z,-.12f,"Start the serve behind the shoulder.");
+                    }
+                    CaptureStroke(0);
                     CaptureGrip(0);
                     Press(false);
                     bool away=false,caught=false,grasped=!back;
@@ -122,11 +136,15 @@ namespace Windrunner.Production.Tests
                     int catchFrame=0,flightFrames=0;
                     if(label=="toggle")Keys(Key.W);
                     var prior=blade.rotation;
+                    var gripRotation=blade.localRotation;
                     for(int i=0;i<(miss?190:110);i++)
                     {
                         yield return null;
+                        if(i<34)CaptureStroke(i+1);
                         if(!away && blade.parent!=player.transform)
                         {
+                            highPoint=Mathf.Max(highPoint,HandOffset().y);
+                            if(blade.parent==hand)gripRotation=blade.localRotation;
                             maxBend=Mathf.Max(maxBend,Bend());
                             bladeStep=Mathf.Max(bladeStep,Quaternion.Angle(prior,blade.rotation));
                             wristStep=Mathf.Max(wristStep,Quaternion.Angle(priorHand,wrist.rotation));
@@ -143,9 +161,25 @@ namespace Windrunner.Production.Tests
                         if(Prop<bool>(player,side+"InFlight"))
                         {
                             Assert.IsTrue(grasped,"The back draw must pass through the hand after release.");
-                            if(!away)awayAt=Time.time;
+                            if(!away)
+                            {
+                                // Launch runs in Update. This sample still has the last
+                                // LateUpdate wrist pose and zero elapsed flight time.
+                                awayAt=Time.time;
+                                Assert.Less(Quaternion.Angle(hand.rotation*gripRotation,blade.rotation),.5f,
+                                    "Departure must inherit the last held rotation.");
+                                bladeStep=Mathf.Max(bladeStep,Quaternion.Angle(prior,blade.rotation));
+                                wristStep=Mathf.Max(wristStep,Quaternion.Angle(priorHand,wrist.rotation));
+                            }
                             // Time input from actual departure, independent of the draw duration.
                             flightFrames++;
+                            if(flightFrames<=6)
+                            {
+                                across=Mathf.Max(across,(left?1:-1)*HandOffset().x);
+                                if(away)flightStep=Mathf.Max(flightStep,Quaternion.Angle(prior,blade.rotation));
+                                followStep=Mathf.Max(followStep,Quaternion.Angle(priorHand,wrist.rotation));
+                                priorHand=wrist.rotation;
+                            }
                             if(flightFrames==7 && miss)Object.Destroy(node.gameObject);
                             if(flightFrames==8 && toggle)Keys(label=="toggle"?new[]{Key.W,Key.Z}:new[]{Key.Z});
                             if(flightFrames==9 && toggle)Keys(label=="toggle"?new[]{Key.W}:Array.Empty<Key>());
@@ -184,10 +218,19 @@ namespace Windrunner.Production.Tests
                     }
                     // Fixed 60 Hz. Measure the actual bones and blade before free flight.
                     Debug.Log($"GRIP {label} hold={heldBend:F1} peak bend={maxBend:F1} wrist step={wristStep:F1} blade step={bladeStep:F1}");
+                    Debug.Log($"SWEEP {label} high={highPoint:F2} across={across:F2} flight step={flightStep:F1} follow wrist={followStep:F1}");
                     Assert.Less(heldBend,30f,"Charging should leave the wrist close to the forearm line.");
                     Assert.Less(maxBend,45f,"Avoid a folded wrist at pickup or during the swing.");
-                    Assert.Less(wristStep,80f,"The wrist must not reverse when the elbow extends.");
-                    Assert.Less(bladeStep,80f,"No sudden blade flip at pickup or before release.");
+                    Assert.Less(wristStep,45f,"The wrist must not reverse when the elbow extends.");
+                    Assert.Less(bladeStep,45f,"No sudden blade flip at pickup or before release.");
+                    Assert.Less(followStep,45f,"Keep the wrist continuous through the follow-through.");
+                    Assert.That(flightStep,Is.InRange(18f,21f),"Free spin starts from the final grip at 1150 degrees/sec.");
+                    if(back)Assert.Greater(highPoint,.35f,"Draw up over the shoulder.");
+                    else
+                    {
+                        Assert.Less(highPoint,.15f,"Serve from below shoulder height.");
+                        Assert.Greater(across,.26f,"Follow through across the body.");
+                    }
                     Assert.IsTrue(away && caught);
                     Assert.Less(gap,.11f);
                     Assert.Greater(distance,10);
@@ -202,6 +245,7 @@ namespace Windrunner.Production.Tests
                     if(node)Object.Destroy(node.gameObject);
                 }
                 yield return Throw(false,false,false,false,"drawn");
+                yield return Throw(true,false,false,false,"serveLeft");
                 Keys(Key.Z); yield return null;Keys();
                 for(int i=0;i<85;i++)yield return null;
                 yield return Throw(true,true,false,false,"back");

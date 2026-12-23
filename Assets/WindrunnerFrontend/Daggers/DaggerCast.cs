@@ -17,8 +17,8 @@ namespace Windrunner.Daggers
         public readonly bool Left;
         Phase phase;
         float graspAt, sweepAt, released, recallAt, duration, caught;
-        Vector3 launch, turn, axis, lateral;
-        Quaternion launchRotation, turnRotation, spinBase;
+        Vector3 launch, turn, axis, lateral, spinAxis;
+        Quaternion launchRotation, turnRotation;
         bool pickedUp;
         const float Draw=.135f, Grasp=.05f, Windup=.26f, Swing=.105f;
         public bool Done=>phase==Phase.Done;
@@ -56,7 +56,6 @@ namespace Windrunner.Daggers
             axis=direction.normalized;
             lateral=Vector3.Cross(Vector3.up,axis).normalized*side;
             if(lateral.sqrMagnitude<.5f)lateral=owner.right*side;
-            spinBase=Quaternion.LookRotation((Vector3.up+lateral*.32f).normalized,axis);
             // Only a committed release closes the gap. A tap still needs time to reach the back.
             graspAt=Mathf.Max(Time.time+Grasp,began+Draw);
             sweepAt=fromBack ? graspAt+(Windup-Draw) : Mathf.Max(Time.time,began+Swing);
@@ -71,12 +70,17 @@ namespace Windrunner.Daggers
             released=Time.time;
             launch=model.position;
             launchRotation=model.rotation;
+            // Continue from the actual grip. Pitch an overhead release or bank the
+            // low serve towards the target without snapping to a new flight pose.
+            spinAxis=Vector3.Cross(model.up,axis);
+            if(spinAxis.sqrMagnitude<.01f)spinAxis=fromBack?lateral*side:-Vector3.up*side;
+            spinAxis.Normalize();
             model.SetParent(owner,true);
             phase=Phase.Outbound;
             return true;
         }
 
-        Quaternion Spin(float age)=>Quaternion.AngleAxis(side*age*1150f,spinBase*Vector3.forward);
+        Quaternion Spin(float age)=>Quaternion.AngleAxis(age*1150f,spinAxis);
 
         public void Outbound(Vector3 point,float speed)
         {
@@ -86,7 +90,7 @@ namespace Windrunner.Daggers
             // Converge from the animated palm to the swept path, banking out on the throwing side.
             var path=Vector3.Lerp(launch+axis*(age*speed),point,t);
             model.SetPositionAndRotation(path+lateral*(.36f*4*t*(1-t)),
-                Spin(age)*Quaternion.Slerp(launchRotation,spinBase,Ease(age/.055f)));
+                Spin(age)*launchRotation);
         }
 
         public void Recall(Vector3 position)
@@ -155,10 +159,13 @@ namespace Windrunner.Daggers
             var pose=binding;
             float grasp=phase==Phase.Hold ? 0 : Ease(1+(Time.time-graspAt)/Grasp);
             if(fromBack && grasp<1)pose.socket+=hover*(1-grasp);
-            float attack=phase==Phase.Hold?0:Ease((Time.time-sweepAt)/Swing);
+            float swing=phase==Phase.Hold?0:Mathf.Clamp01((Time.time-sweepAt)/Swing);
+            float attack=Ease(swing);
             float reach=0;
             float recoil=phase==Phase.Recover?Time.time-caught:0;
-            float pickup=!fromBack ? 0 : phase==Phase.Hold ? 1 : 1-Ease((Time.time-graspAt)/(Windup-Draw));
+            // The hilt leaves the mount early in a single uninterrupted overhead stroke.
+            float stroke=phase==Phase.Hold ? 0 : Mathf.Clamp01((Time.time-graspAt)/(Windup-Draw+Swing));
+            float pickup=fromBack ? 1-Ease(stroke/.54f) : 0;
             float putAway=0;
             pose.weight=Ease(age/(fromBack?Draw:.12f));
             if(InFlight)
@@ -166,7 +173,7 @@ namespace Windrunner.Daggers
                 // Relinquish the arm to the current locomotion, even on a long miss.
                 float afterStrike=Time.time-released-.04f;
                 pose.finishRelease=afterStrike>=0;
-                float followWeight=1-Ease(afterStrike/.14f);
+                float followWeight=1-Ease((afterStrike-.025f)/.14f);
                 if(phase==Phase.Recall)
                 {
                     // Start near the last six metres. Bound the lead time for very short or long returns.
@@ -198,14 +205,38 @@ namespace Windrunner.Daggers
             pose.back=Mathf.Max(putAway,pickup);
             pose.close=phase==Phase.Recover ? Ease(recoil/.045f)*(1-Ease((recoil-.29f)/.075f)) :
                 InFlight ? 0 : (fromBack?grasp:1)*(1-Ease((attack-.74f)/.26f));
-            float follow=InFlight || phase==Phase.Recover ? Ease((Time.time-released)/.24f):0;
-            // Shoulder-relative targets in arm lengths. The low drawn wind-up opens
-            // sideways. A back draw clears the shoulder before the same forward snap.
-            var ready=fromBack?new Vector3(side*.53f,.45f,-.61f):new Vector3(side*.68f,-.45f,-.39f);
-            var sweep=new Vector3(side*.82f,fromBack ? .18f : -.39f,.21f);
-            var strike=new Vector3(side*.14f,.075f,.96f);
-            var goal=Vector3.Lerp(ready,strike,attack)+(sweep-(ready+strike)*.5f)*(4*attack*(1-attack));
-            goal=Vector3.Lerp(goal,new Vector3(-side*.18f,-.14f,.72f),follow);
+            float follow=InFlight || phase==Phase.Recover ? Mathf.Clamp01((Time.time-released)/.105f):0;
+            // Shoulder-relative arcs in arm lengths, mirrored for the selected hand.
+            // Carry momentum beyond release, then blend back into locomotion.
+            float coast=follow*(2-follow);
+            var catchPole=new Vector3(side*.93f,-.76f,-.64f);
+            float drive=fromBack?Ease((stroke-.42f)/.58f):attack;
+            Vector3 goal, edge, pole;
+            if(fromBack)
+            {
+                float arc=Mathf.Lerp(-.80f,1.44f,stroke*stroke);
+                float radius=Mathf.Lerp(.70f,.97f,Ease((stroke-.56f)/.44f));
+                goal=new Vector3(side*(.42f-.35f*stroke),radius*Mathf.Cos(arc),radius*Mathf.Sin(arc));
+                goal=Vector3.Lerp(goal,new Vector3(-side*.65f,-.58f,.44f),coast);
+                // Keep the tip trailing the rising hilt before turning it over the shoulder.
+                pose.socketTipWeight=1-Ease(stroke/.56f);
+                // Lead with a bent elbow before extending over the shoulder.
+                pole=Vector3.Lerp(new Vector3(side,.38f,.76f),catchPole,drive);
+                float turnOver=Ease((stroke-.41f)/.59f);
+                edge=Vector3.Slerp(new Vector3(side*.84f,-.48f,-.51f),new Vector3(side*.21f,.96f,-.12f),turnOver);
+            }
+            else
+            {
+                // Start behind the hip. Sweep out and up in a tilted plane and fold
+                // the forearm across the chest after the dagger leaves the hand.
+                float arc=Mathf.Lerp(-.94f,1.86f,swing*(.7f+.3f*swing));
+                float radius=Mathf.Lerp(.59f,.97f,attack);
+                goal=new Vector3(side*radius*Mathf.Cos(arc),Mathf.Lerp(-.70f,-.13f,swing*swing),radius*Mathf.Sin(arc));
+                goal=Vector3.Lerp(goal,new Vector3(-side*.88f,.28f,.42f),coast);
+                pole=Vector3.Lerp(new Vector3(side*.27f,-.31f,-1),new Vector3(side*.92f,-.80f,.04f),attack);
+                pole=Vector3.Lerp(pole,new Vector3(side*.45f,-.42f,1),coast);
+                edge=Vector3.Slerp(new Vector3(side*.76f,.63f,-.19f),new Vector3(side,.23f,.22f),attack);
+            }
             var receive=new Vector3(side*.40f,-.04f,.86f);
             if(phase==Phase.Recover)receive+=new Vector3(side*.08f,-.22f,-.31f)*Ease(recoil/.09f);
             // Bias the strike towards the locked aim and the catch towards the
@@ -222,16 +253,17 @@ namespace Windrunner.Daggers
                 receive=Quaternion.LookRotation(facing)*receive;
             }
             pose.offset=Vector3.Lerp(goal,receive,reach);
-            // Pass outside the ear and hood when drawing and returning to the back.
-            float clearance=Mathf.Sin(Mathf.PI*pose.back);
+            // The return keeps its own path around the hood.
+            float clearance=Mathf.Sin(Mathf.PI*putAway);
             pose.offset+=new Vector3(side*.48f,.64f,0)*clearance;
-            pose.elbow=Vector3.Lerp(new Vector3(side*.93f,-.76f,-.64f),new Vector3(side,1.3f,.62f),pose.back);
-            // Keep the elbow pole off the shoulder-to-hand axis as the arm folds back.
-            pose.elbow.z+=clearance*(putAway>0?1.5f:.42f);
-            // The high back draw clears to the outside of the shoulder. A forward
-            // blade here would cross the extending forearm and reverse the grip.
-            var readyEdge=fromBack?new Vector3(side,.06f,-.24f):new Vector3(side*.74f,.22f,.69f);
-            var edge=Vector3.Lerp(readyEdge,new Vector3(side*.6f,.8f,-.2f),attack);
+            pole=Vector3.Lerp(pole,catchPole,reach);
+            pose.elbow=Vector3.Lerp(pole,new Vector3(side,1.3f,.62f),pose.back);
+            pose.elbow.z+=clearance*1.5f;
+            // Uncoil the throwing shoulder ahead of the wrist. Give the torso
+            // back to the base clip before reaching out to catch.
+            var coil=fromBack?Vector3.zero:new Vector3(6,side*12,-side*7);
+            var finish=fromBack?new Vector3(9,-side*13,side*5):new Vector3(3,-side*22,side*8);
+            pose.torso=Vector3.Lerp(coil,finish,drive)*(pose.weight*(1-reach));
             pose.blade=Vector3.Lerp(edge,new Vector3(side*.74f,.64f,.15f),reach);
             return pose;
         }

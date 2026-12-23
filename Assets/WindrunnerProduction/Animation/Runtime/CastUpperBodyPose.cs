@@ -101,7 +101,9 @@ namespace Windrunner.Production.Animation
             var inverse = Quaternion.Inverse(basis);
             job.active = true;
             job.basis = basis;
-            job.torso = basis * Quaternion.Euler(-aim.y - 1.15f * breath, aim.x + .7f * drift * side, 0) * inverse;
+            var aimRotation = new Vector3(-aim.y - 1.15f * breath, aim.x + .7f * drift * side, 0);
+            var throwTurn = Vector3.ClampMagnitude(job.leftPose.torso + job.rightPose.torso, 25f);
+            job.torso = basis * Quaternion.Euler(aimRotation + throwTurn) * inverse;
             job.arm = basis * Quaternion.Euler(-2.2f * drift, side * 1.8f * pulse, side * 2.8f * breath) * inverse;
             job.wrist = basis * Quaternion.Euler(3.2f * pulse, side * 2.6f * drift, side * 4 * breath) * inverse;
             playable.SetJobData(job);
