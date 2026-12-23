@@ -20,6 +20,32 @@ namespace Windrunner.Production.Tests
 {
     public sealed partial class MainMenuFlowTests
     {
+        static void CaptureWindCamera(Camera camera,string label)
+        {
+            if(SystemInfo.graphicsDeviceType==UnityEngine.Rendering.GraphicsDeviceType.Null ||
+                Environment.GetEnvironmentVariable("WINDRUNNER_CAPTURE_WIND")!="1")return;
+            var old=camera.targetTexture;
+            var prior=RenderTexture.active;
+            var rt=RenderTexture.GetTemporary(1280,720,24);
+            var copy=new Texture2D(rt.width,rt.height,TextureFormat.RGB24,false);
+            try
+            {
+                camera.targetTexture=rt;
+                camera.Render();
+                RenderTexture.active=rt;
+                copy.ReadPixels(new Rect(0,0,rt.width,rt.height),0,0);
+                copy.Apply();
+                File.WriteAllBytes("Logs/WindGame-"+label+".png",copy.EncodeToPNG());
+            }
+            finally
+            {
+                RenderTexture.active=prior;
+                camera.targetTexture=old;
+                RenderTexture.ReleaseTemporary(rt);
+                Object.Destroy(copy);
+            }
+        }
+
         static void CaptureWeapons(string name, Animator rig, float view, float distance=3.3f)
         {
             if (SystemInfo.graphicsDeviceType==UnityEngine.Rendering.GraphicsDeviceType.Null) return;
@@ -350,20 +376,34 @@ namespace Windrunner.Production.Tests
                 if(wasHovering)hover.enabled=true;
                 Assert.Less(Vector3.Distance(rootPosition,player.transform.position),.05f);
                 float chamber=Vector3.Dot(wrist.position-chest.position,chest.forward);
+                var gameCamera=Prop<Camera>(caster,"ViewCamera");
+                CaptureWindCamera(gameCamera,"hold");
                 Check(true);
                 InputSystem.QueueStateEvent(mouse,new MouseState());
                 yield return null;yield return null;
                 var pulse=(Component)Object.FindObjectsByType(pulseType).Single();
-                var trail=pulse.GetComponentInChildren<TrailRenderer>();
-                Assert.Greater(trail.positionCount,0);
-                Assert.Less(Vector3.Distance(Prop<Vector3>(caster,"WindEmission"),trail.GetPosition(0)),.15f);
+                var wind=OnPlayer("WindPlayer");
+                Assert.IsTrue(Prop<bool>(wind,"Active"));
+                var flow=Prop<object>(wind,"Flow");
+                T ReadWind<T>(string property)=>(T)flow.GetType().GetProperty(property).GetValue(flow);
+                Assert.Greater(ReadWind<int>("SurfaceSamples"),0);
+                Assert.Greater(ReadWind<int>("Vertices"),0);
+                Assert.IsNull(pulse.GetComponentInChildren<TrailRenderer>());
+                Assert.Less(Vector3.Distance(wrist.position,ReadWind<Vector3>("LastMuzzle")),.15f);
+                int impacts=ReadWind<int>("Impacts");
                 Check(true);
                 CaptureWeapons("cast",rig,103,4.2f);
                 for(int i=0;i<11;i++){Frame("arc",-110,3.4f);yield return null;}
                 CaptureWeapons("palm",rig,-90,2.5f);
                 CaptureWeapons("palm-front",rig,180,2.5f);
                 Assert.Greater(Vector3.Dot(wrist.position-chest.position,chest.forward)-chamber,.26f);
-                for(int i=0;i<65;i++){Frame("arc",-110,3.4f);yield return null;}
+                for(int i=0;i<65;i++)
+                {
+                    if(i%4==0)CaptureWindCamera(gameCamera,"flight"+i.ToString("00"));
+                    Frame("arc",-110,3.4f);
+                    yield return null;
+                }
+                Assert.AreEqual(impacts+1,ReadWind<int>("Impacts"));
 
                 var targets=Prop<Transform>(deck,"Targets");
                 var template=targets.Cast<Transform>().First(t=>t.name.StartsWith("Acceptance Air Node"));
@@ -404,6 +444,15 @@ namespace Windrunner.Production.Tests
                     var lockedNode=Prop<Component>(caster,"ChargingTarget");
                     var shotDirection=(Prop<Vector3>(lockedNode,"TargetPosition")-Prop<Vector3>(caster,"WindEmission")).normalized;
                     Vector3 held=hand.position-chest.position;
+                    float handDistance=float.PositiveInfinity;
+                    int launches=0;
+                    Action<float,bool> observe=(charge,ready)=>
+                    {
+                        launches++;
+                        handDistance=Vector3.Distance(hand.position,ReadWind<Vector3>("LastMuzzle"));
+                    };
+                    var releaseEvent=caster.GetType().GetEvent("PulseReleased");
+                    releaseEvent.AddEventHandler(caster,observe);
                     float releasedAt=Time.time;
                     InputSystem.QueueStateEvent(mouse,new MouseState());
                     // The upward follow-through can already be past full extension on
@@ -412,6 +461,14 @@ namespace Windrunner.Production.Tests
                     for(int i=0;i<13;i++)
                     {
                         Frame(group,angle,3.4f);yield return null;
+                        if(i==2)
+                        {
+                            releaseEvent.RemoveEventHandler(caster,observe);
+                            Assert.AreEqual(1,launches);
+                            Debug.Log($"WIND RELEASE left={left}, moving={moving}, sprint={sprint}, hand distance={handDistance:F4}");
+                            Assert.Less(handDistance,.12f,"The effect must launch from the animated hand.");
+                            CaptureWindCamera(gameCamera,"release"+suffix+(moving?"Move":"Idle"));
+                        }
                         float advance=Vector3.Dot(hand.position-chest.position-held,shotDirection);
                         if(advance<=reach)continue;
                         reach=advance;
@@ -449,6 +506,7 @@ namespace Windrunner.Production.Tests
                     Assert.Zero(feet.LeftWeight+feet.RightWeight,"Jump must release both feet.");
                     Check(preferred);
                     if (preferred) CaptureWeapons("jump",rig,22);
+                    if (preferred) CaptureWindCamera(gameCamera,"jump");
                     InputSystem.QueueStateEvent(mouse,new MouseState().WithButton(MouseButton.Right,true));
                     yield return null;yield return null;
                     Assert.IsTrue(Prop<bool>(sling,"IsCharging"),"Charge on staged target");
@@ -481,7 +539,7 @@ namespace Windrunner.Production.Tests
                 {
                     Check(false);
                     if(!travel && Prop<bool>(sling,"IsDashingToNode"))
-                    {travel=true;CaptureWeapons("attack",rig,150);}
+                    {travel=true;CaptureWeapons("attack",rig,150);CaptureWindCamera(gameCamera,"attack");}
                     if(!impact && Prop<object>(sling,"PresentationPhase").ToString()=="ImpactHold")
                     {impact=true;CaptureWeapons("impact",rig,135);}
                     if (impact && ++held == 6) CaptureWeapons("contact",rig,180);
@@ -541,6 +599,22 @@ namespace Windrunner.Production.Tests
                 for(int i=0;i<70 && Prop<bool>(player,"Sheathed");i++)yield return null;
                 Check(false);
                 Assert.That(Prop<float>(bridge,"ActionProgress"),Is.InRange(.35f,.4f));
+                var presentation=(Behaviour)OnPlayer("AirPresentationController");
+                var power=OnPlayer("AirPower");
+                Call(power,"Refill");
+                for(int i=0;i<60;i++)yield return null;
+                flow=Prop<object>(wind,"Flow");
+                Assert.AreEqual(Prop<float>(power,"Normalized"),ReadWind<float>("Power"),.005f);
+                for(int i=0;i<2;i++)
+                {
+                    presentation.enabled=false;
+                    yield return null;
+                    Assert.IsNull(Prop<object>(wind,"Flow"));
+                    presentation.enabled=true;
+                    yield return null;yield return null;
+                    Assert.IsTrue(Prop<bool>(wind,"Active"));
+                    Assert.AreEqual(1,rig.GetComponentsInChildren<MeshRenderer>(true).Count(r=>r.name=="Wind currents"));
+                }
             }
             finally
             {
@@ -553,6 +627,7 @@ namespace Windrunner.Production.Tests
             var prior=SceneManager.GetActiveScene();
             SceneManager.SetActiveScene(SceneManager.CreateScene("Weapon test teardown"));
             yield return SceneManager.UnloadSceneAsync(prior);
+            Assert.IsFalse(Object.FindObjectsByType<MeshRenderer>().Any(r=>r.name=="Wind currents"));
         }
     }
 }

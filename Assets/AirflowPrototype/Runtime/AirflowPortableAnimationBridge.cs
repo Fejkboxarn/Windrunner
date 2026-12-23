@@ -47,6 +47,8 @@ namespace AirflowPrototype
         public float ActionProgress => session?.ActionProgress ?? 1;
         public bool TryCosmeticAction(string id) => session?.TryCosmeticAction(id) == true;
         public Animator HumanoidAnimator => humanoidAnimator;
+        internal bool CastLeft => session?.CastingLeft == true;
+        internal bool? PreferCastLeft { set { if(session!=null)session.PreferredCastLeft=value; } }
         public bool PortableActive => session != null && session.PortableActive;
         public bool ProductionOnlyReady
         {

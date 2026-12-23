@@ -21,6 +21,7 @@ namespace AirflowPrototype
         private TrailRenderer _trail;
         private Vector3 _visualOffset;
         private Material _runtimeMaterial;
+        private WindFlow _wind;
 
         public static void Spawn(
             AirCaster owner,
@@ -30,6 +31,10 @@ namespace AirflowPrototype
             float charge01,
             bool ready,
             AirCastSettings settings)
+            => Spawn(owner,target,origin,direction,charge01,ready,settings,false);
+
+        internal static void Spawn(AirCaster owner,AirNode target,Vector3 origin,Vector3 direction,
+            float charge01,bool ready,AirCastSettings settings,bool perfect)
         {
             GameObject pulse = new GameObject("Air Pulse");
             pulse.transform.position = origin;
@@ -43,7 +48,8 @@ namespace AirflowPrototype
                 direction,
                 charge01,
                 ready,
-                settings);
+                settings,
+                perfect);
         }
 
         private void Initialize(
@@ -52,7 +58,8 @@ namespace AirflowPrototype
             Vector3 direction,
             float charge01,
             bool ready,
-            AirCastSettings settings)
+            AirCastSettings settings,
+            bool perfect)
         {
             _owner = owner;
             _target = target;
@@ -61,6 +68,8 @@ namespace AirflowPrototype
                 : transform.forward;
             _charge01 = charge01;
             _launch = new LaunchSettings(settings);
+            if(owner && owner.Wind)_wind=owner.Wind.Launch(transform,_direction,perfect,charge01);
+            if(_wind!=null)return;
 
             // Converge the torso trail onto the original swept hit path without changing its trajectory.
             var visual = new GameObject("Wind emission").transform;
@@ -112,7 +121,7 @@ namespace AirflowPrototype
                 previous + _direction * (_launch.Speed * dt);
 
             transform.position = next;
-            _trail.transform.localPosition = Vector3.Lerp(_visualOffset, Vector3.zero, _age / .075f);
+            if(_trail)_trail.transform.localPosition = Vector3.Lerp(_visualOffset, Vector3.zero, _age / .075f);
 
             if (_target != null && _target.IsAvailable)
             {
@@ -145,6 +154,8 @@ namespace AirflowPrototype
                 return;
 
             _resolved = true;
+            _wind?.Finish(transform,true,_target.TargetPosition);
+            _wind=null;
 
             if (_owner != null)
                 _owner.NotifyPulseHit(_target, _charge01);
@@ -158,6 +169,8 @@ namespace AirflowPrototype
                 return;
 
             _resolved = true;
+            _wind?.Finish(transform,false,default);
+            _wind=null;
 
             if (_owner != null)
                 _owner.NotifyPulseMiss();
@@ -180,6 +193,7 @@ namespace AirflowPrototype
 
         private void OnDestroy()
         {
+            _wind?.Finish(transform,false,default);
             if (_runtimeMaterial != null)
                 Destroy(_runtimeMaterial);
         }

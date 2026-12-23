@@ -170,13 +170,16 @@ namespace Windrunner.Production.Animation
 
         // Per character. Resuming a charge or cancelling it must not consume a hand.
         private bool castLeft;
+        public bool? PreferredCastLeft { get; set; }
+        public bool CastingLeft => ActiveMontage=="CastChargeLeft" ||
+            (ActiveMontage!="CastCharge" && (PreferredCastLeft ?? castLeft));
         private CastUpperBodyPose castPose;
         public FootGroundingSolver Grounding { get; private set; }
         public bool? DaggersSheathed { get; set; }
         public float RunArmWeight => standaloneGraph?.RunArmWeight ?? 0;
         private int CastSlot(FeedbackKey key, int fallback)
         {
-            if (!castLeft || (key != FeedbackKey.CastChargeStarted && key != FeedbackKey.CastReleased))
+            if (!(PreferredCastLeft ?? castLeft) || (key != FeedbackKey.CastChargeStarted && key != FeedbackKey.CastReleased))
                 return fallback;
             var actions = profile.standaloneActionProfile;
             string expected = key == FeedbackKey.CastChargeStarted ? "CastCharge" : "CastRelease";

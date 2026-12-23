@@ -30,6 +30,15 @@ namespace AirflowPrototype
         private ChargeStreak[] _chargeStreaks;
         private LineRenderer _chargeRing;
         private Material _material;
+        private WindPlayer wind;
+
+        private void Start()
+        {
+            if(!caster)return;
+            wind=GetComponent<WindPlayer>();
+            if(!wind)wind=gameObject.AddComponent<WindPlayer>();
+            wind.Bind(caster);
+        }
 
         public void Configure(
             AirCaster newCaster,
@@ -45,6 +54,7 @@ namespace AirflowPrototype
             castOrigin = newCastOrigin;
             targetCamera = newCamera;
             settings = newSettings;
+            if(wind && caster)wind.Bind(caster);
 
             Rebuild();
 
@@ -69,12 +79,14 @@ namespace AirflowPrototype
 
         private void OnEnable()
         {
+            if(wind)wind.enabled=true;
             ResolveCastOrigin();
             Subscribe();
         }
 
         private void OnDisable()
         {
+            if(wind)wind.enabled=false;
             Unsubscribe();
             SetChargeVisible(false);
         }
@@ -122,6 +134,11 @@ namespace AirflowPrototype
 
         private void Update()
         {
+            if(wind && wind.Active)
+            {
+                if(_chargeRing && _chargeRing.enabled)SetChargeVisible(false);
+                return;
+            }
             ResolveCastOrigin();
 
             if (caster == null ||
@@ -267,6 +284,7 @@ namespace AirflowPrototype
             float charge01,
             bool ready)
         {
+            if(wind && wind.Active)return;
             if (settings == null ||
                 castOrigin == null)
             {
@@ -289,6 +307,7 @@ namespace AirflowPrototype
             AirNode node,
             float charge01)
         {
+            if(wind && wind.Active)return;
             if (node == null ||
                 settings == null)
             {
@@ -531,6 +550,7 @@ namespace AirflowPrototype
 
         private void OnDestroy()
         {
+            if(wind)Destroy(wind);
             DestroyRuntimeObjects();
         }
     }

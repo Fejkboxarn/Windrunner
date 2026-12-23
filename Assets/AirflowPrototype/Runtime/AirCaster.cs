@@ -6,6 +6,7 @@ namespace AirflowPrototype
     public sealed class AirCaster : MonoBehaviour
     {
         public Camera ViewCamera => targetCamera;
+        internal WindPlayer Wind { get; set; }
         [SerializeField] private PlayerInputReader input;
         [SerializeField] private AirTargeter targeter;
         [SerializeField] private Camera targetCamera;
@@ -306,7 +307,8 @@ namespace AirflowPrototype
                 launchDirection,
                 decision.Charge01,
                 decision.Ready,
-                settings);
+                settings,
+                decision.Perfect);
 
             TargetedPulseReleased?.Invoke(
                 target,

@@ -1,0 +1,74 @@
+using UnityEngine;
+
+namespace AirflowPrototype
+{
+    // Attach once through the existing presentation owner. Read the evaluated pose late.
+    [DefaultExecutionOrder(11000), DisallowMultipleComponent]
+    public sealed class WindPlayer : MonoBehaviour
+    {
+        WindPresentation settings;
+        AirCaster caster;
+        PlayerMotor motor;
+        AirPower power;
+        AirflowPortableAnimationBridge animationBridge;
+        AirSlingController sling;
+        WindFlow flow;
+        bool live;
+        public WindFlow Flow => flow;
+        public bool Active => live && isActiveAndEnabled && caster && power && motor && animationBridge &&
+            animationBridge.isActiveAndEnabled && animationBridge.HumanoidAnimator &&
+            animationBridge.HumanoidAnimator.gameObject.activeInHierarchy && flow!=null && flow.Ready;
+
+        internal void Bind(AirCaster owner)
+        {
+            if(caster && caster!=owner)StopFlow();
+            caster=owner;
+            motor=owner.GetComponent<PlayerMotor>();
+            power=owner.GetComponent<AirPower>();
+            sling=owner.GetComponent<AirSlingController>();
+            animationBridge=owner.GetComponent<AirflowPortableAnimationBridge>();
+            settings=Resources.Load<WindPresentation>("WindPresentation");
+            Connect();
+        }
+
+        void Connect()
+        {
+            if(!isActiveAndEnabled || !settings || !settings.effectsEnabled || !settings.material ||
+                !settings.material.shader.isSupported || !animationBridge || !animationBridge.isActiveAndEnabled ||
+                !power || !motor)return;
+            var rig=animationBridge.HumanoidAnimator;
+            if(!rig || !rig.isHuman || !rig.gameObject.activeInHierarchy)return;
+            if(flow==null)flow=new WindFlow(rig,settings);
+            if(!flow.Ready){StopFlow();return;}
+            caster.Wind=this;
+            live=true;
+            animationBridge.PreferCastLeft=settings.castingHands==WindHands.Left?true:
+                settings.castingHands==WindHands.Right?false:(bool?)null;
+        }
+
+        void LateUpdate()
+        {
+            if(!live && caster)Connect();
+            if(!Active){if(live)StopFlow();return;}
+            var node=caster.ChargingTarget;
+            Vector3 aim=node?(node.TargetPosition-flow.Palm(animationBridge.CastLeft)).normalized:transform.forward;
+            flow.Step(Time.deltaTime,power.Normalized,motor.Velocity,motor.IsGrounded,motor.IsDashActive,
+                sling && sling.IsDashingToNode,caster.IsCharging,animationBridge.CastLeft,caster.Charge01,aim);
+        }
+
+        internal WindFlow Launch(Transform pulse,Vector3 direction,bool perfect,float charge)
+        {
+            return Active && flow.Launch(pulse,direction,animationBridge.CastLeft,perfect,charge)?flow:null;
+        }
+
+        void StopFlow()
+        {
+            if(animationBridge)animationBridge.PreferCastLeft=null;
+            if(caster && caster.Wind==this)caster.Wind=null;
+            live=false;
+            flow?.Dispose();
+            flow=null;
+        }
+        void OnDisable() => StopFlow();
+    }
+}
