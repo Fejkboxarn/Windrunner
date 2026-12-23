@@ -733,3 +733,9 @@ After replacing the source model, Tools > Windrunner > Character > Rebake Thief 
 ## Dagger visuals and outfit shortcut
 
 Tools > Windrunner > Character > Select Outfit selects the Thief for Inspector editing. Both equipped pairs now have rounded blue blades, hooked gold hilts and a silver collar. The Arsenal frames the posed meshes and equipment. Unity batch selector check succeeded, idle and portrait renders inspected, 7/7 Edit Mode (Logs/bladeEdit.xml) and 4/4 Play Mode (Logs/thiefSwitch.xml) passed. Verify longer weapons during traversal and cutscenes manually.
+
+### Thief secondary motion
+- Thief.prefab uses seven Magica Cloth 2 BoneCloth groups with 31 distinct roots and ten body colliders. Both hair variants share a simulation. The raised and folded hoods follow outfit activation, and the lower cape, waist panels, side strips and boot cuffs run only with clothing. Search for MC in Prefab Mode to tune each group. Camera culling is disabled for these player groups because Animator linkage suppressed simulation during the motion probe.
+- HoodHair.asset is a fitted copy for the raised hood, with outer strands tucked in by up to 12 mm. Original FBX, full hair, scenes and gameplay remain unchanged.
+- Unity 6000.6.2f1 targeted Edit Mode 8/8 (Logs/clothEdit.xml), Play Mode 7/7 (Logs/clothRegression.xml). The motion test compares settled post-simulation rotations across outfit changes and checks collision registrations. Prefab scan found 189 unique local IDs, no unresolved internal links and no prior IDs or GUIDs lost.
+- Inspected rendered sprint and stop samples including raised hood before/after hair adjustment. Check extreme knee lifts for possible waist edge contact, abrupt turns, aerial skills and outfit swaps in live gameplay. Samples cannot guarantee no intersections in every pose.
