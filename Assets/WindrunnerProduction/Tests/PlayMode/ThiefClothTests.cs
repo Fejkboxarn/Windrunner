@@ -106,6 +106,55 @@ namespace Windrunner.Production.Tests
                 finally { MagicaManager.OnPostSimulation -= Measure; }
                 foreach (var entry in peak) Debug.Log($"Highlands motion {entry.Key.name} {entry.Value:F2} degrees");
                 foreach (var entry in peak) Assert.That(entry.Value, Is.InRange(.1f, 35f), entry.Key.name);
+                // Edit the same native fields as the root inspector on this disposable instance.
+                var parts = actor.GetComponentsInChildren<MagicaCloth>(true);
+                var original = parts.ToDictionary(c => c, c => c.SerializeData.wind.influence);
+                var cape = parts.Single(c => c.name == "MC Lower cape");
+                var folded = parts.Single(c => c.name == "MC Folded hood");
+                foreach (var part in parts)
+                {
+                    using var settings = new UnityEditor.SerializedObject(part);
+                    Assert.IsNotNull(settings.FindProperty("serializeData.wind.movingWind"));
+                    var influence = settings.FindProperty("serializeData.wind.influence");
+                    Assert.IsNotNull(influence);
+                    if (part != hood && part != folded) continue;
+                    influence.floatValue = part == hood ? 0f : .45f;
+                    settings.ApplyModifiedProperties();
+                }
+                Assert.AreEqual(.45f, folded.SerializeData.wind.influence);
+                Assert.AreEqual(0, hood.SerializeData.wind.influence);
+                foreach (var part in parts.Where(c => c != hood && c != folded))
+                    Assert.AreEqual(original[part], part.SerializeData.wind.influence, part.name);
+                for (int i = 0; i < 90; i++) yield return null;
+                frame = 0;
+                foreach (var bone in bones) peak[bone] = 0;
+                var capeRest = cape.SerializeData.rootBones.ToDictionary(b => b, b => b.localRotation);
+                float capePeak = 0;
+                void MeasureCape()
+                {
+                    foreach (var bone in cape.SerializeData.rootBones)
+                        if (frame == 1) capeRest[bone] = bone.localRotation;
+                        else capePeak = Mathf.Max(capePeak, Quaternion.Angle(capeRest[bone], bone.localRotation));
+                }
+                MagicaManager.OnPostSimulation += Measure;
+                MagicaManager.OnPostSimulation += MeasureCape;
+                try
+                {
+                    yield return null;
+                    volume.windYaw = 60;
+                    for (int i = 0; i < 90; i++) yield return null;
+                }
+                finally
+                {
+                    MagicaManager.OnPostSimulation -= Measure;
+                    MagicaManager.OnPostSimulation -= MeasureCape;
+                }
+                Debug.Log($"Independent wind: hood {peak.Values.Max():F2}, cape {capePeak:F2} degrees");
+                Assert.Less(peak.Values.Max(), .5f);
+                Assert.Greater(capePeak, 1f);
+                actor.GetComponent<ThiefAppearance>().ShowHoodDown();
+                yield return null;
+                Assert.AreEqual(.45f, folded.SerializeData.wind.influence);
                 env.preview = false;
                 yield return null;
                 Assert.AreEqual(Shader.GetGlobalFloat("TF_WIND_STRENGTH") * 7.5f, wind.main, .001f);
@@ -126,6 +175,18 @@ namespace Windrunner.Production.Tests
 #endif
         [UnityTest]
         public IEnumerator LiveClothFollowsOutfitsAndRecoversAfterMotion()
+        {
+            // Give each gust a fixed duration even in uncapped batch mode.
+            float previous = Time.captureDeltaTime;
+            try
+            {
+                Time.captureDeltaTime = 1f / 60;
+                yield return CheckOutfitMotion();
+            }
+            finally { Time.captureDeltaTime = previous; }
+        }
+
+        static IEnumerator CheckOutfitMotion()
         {
             yield return SceneManager.LoadSceneAsync("Assets/AirflowPrototype/Generated/Batch1_Playground.unity");
             yield return null;
@@ -176,8 +237,10 @@ namespace Windrunner.Production.Tests
                     Assert.IsTrue(sampled);
                     for (int i = 0; i < 45; i++)
                     {
-                        if (i == 0 || i == 12)
-                            foreach (var c in active) c.AddForce(i == 0 ? Vector3.back : Vector3.forward, 1.4f);
+                        // Magica integrates AddForce over a simulation step. Exercise both
+                        // directions for 0.2 s each, then allow 0.35 s of recovery.
+                        if (i < 24)
+                            foreach (var c in active) c.AddForce(i < 12 ? Vector3.back : Vector3.forward, 5f);
                         yield return null;
                     }
                 }

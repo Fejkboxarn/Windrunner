@@ -472,13 +472,13 @@ MonoBehaviour:
       syncPartner: {fileID: 0}
       clothMass: 0
     wind:
-      influence: 1
+      influence: 1.45
       frequency: 1
       turbulence: 1
       blend: 0.7
       synchronization: 0.7
       depthWeight: 0
-      movingWind: 0
+      movingWind: 0.15
     springConstraint:
       useSpring: 1
       springPower: 0.04
@@ -2515,13 +2515,13 @@ MonoBehaviour:
       syncPartner: {fileID: 0}
       clothMass: 0
     wind:
-      influence: 1.15
+      influence: 1.65
       frequency: 1
       turbulence: 1
       blend: 0.7
       synchronization: 0.7
       depthWeight: 0
-      movingWind: 0
+      movingWind: 0.12
     springConstraint:
       useSpring: 1
       springPower: 0.04
@@ -3162,7 +3162,7 @@ MonoBehaviour:
       syncPartner: {fileID: 0}
       clothMass: 0
     wind:
-      influence: 1
+      influence: 1.15
       frequency: 1
       turbulence: 1
       blend: 0.7
@@ -3950,13 +3950,13 @@ MonoBehaviour:
       syncPartner: {fileID: 0}
       clothMass: 0
     wind:
-      influence: 1
+      influence: 1.75
       frequency: 1
       turbulence: 1
       blend: 0.7
       synchronization: 0.7
       depthWeight: 0
-      movingWind: 0
+      movingWind: 0.22
     springConstraint:
       useSpring: 1
       springPower: 0.04
@@ -5036,7 +5036,7 @@ MonoBehaviour:
       syncPartner: {fileID: 0}
       clothMass: 0
     wind:
-      influence: 1
+      influence: 1.2
       frequency: 1
       turbulence: 1
       blend: 0.7
