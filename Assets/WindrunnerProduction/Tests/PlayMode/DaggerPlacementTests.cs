@@ -140,6 +140,49 @@ namespace Windrunner.Production.Tests
                 CaptureWeapons("windup",rig,-90,2.5f);
                 var chest=rig.GetBoneTransform(HumanBodyBones.Chest);
                 var wrist=rig.GetBoneTransform(HumanBodyBones.RightHand);
+                var spine=rig.GetBoneTransform(HumanBodyBones.Spine);
+                var locked=Prop<Component>(caster,"ChargingTarget");
+                Assert.IsTrue(locked.transform.IsChildOf(Prop<Transform>(deck,"Targets")));
+                var originalNode=locked.transform.position;
+                // This prefab's hover restores its local position in LateUpdate.
+                var hover=locked.GetComponentInChildren(Type.GetType("AirflowPrototype.AirNodeIdleHover, Assembly-CSharp",true)) as Behaviour;
+                bool wasHovering=hover && hover.enabled;
+                if(wasHovering)hover.enabled=false;
+                var forward=rig.transform.forward;
+                var rootPosition=player.transform.position;
+                var referenceWrist=wrist.localRotation;
+                float movement=0;
+                for(int i=0;i<120;i++)
+                {
+                    Frame("hold",-110,3.2f);
+                    yield return null;
+                    movement=Mathf.Max(movement,Quaternion.Angle(referenceWrist,wrist.localRotation));
+                }
+                Assert.That(movement,Is.InRange(2f,18f),"The held wrist should stay alive without shaking.");
+                var neutral=chest.rotation;
+                var lower=spine.rotation;
+                for(int i=0;i<136;i++)
+                {
+                    var offset=i<44?new Vector3(14,9,0):i<88?new Vector3(-14,-7,0):Vector3.zero;
+                    locked.transform.position=originalNode+offset;
+                    Frame("track",0,3.8f);
+                    yield return null;
+                    Assert.AreSame(locked,Prop<Component>(caster,"ChargingTarget"));
+                    if(i!=43 && i!=87)continue;
+                    var direction=chest.rotation*Quaternion.Inverse(neutral)*forward;
+                    float yaw=Vector3.SignedAngle(forward,Vector3.ProjectOnPlane(direction,Vector3.up),Vector3.up);
+                    float pitch=Mathf.Asin(direction.y)*Mathf.Rad2Deg;
+                    float bend=Quaternion.Angle(lower,spine.rotation);
+                    var target=Prop<Vector3>(locked,"TargetPosition");
+                    Debug.Log($"Cast hold wrist {movement:F2}, spine {bend:F2}, yaw {yaw:F2}, pitch {pitch:F2}, target {target-originalNode} heading {forward}");
+                    float side=i==43?1:-1;
+                    Assert.That(yaw*side,Is.InRange(15f,29f));
+                    Assert.That(pitch*side,Is.InRange(6f,22f));
+                    Assert.That(bend,Is.InRange(4f,15f));
+                }
+                Assert.Less(Quaternion.Angle(neutral,chest.rotation),5f);
+                if(wasHovering)hover.enabled=true;
+                Assert.Less(Vector3.Distance(rootPosition,player.transform.position),.05f);
                 float chamber=Vector3.Dot(wrist.position-chest.position,chest.forward);
                 Check(true);
                 InputSystem.QueueStateEvent(mouse,new MouseState());
@@ -179,21 +222,47 @@ namespace Windrunner.Production.Tests
                     for(int i=0;i<29;i++){Frame(group,angle,3.4f);yield return null;}
                     Assert.AreEqual("CastCharge"+suffix,Prop<string>(bridge,"ActiveAnimationAction"));
                     var hand=rig.GetBoneTransform(left?HumanBodyBones.LeftHand:HumanBodyBones.RightHand);
+                    if(!moving)
+                    {
+                        var initial=hand.localRotation;
+                        float delta=0;
+                        for(int i=0;i<80;i++)
+                        {
+                            Frame("leftHold",117,3.2f);
+                            yield return null;
+                            delta=Mathf.Max(delta,Quaternion.Angle(initial,hand.localRotation));
+                        }
+                        Debug.Log($"Cast{suffix} held wrist excursion {delta:F2}");
+                        Assert.That(delta,Is.InRange(2f,18f));
+                    }
+                    var lockedNode=Prop<Component>(caster,"ChargingTarget");
+                    var shotDirection=(Prop<Vector3>(lockedNode,"TargetPosition")-Prop<Vector3>(caster,"WindEmission")).normalized;
                     Vector3 held=hand.position-chest.position;
+                    float releasedAt=Time.time;
                     InputSystem.QueueStateEvent(mouse,new MouseState());
-                    for(int i=0;i<9;i++){Frame(group,angle,3.4f);yield return null;}
+                    // The upward follow-through can already be past full extension on
+                    // frame nine for a long hold without perfect-release slowdown.
+                    float reach=float.NegativeInfinity,elevation=0;
+                    for(int i=0;i<13;i++)
+                    {
+                        Frame(group,angle,3.4f);yield return null;
+                        float advance=Vector3.Dot(hand.position-chest.position-held,shotDirection);
+                        if(advance<=reach)continue;
+                        reach=advance;
+                        elevation=hand.position.y-chest.position.y;
+                    }
                     Assert.AreEqual("CastRelease"+suffix,Prop<string>(bridge,"ActiveAnimationAction"));
                     float speed=Prop<float>(OnPlayer("PlayerMotor"),"HorizontalSpeed");
-                    float reach=Vector3.Dot(hand.position-chest.position-held,rig.transform.forward);
-                    float elevation=hand.position.y-chest.position.y;
                     Debug.Log($"Cast{suffix} sprint={sprint} speed={speed:F2} wrist advance={reach:F3} height above chest={elevation:F3}");
                     Assert.Greater(reach,.22f);
                     Assert.Greater(elevation,0f,"The casting wrist must clear the chest during the strike.");
                     if(moving)Assert.Greater(speed,sprint?10f:4f);
-                    for(int i=0;i<47;i++){Frame(group,angle,3.4f);yield return null;}
+                    for(int i=0;i<43;i++){Frame(group,angle,3.4f);yield return null;}
                     if(sprint)
                     {
-                        for(int i=0;i<36 && Prop<string>(bridge,"ActiveAnimationAction")!="AirDash";i++)yield return null;
+                        // Perfect feedback can slow the clock. Bound the 0.83 s release in game time.
+                        for(int i=0;i<240 && Time.time-releasedAt<1f && Prop<string>(bridge,"ActiveAnimationAction")!="AirDash";i++)yield return null;
+                        Debug.Log($"Post-cast recovery after {Time.time-releasedAt:F3} scaled seconds");
                         Assert.IsTrue(Prop<bool>(dash,"IsDashing"));
                         Assert.AreEqual("AirDash",Prop<string>(bridge,"ActiveAnimationAction"));
                     }

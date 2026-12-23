@@ -22,6 +22,7 @@ namespace AirflowPrototype
         [SerializeField] private Transform optionalWorldLookTarget;
 
         private WindrunnerAnimationSession session;
+        private AirCaster caster;
         private IFeedbackService connectedFeedback;
         private IFeedbackService boundFeedback;
         private bool hasFeedbackBinding;
@@ -118,6 +119,7 @@ namespace AirflowPrototype
         private void CreateSession()
         {
             if (session != null) return;
+            caster = motor ? motor.GetComponent<AirCaster>() : null;
             session = new WindrunnerAnimationSession(humanoidAnimator, profile,
                 Array.Empty<Behaviour>(), motor != null ? motor.transform : transform);
             session.MontageSignalRaised += OnMontageSignal;
@@ -182,7 +184,6 @@ namespace AirflowPrototype
                     case AirSlingPhase.DashingToNode:phase=FeedbackKey.SlingDashStarted;break;
                     case AirSlingPhase.ImpactHold when includeImpact:phase=FeedbackKey.SlingImpact;break;
                 }
-            var caster=motor!=null?motor.GetComponent<AirCaster>():null;
             var dash=motor!=null?motor.GetComponent<AirDash>():null;
             bool casting=caster!=null && caster.IsCharging;
             bool dashing=dash!=null && dash.IsDashing;
@@ -236,10 +237,14 @@ namespace AirflowPrototype
             Vector3 resolved = motor.Displacement.Frame == Time.frameCount
                 ? motor.Displacement.ResolvedDisplacement / Time.deltaTime : Vector3.zero;
             resolved = basis.InverseTransformDirection(Vector3.ProjectOnPlane(resolved, Vector3.up));
+            var node = caster ? caster.ChargingTarget : null;
+            Vector3? castDirection = node
+                ? basis.InverseTransformDirection(node.TargetPosition - caster.WindEmission)
+                : (Vector3?)null;
             var frame = new WindrunnerMotionFrame(Time.frameCount, dt, local,
                 motor.HorizontalSpeed, motor.VerticalSpeed, turnRate,
                 aimYaw, aimPitch, grounded, jumpEdge,
-                sling != null && sling.IsSlinging, resolved);
+                sling != null && sling.IsSlinging, resolved, castDirection);
             // Once a higher-priority transient ends, resume any still-held traversal pose.
             // Impact is a one-shot. Only initial graph recovery can reconstruct it.
             if (hadActionAtEvaluation && PortableActive && !session.HasActiveStandaloneAction)

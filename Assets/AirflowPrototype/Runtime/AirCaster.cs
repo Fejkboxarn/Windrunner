@@ -20,6 +20,7 @@ namespace AirflowPrototype
         private int chargeInputVersion;
 
         public bool IsCharging => session.IsCharging;
+        public AirNode ChargingTarget => IsCharging && IsTrackedTargetAvailable() ? session.Target : null;
         public float ChargeTime => session.ChargeTime;
 
         public float Charge01 =>

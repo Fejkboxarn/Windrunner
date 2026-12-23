@@ -18,6 +18,7 @@ namespace Windrunner.Production.Animation
         public readonly float YawRate;
         public readonly float AimYaw;
         public readonly float AimPitch;
+        public readonly Vector3? CastDirection;
         public readonly bool Grounded;
         public readonly bool JumpStarted;
         public readonly bool Slinging;
@@ -25,7 +26,7 @@ namespace Windrunner.Production.Animation
         public WindrunnerMotionFrame(int frameId, float deltaTime, Vector3 localVelocity,
             float horizontalSpeed, float verticalSpeed, float yawRate,
             float aimYaw, float aimPitch, bool grounded, bool jumpStarted,
-            bool slinging, Vector3? resolvedLocalVelocity = null)
+            bool slinging, Vector3? resolvedLocalVelocity = null, Vector3? castDirection = null)
         {
             FrameId = frameId;
             DeltaTime = deltaTime;
@@ -36,6 +37,7 @@ namespace Windrunner.Production.Animation
             YawRate = yawRate;
             AimYaw = aimYaw;
             AimPitch = aimPitch;
+            CastDirection = castDirection;
             Grounded = grounded;
             JumpStarted = jumpStarted;
             Slinging = slinging;
@@ -168,6 +170,7 @@ namespace Windrunner.Production.Animation
 
         // Per character. Resuming a charge or cancelling it must not consume a hand.
         private bool castLeft;
+        private CastUpperBodyPose castPose;
         private int CastSlot(FeedbackKey key, int fallback)
         {
             if (!castLeft || (key != FeedbackKey.CastChargeStarted && key != FeedbackKey.CastReleased))
@@ -295,8 +298,10 @@ namespace Windrunner.Production.Animation
 
                 if (profile.useStandaloneCharacterGraph)
                 {
+                    castPose = new CastUpperBodyPose(animator, profile);
                     standaloneGraph = new GroundOnlyPipelineRuntime(animator,
-                        profile.standaloneGroundProfile, profile.standaloneActionProfile, profile.previewOriginalTiming);
+                        profile.standaloneGroundProfile, profile.standaloneActionProfile, profile.previewOriginalTiming,
+                        composeFinalPose: castPose.Connect);
                 }
                 else
                 {
@@ -352,6 +357,7 @@ namespace Windrunner.Production.Animation
                     new Vector2(motion.ResolvedLocalVelocity.x, motion.ResolvedLocalVelocity.z).magnitude);
                 if (standaloneGraph != null)
                 {
+                    castPose.Update(in motion, standaloneGraph.ActiveAction, standaloneGraph.DebugIsolateLocomotion);
                     standaloneGraph.Evaluate(in ground,motion.HorizontalSpeed);
                 }
                 else
@@ -381,6 +387,7 @@ namespace Windrunner.Production.Animation
 
         public void StopPortable()
         {
+            castPose = null;
             if (standaloneGraph != null)
             {
                 try { standaloneGraph.Dispose(); }

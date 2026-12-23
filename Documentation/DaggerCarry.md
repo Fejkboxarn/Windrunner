@@ -14,6 +14,12 @@ A live AirSlingNodeHealth is the existing damage contract. The controller sample
 4. Preview CastCharge and CastRelease for the high right-hand sweep. CastChargeLeft and CastReleaseLeft use a low gather and upward palm snap. Keep those IDs paired. A fresh animation session starts on the right. Only an accepted release animation advances the side. Cancellation or recovery of the held pose keeps the same side. Moving poses compensate for the forward lean. Stationary poses have stronger torso rotation. Charge shares the moving pose in flight and release has its own airborne clip. Keep charge and release above Dash and below Sling in priority. Explicitly save Studio changes. AirCaster > Wind Emission remains the player-local offset for charge, burst and the first trail point. The visible trail joins the original projectile path over 75 ms. No animation event spends resources, applies damage or launches a projectile.
 5. In the in-game Arsenal select a pair, choose **Preview hand / back** and rotate the portrait. Previewing changes neither equipment nor the saved preference.
 
+## Held Air Cast
+
+Select **Assets → WindrunnerProduction → Animation → Generated → WindrunnerAnimationProfile** in the Project window. Under **Air Cast presentation**, adjust **Cast Hold Motion** (default 1, range 0–2) for breathing, arm drift and wrist motion. Set it to zero to isolate target tracking. **Cast Yaw Limit** and **Cast Pitch Limit** cap the additional tracking rotation in degrees, defaulting to 25 and 16. The authored gesture and breathing can add their own rotation.
+
+During Play the locked Air Node guides the spine (35%) and chest (65%). The legs and hips keep their locomotion pose. The last direction carries through the first 0.15 seconds of release and then fades. Cancellation unwinds the aim without acquiring a new node. The offsets use scaled time and do not change the projectile. Clip-only previews have no live target. To check the combined pose, hold Cast for several seconds in the acceptance lane, strafe past the node, release and repeat with the opposite hand. Press F6 during a hold to check loss of lock.
+
 ## Disposable acceptance lane
 
 Open **Tools → Windrunner → Acceptance → Play traversal and rewards lane**. This starts StartingWorld with temporary data. Stop Play and launch again to reset. No Zone 01 edits are needed.

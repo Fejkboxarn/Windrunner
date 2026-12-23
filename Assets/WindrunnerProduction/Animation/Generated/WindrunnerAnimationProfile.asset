@@ -27,6 +27,9 @@ MonoBehaviour:
   motionSpeedMultiplier: 1
   locomotionYawOffset: 0
   enableNativeAimOffset: 0
+  castYawLimit: 25
+  castPitchLimit: 16
+  castHoldMotion: 1
   actionBindings:
   - feedbackEvent: 13
     montageSlot: 0

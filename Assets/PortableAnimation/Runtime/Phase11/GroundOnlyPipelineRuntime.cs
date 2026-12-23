@@ -170,7 +170,8 @@ namespace PortableAnimation
 
         public GroundOnlyPipelineRuntime(Animator animator,
             GroundMotionProfile motionProfile,
-            PortableCharacterActionProfile optionalActions, bool originalTiming = false, bool outputEnabled = true)
+            PortableCharacterActionProfile optionalActions, bool originalTiming = false, bool outputEnabled = true,
+            Func<PlayableGraph, Playable, Playable> composeFinalPose = null)
         {
             if (animator == null) throw new ArgumentNullException(nameof(animator));
             if (motionProfile == null)
@@ -247,6 +248,7 @@ namespace PortableAnimation
                     }
                 }
 
+                if (composeFinalPose != null) finalPose = composeFinalPose(graph, finalPose);
                 var output = AnimationPlayableOutput.Create(graph,
                     "CharacterPose", outputEnabled ? animator : null);
                 output.SetSourcePlayable(finalPose);

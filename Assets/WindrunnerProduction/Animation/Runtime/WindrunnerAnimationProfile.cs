@@ -55,6 +55,11 @@ namespace Windrunner.Production.Animation
         [Range(-180f, 180f)] public float locomotionYawOffset;
         public bool enableNativeAimOffset;
 
+        [Header("Air Cast presentation")]
+        [Range(0, 40)] public float castYawLimit = 25f;
+        [Range(0, 30)] public float castPitchLimit = 16f;
+        [Range(0, 2)] public float castHoldMotion = 1f;
+
         [Header("Semantic event -> montage slot")]
         [Tooltip("Assignments begin at -1 so the test never plays a random animation.")]
         public WindrunnerAnimationActionBinding[] actionBindings =
