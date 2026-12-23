@@ -24,6 +24,11 @@ namespace Windrunner.Daggers
         public bool Sheathed {get;private set;}
         readonly DaggerPlacement placement = new();
         AirSlingController sling;
+        AirCaster caster;
+        DaggerCast leftCast,rightCast,charging;
+        public bool LeftInFlight=>leftCast?.InFlight==true;
+        public bool RightInFlight=>rightCast?.InFlight==true;
+        public bool? ChargingLeft=>charging?.Left;
         AirflowPortableAnimationBridge animationBridge;
         bool waitForToggleRelease;
         public GameObject LeftModel {get;private set;}
@@ -65,6 +70,9 @@ namespace Windrunner.Daggers
             RightBack.SetParent(chest, false);
             sling = GetComponent<AirSlingController>();
             animationBridge = GetComponent<AirflowPortableAnimationBridge>();
+            caster=GetComponent<AirCaster>();
+            if(caster)caster.Blades=this;
+            if(animationBridge)animationBridge.PoseEvaluated+=FollowBlades;
             if (sling) sling.SlingCanceled += placement.Reset;
             hidA=originalA.forceRenderingOff;hidB=originalB.forceRenderingOff;
             originalA.forceRenderingOff=originalB.forceRenderingOff=true;
@@ -149,14 +157,70 @@ namespace Windrunner.Daggers
                 Time.time, shown.impactRecovery, animationBridge ? animationBridge.ActiveAnimationAction : null,
                 animationBridge ? animationBridge.ActionProgress : 1, preference ? shown.sheatheAt : shown.drawAt, Sheathed);
             if (back != Sheathed) Attach(back);
+            var left=leftCast?.Advance(back)??default;
+            var right=rightCast?.Advance(back)??default;
+            if(animationBridge)
+            {
+                animationBridge.LeftThrow=left;
+                animationBridge.RightThrow=right;
+            }
+            if(!animationBridge || !animationBridge.PortableActive)FollowBlades();
+        }
+
+        void FollowBlades()
+        {
+            leftCast?.Follow();
+            rightCast?.Follow();
+        }
+
+        internal bool PrepareThrow(AirNode node)
+        {
+            if(!isActiveAndEnabled || !shown || charging!=null)return false;
+            bool canLeft=leftCast==null || leftCast.Available;
+            bool canRight=rightCast==null || rightCast.Available;
+            if(!canLeft && !canRight)return false;
+            float side=Vector3.Dot(node.TargetPosition-rig.transform.position,rig.transform.right);
+            // Keep the previous alternating tie-breaker at the centre, then lock until release.
+            bool left=Mathf.Abs(side)<.12f ? animationBridge && animationBridge.CastLeft : side<0;
+            if(!canLeft || !canRight)left=canLeft;
+            (left?leftCast:rightCast)?.Restore(Sheathed);
+            charging=new DaggerCast(this,shown,left);
+            if(left)leftCast=charging;else rightCast=charging;
+            if(animationBridge)animationBridge.ThrowHand=left;
+            return true;
+        }
+
+        internal DaggerCast CommitThrow(Vector3 direction)
+        {
+            var blade=charging;
+            charging=null;
+            blade?.Commit(direction);
+            return blade;
+        }
+
+        internal void EndCharge()
+        {
+            charging?.Restore(Sheathed);
+            charging=null;
+            if(animationBridge)animationBridge.ThrowHand=null;
+        }
+
+        void ResetThrows()
+        {
+            if(charging!=null && caster)caster.CancelCharge();
+            EndCharge();
+            leftCast?.Restore(Sheathed);
+            rightCast?.Restore(Sheathed);
+            leftCast=rightCast=null;
+            if(animationBridge)animationBridge.LeftThrow=animationBridge.RightThrow=default;
         }
 
         void Attach(bool back)
         {
             Sheathed = back;
             if (animationBridge) animationBridge.DaggersSheathed = back;
-            Place(LeftModel.transform, shown, true, back, LeftGrip, LeftBack);
-            Place(RightModel.transform, shown, false, back, RightGrip, RightBack);
+            if(leftCast==null || leftCast.Done)Place(LeftModel.transform, shown, true, back, LeftGrip, LeftBack);
+            if(rightCast==null || rightCast.Done)Place(RightModel.transform, shown, false, back, RightGrip, RightBack);
         }
 
         internal static void Place(Transform model, DaggerPair pair, bool left, bool back, Transform hand, Transform socket)
@@ -185,6 +249,7 @@ namespace Windrunner.Daggers
         void Show(DaggerPair pair)
         {
             foreach(var item in passiveHandles)item?.Dispose();passiveHandles.Clear();
+            ResetThrows();
             StowInactive(LeftModel);StowInactive(RightModel);LeftModel=RightModel=null;
             shown=pair;flashUntil=0;nextHud=0;
             DrawReserve();
@@ -345,6 +410,8 @@ namespace Windrunner.Daggers
                 if (cached.right) Destroy(cached.right);
             }
             if (sling) sling.SlingCanceled -= placement.Reset;
+            if(animationBridge)animationBridge.PoseEvaluated-=FollowBlades;
+            if(caster && caster.Blades==this)caster.Blades=null;
             if (LeftBack) Destroy(LeftBack.gameObject);
             if (RightBack) Destroy(RightBack.gameObject);
             if(Equipment==null)return;

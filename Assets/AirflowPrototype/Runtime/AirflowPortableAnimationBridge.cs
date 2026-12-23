@@ -48,7 +48,17 @@ namespace AirflowPrototype
         public bool TryCosmeticAction(string id) => session?.TryCosmeticAction(id) == true;
         public Animator HumanoidAnimator => humanoidAnimator;
         internal bool CastLeft => session?.CastingLeft == true;
-        internal bool? PreferCastLeft { set { if(session!=null)session.PreferredCastLeft=value; } }
+        private bool? preferredHand, throwHand;
+        internal bool? PreferCastLeft
+        {
+            set { preferredHand=value; if(session!=null)session.PreferredCastLeft=throwHand??preferredHand; }
+        }
+        internal bool? ThrowHand
+        {
+            set { throwHand=value; if(session!=null)session.PreferredCastLeft=throwHand??preferredHand; }
+        }
+        internal DaggerArmPose LeftThrow, RightThrow;
+        internal event Action PoseEvaluated;
         public bool PortableActive => session != null && session.PortableActive;
         public bool ProductionOnlyReady
         {
@@ -127,6 +137,7 @@ namespace AirflowPrototype
             swim = motor ? motor.GetComponent<PlayerWaterSwim>() : null;
             session = new WindrunnerAnimationSession(humanoidAnimator, profile,
                 Array.Empty<Behaviour>(), motor != null ? motor.transform : transform);
+            session.PreferredCastLeft=throwHand??preferredHand;
             session.MontageSignalRaised += OnMontageSignal;
             hadActionAtEvaluation = false;
             hadGroundedSample = false;
@@ -256,8 +267,11 @@ namespace AirflowPrototype
                 RecoverAbilityPresentation(false);
             hadActionAtEvaluation = session.HasActiveStandaloneAction;
             session.DaggersSheathed = DaggersSheathed;
+            session.LeftThrow=LeftThrow;
+            session.RightThrow=RightThrow;
             session.Evaluate(in frame, (!swim || !swim.IsSwimming) &&
                 motor.Displacement.LastPhase == PlayerMovementPhase.Locomotion);
+            PoseEvaluated?.Invoke();
         }
 
         private void OnMontageSignal(MontageSignal signal)

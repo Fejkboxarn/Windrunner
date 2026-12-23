@@ -7,6 +7,7 @@ namespace AirflowPrototype
     {
         public Camera ViewCamera => targetCamera;
         internal WindPlayer Wind { get; set; }
+        internal Windrunner.Daggers.DaggerPlayer Blades { get; set; }
         [SerializeField] private PlayerInputReader input;
         [SerializeField] private AirTargeter targeter;
         [SerializeField] private Camera targetCamera;
@@ -234,6 +235,7 @@ namespace AirflowPrototype
                 return;
             }
 
+            if (Blades && !Blades.PrepareThrow(target)) return;
             session.Begin(target);
             chargeInputVersion = input.InterruptionVersion;
 
@@ -243,9 +245,11 @@ namespace AirflowPrototype
                 session.Target);
         }
 
-        private void CancelCharge()
+        internal void CancelCharge()
         {
-            if (session.Cancel()) ChargeCanceled?.Invoke();
+            if (!session.Cancel()) return;
+            if (Blades) Blades.EndCharge();
+            ChargeCanceled?.Invoke();
         }
 
         private bool IsTrackedTargetAvailable()
@@ -281,6 +285,7 @@ namespace AirflowPrototype
             if (decision.Cancel)
             {
                 ResetTargetLock();
+                if (Blades) Blades.EndCharge();
                 ChargeCanceled?.Invoke();
                 return;
             }
@@ -308,7 +313,8 @@ namespace AirflowPrototype
                 decision.Charge01,
                 decision.Ready,
                 settings,
-                decision.Perfect);
+                decision.Perfect,
+                Blades ? Blades.CommitThrow(launchDirection) : null);
 
             TargetedPulseReleased?.Invoke(
                 target,
@@ -319,6 +325,7 @@ namespace AirflowPrototype
                 decision.Charge01,
                 decision.Ready);
 
+            if (Blades) Blades.EndCharge();
             ResetTargetLock();
 
             if (decision.Perfect)
@@ -332,6 +339,15 @@ namespace AirflowPrototype
         private void ResetTargetLock()
         {
             session.ResetTargetLock();
+        }
+
+        internal bool ReturningDagger { get; private set; }
+
+        internal void NotifyDaggerHit(AirNode node,float charge01)
+        {
+            ReturningDagger=true;
+            try { NotifyPulseHit(node,charge01); }
+            finally { ReturningDagger=false; }
         }
 
         internal void NotifyPulseHit(
@@ -353,9 +369,7 @@ namespace AirflowPrototype
                         charge01));
             }
 
-            PulseHit?.Invoke(
-                node,
-                charge01);
+            PulseHit?.Invoke(node,charge01);
         }
 
         internal void NotifyPulseMiss()

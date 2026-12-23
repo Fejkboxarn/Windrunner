@@ -378,7 +378,13 @@ namespace Windrunner.Production.Tests
                 float chamber=Vector3.Dot(wrist.position-chest.position,chest.forward);
                 var gameCamera=Prop<Camera>(caster,"ViewCamera");
                 CaptureWindCamera(gameCamera,"hold");
-                Check(true);
+                void CheckRightDraw()
+                {
+                    Assert.IsTrue(Prop<bool>(player,"Sheathed"));
+                    Assert.AreSame(Prop<Transform>(player,"LeftBack"),Prop<GameObject>(player,"LeftModel").transform.parent);
+                    Assert.AreSame(Prop<Transform>(player,"RightGrip"),Prop<GameObject>(player,"RightModel").transform.parent);
+                }
+                CheckRightDraw();
                 InputSystem.QueueStateEvent(mouse,new MouseState());
                 yield return null;yield return null;
                 var pulse=(Component)Object.FindObjectsByType(pulseType).Single();
@@ -391,12 +397,17 @@ namespace Windrunner.Production.Tests
                 Assert.IsNull(pulse.GetComponentInChildren<TrailRenderer>());
                 Assert.Less(Vector3.Distance(wrist.position,ReadWind<Vector3>("LastMuzzle")),.15f);
                 int impacts=ReadWind<int>("Impacts");
-                Check(true);
+                CheckRightDraw();
                 CaptureWeapons("cast",rig,103,4.2f);
-                for(int i=0;i<11;i++){Frame("arc",-110,3.4f);yield return null;}
+                float strike=0;
+                for(int i=0;i<11;i++)
+                {
+                    Frame("arc",-110,3.4f);yield return null;
+                    strike=Mathf.Max(strike,Vector3.Dot(wrist.position-chest.position,chest.forward)-chamber);
+                }
                 CaptureWeapons("palm",rig,-90,2.5f);
                 CaptureWeapons("palm-front",rig,180,2.5f);
-                Assert.Greater(Vector3.Dot(wrist.position-chest.position,chest.forward)-chamber,.26f);
+                Assert.Greater(strike,.26f);
                 for(int i=0;i<65;i++)
                 {
                     if(i%4==0)CaptureWindCamera(gameCamera,"flight"+i.ToString("00"));
@@ -404,6 +415,8 @@ namespace Windrunner.Production.Tests
                     yield return null;
                 }
                 Assert.AreEqual(impacts+1,ReadWind<int>("Impacts"));
+                for(int i=0;i<60 && Prop<GameObject>(player,"RightModel").transform.parent!=Prop<Transform>(player,"RightBack");i++)yield return null;
+                Check(true);
 
                 var targets=Prop<Transform>(deck,"Targets");
                 var template=targets.Cast<Transform>().First(t=>t.name.StartsWith("Acceptance Air Node"));

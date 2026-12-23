@@ -60,9 +60,9 @@ namespace AirflowPrototype
                 sling && sling.IsDashingToNode,caster.IsCharging,animationBridge.CastLeft,caster.Charge01,aim);
         }
 
-        internal WindFlow Launch(Transform pulse,Vector3 direction,bool perfect,float charge)
+        internal WindFlow Launch(Transform pulse,Vector3 direction,bool perfect,float charge,bool? bladeLeft)
         {
-            return Active && flow.Launch(pulse,direction,animationBridge.CastLeft,perfect,charge)?flow:null;
+            return Active && flow.LaunchCast(pulse,direction,animationBridge.CastLeft,perfect,charge,bladeLeft)?flow:null;
         }
 
         void StopFlow()

@@ -12,6 +12,7 @@ namespace AirflowPrototype
         [SerializeField] private Camera referenceCamera;
         [SerializeField] private AirFlowHitSettings settings;
 
+        internal bool ReturningDagger=>caster && caster.ReturningDagger;
         public event Action<AirNode, float> ReturnStarted;
         public event Action<AirNode, float> RewardDelivered;
 

@@ -174,6 +174,7 @@ namespace Windrunner.Production.Animation
         public bool CastingLeft => ActiveMontage=="CastChargeLeft" ||
             (ActiveMontage!="CastCharge" && (PreferredCastLeft ?? castLeft));
         private CastUpperBodyPose castPose;
+        public DaggerArmPose LeftThrow, RightThrow;
         public FootGroundingSolver Grounding { get; private set; }
         public bool? DaggersSheathed { get; set; }
         public float RunArmWeight => standaloneGraph?.RunArmWeight ?? 0;
@@ -371,7 +372,7 @@ namespace Windrunner.Production.Animation
                     new Vector2(motion.ResolvedLocalVelocity.x, motion.ResolvedLocalVelocity.z).magnitude);
                 if (standaloneGraph != null)
                 {
-                    castPose.Update(in motion, standaloneGraph.ActiveAction, standaloneGraph.DebugIsolateLocomotion);
+                    castPose.Update(in motion, standaloneGraph.ActiveAction, standaloneGraph.DebugIsolateLocomotion, LeftThrow, RightThrow);
                     standaloneGraph.RunOverlayStrength = DaggersSheathed == true ? 0 : 1;
                     standaloneGraph.RunArmStrength = DaggersSheathed == false ? 1 : 0;
                     standaloneGraph.RunRate = DaggersSheathed == true && standaloneGraph.ActiveAction == "AirDash" && !adaptive

@@ -28,6 +28,8 @@ namespace Windrunner.Production.Animation
                 var t = animator.GetBoneTransform(bone);
                 return t ? animator.BindStreamTransform(t) : default;
             }
+            job.leftThrow = new DaggerArm(animator,true);
+            job.rightThrow = new DaggerArm(animator,false);
             job.spine = Bind(HumanBodyBones.Spine);
             job.chest = Bind(HumanBodyBones.Chest);
             job.leftArm = Bind(HumanBodyBones.LeftUpperArm);
@@ -41,11 +43,14 @@ namespace Windrunner.Production.Animation
             return playable;
         }
 
-        public void Update(in WindrunnerMotionFrame motion, string action, bool isolated)
+        public void Update(in WindrunnerMotionFrame motion, string action, bool isolated, DaggerArmPose left, DaggerArmPose right)
         {
             if (!playable.IsValid()) return;
             bool holding = action == "CastCharge" || action == "CastChargeLeft";
             bool firing = action == "CastRelease" || action == "CastReleaseLeft";
+            bool allowThrow = !isolated && !motion.Slinging && action != "DoubleJumpFlip" && !action.StartsWith("Sling",System.StringComparison.Ordinal);
+            job.leftPose = allowThrow ? left : default;
+            job.rightPose = allowThrow ? right : default;
             float dt = motion.DeltaTime;
             if (isolated || (!holding && !firing && action != "None"))
             {
@@ -75,7 +80,7 @@ namespace Windrunner.Production.Animation
                 strength = Mathf.Max(0, strength - dt * 9);
             }
 
-            if (strength == 0 && aim.sqrMagnitude < .0001f)
+            if (strength == 0 && aim.sqrMagnitude < .0001f && job.leftPose.weight == 0 && job.rightPose.weight == 0)
             {
                 aim = Vector2.zero;
                 if (job.active)
@@ -95,6 +100,7 @@ namespace Windrunner.Production.Animation
             var basis = animator.transform.rotation;
             var inverse = Quaternion.Inverse(basis);
             job.active = true;
+            job.basis = basis;
             job.torso = basis * Quaternion.Euler(-aim.y - 1.15f * breath, aim.x + .7f * drift * side, 0) * inverse;
             job.arm = basis * Quaternion.Euler(-2.2f * drift, side * 1.8f * pulse, side * 2.8f * breath) * inverse;
             job.wrist = basis * Quaternion.Euler(3.2f * pulse, side * 2.6f * drift, side * 4 * breath) * inverse;
@@ -104,15 +110,21 @@ namespace Windrunner.Production.Animation
         private struct OffsetJob : IAnimationJob
         {
             public TransformStreamHandle spine, chest, leftArm, rightArm, leftHand, rightHand;
-            public Quaternion torso, arm, wrist;
+            public Quaternion torso, arm, wrist, basis;
+            public DaggerArm leftThrow, rightThrow;
+            public DaggerArmPose leftPose, rightPose;
             public bool active, left;
             public void ProcessRootMotion(AnimationStream stream) { }
             public void ProcessAnimation(AnimationStream stream)
             {
                 if (!active) return;
+                leftThrow.Grip(stream,leftPose);
+                rightThrow.Grip(stream,rightPose);
                 bool split = spine.IsValid(stream) && chest.IsValid(stream);
                 Rotate(stream, spine, split ? Quaternion.Slerp(Quaternion.identity, torso, .35f) : torso);
                 Rotate(stream, chest, split ? Quaternion.Slerp(Quaternion.identity, torso, .65f) : torso);
+                leftThrow.Apply(stream,chest,basis,leftPose);
+                rightThrow.Apply(stream,chest,basis,rightPose);
                 Rotate(stream, left ? leftArm : rightArm, arm);
                 Rotate(stream, left ? leftHand : rightHand, wrist);
             }

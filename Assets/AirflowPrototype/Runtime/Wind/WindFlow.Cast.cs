@@ -8,6 +8,7 @@ namespace AirflowPrototype
         struct Shot
         {
             public Transform pulse;
+            public bool dagger, drawn, left;
             public Vector3 origin, hand, other, direction, hit;
             public float age, impactAge, strength;
             public bool active, perfect, both, impacted;
@@ -19,22 +20,37 @@ namespace AirflowPrototype
         public bool LastPerfect { get; private set; }
 
         public bool Launch(Transform pulse,Vector3 direction,bool animatedLeft,bool perfect,float charge)
+            =>LaunchCast(pulse,direction,animatedLeft,perfect,charge,null);
+
+        internal bool LaunchCast(Transform pulse,Vector3 direction,bool animatedLeft,bool perfect,float charge,bool? bladeLeft)
         {
             if(!pulse || !Ready)return false;
             for(int i=0;i<shots.Length;i++)
             {
                 if(shots[i].active)continue;
-                bool left=Left(animatedLeft);
+                bool left=bladeLeft??Left(animatedLeft);
                 LastMuzzle=Palm(left);
                 LastPerfect=perfect;
                 shots[i]=new Shot{
                     pulse=pulse,origin=pulse.position,hand=LastMuzzle,other=Palm(!left),
-                    both=p.castingHands==WindHands.Both,active=true,direction=direction.normalized,
+                    dagger=bladeLeft.HasValue,left=left,both=!bladeLeft.HasValue && p.castingHands==WindHands.Both,active=true,direction=direction.normalized,
                     perfect=perfect,strength=(perfect?p.perfectAccent:1)*Lerp(.84f,1,charge)
                 };
                 return true;
             }
             return false;
+        }
+
+        internal void BladeDeparted(Transform pulse,bool left)
+        {
+            for(int i=0;i<shots.Length;i++)
+            {
+                ref var shot=ref shots[i];
+                if(!shot.active || !shot.dagger || shot.pulse!=pulse)continue;
+                shot.hand=LastMuzzle=Palm(left);
+                shot.drawn=true;
+                return;
+            }
         }
 
         // Match the exact projectile handle, never the latest shot or target.
@@ -89,6 +105,12 @@ namespace AirflowPrototype
                 ref var s=ref shots[i];
                 if(!s.active)continue;
                 if(!s.impacted && !s.pulse){s=default;continue;}
+                if(s.dagger && !s.drawn && !s.impacted)
+                {
+                    Flare(Palm(s.left),s.direction,.064f,p.chargeStrength,s.strength);
+                    ActiveShots++;
+                    continue;
+                }
                 if(s.age<p.releaseSeconds)
                 {
                     float f=s.age/p.releaseSeconds;
@@ -102,7 +124,7 @@ namespace AirflowPrototype
                     Burst(s.hit,s.direction,f,p.impactRadius*s.strength,p.impactStrength*s.strength,true,s.perfect);
                     s.impactAge+=dt;
                 }
-                else Flight(in s);
+                else if(!s.dagger)Flight(in s);
                 s.age+=dt;
                 ActiveShots++;
             }

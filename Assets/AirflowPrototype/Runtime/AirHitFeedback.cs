@@ -146,6 +146,9 @@ namespace AirflowPrototype
                 return;
             }
 
+            // The equipped blade already shows the return. Reward timing, audio and
+            // camera feedback remain on the existing hit-system events.
+            if (hitSystem && hitSystem.ReturningDagger) return;
             AirReturnStreamVisual.Spawn(
                 node.TargetPosition,
                 playerTransform,

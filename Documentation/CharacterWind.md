@@ -2,6 +2,8 @@
 
 Gameplay and Wind Preview now start with [exposed skin and hair](SurfaceWind.md). The same guide covers the post-Sling hand trails. Choose **Original** for the previous aura settings below. The [earlier A/B/C gallery](WindStudies.html) remains available for comparison.
 
+Equipped [Air Node throws](DaggerCarry.md) use the actual dagger for flight and return. Wind still marks the charge, release and impact. Preview shows the original wind study without the equipment layer.
+
 Open **Tools → Windrunner → Wind Preview** in Edit Mode. The preview loads the Thief prefab and the production portable profile into a separate preview scene. No player controllers, save session, inventory, camera input or quest services are started.
 
 1. Choose Idle, Run, Sprint, Jump or Sling. Drag the image to orbit. Use Camera distance to check the silhouette. Use Drain and Refill or scrub Main AirPower.
@@ -14,9 +16,9 @@ Open **Tools → Windrunner → Wind Preview** in Edit Mode. The preview loads t
 
 - All response curves take normalized **main** AirPower on X. Emission scales wisps per second. Coverage brings in additional arcs, length controls sweep, opacity and brightness separately control compositing and HDR. Speed drives circulation. Turbulence drives angular variation. Lifetime is seconds, bounded to 0.04–2 for detached shapes. Motion trail adjusts wake influence. Rise/fall are seconds to traverse the whole scale. Empty power stops new ambient wisps immediately and fades continuous strips. A cast can still be visible at zero.
 - Torso, shoulder, forearm, hand and leg weights tune local current opacity. High evaluates a ring of 32 skin samples with two dominant bind-pose weights, secondary filaments and 24 segments. Medium drops surface samples, uses 16 segments and reduces emission. Low keeps a principal torso arc, limbs, charge, core, spiral and hit confirmation with 10 segments and fewer accents. Choose the tier per profile. No global URP or device settings change.
-- Animation follows the production alternating clips, consuming a hand only on a successful release action. Left or Right selects the existing side-specific pair for both VFX and cast presentation. Both retains the alternating primary animation and draws a companion stream from the other hand into one path. There is no authored two-hand animation. Offsets are measured in hand-local space from the palm between wrist and middle knuckle. Rotation adjusts the gathering axis in local degrees. Projectile direction stays authoritative. Set hand policy before play.
+- The wind-only preview uses the existing cast clips. In gameplay the reserved dagger selects the throwing hand. Left or Right selects the existing side-specific pair for both VFX and cast presentation. Both retains the alternating primary animation and draws a companion stream from the other hand into one path. There is no authored two-hand animation. Offsets are measured in hand-local space from the palm between wrist and middle knuckle. Rotation adjusts the gathering axis in local degrees. Projectile direction stays authoritative. Set hand policy before play.
 - Tune charge radius, release and impact duration, radius, strength, trail length, convergence and perfect accents in the same asset. Save this profile under its existing Resources name. The mesh reference identifies the authored skin. If replacing the rig, re-evaluate the template before rebaking via WindSurface.Bake on a draft. Other humanoid skins use the anatomical approximation.
-- Missing/disabled profile, unsupported shader or missing production rig keeps the original charge, release, hit and projectile fallback. Reward delivery, Sling-specific effects, FEEL and audio remain separate.
+- A missing wind profile or unsupported shader leaves an equipped blade visible. The old projectile fallback remains available in standalone fixtures without a dagger controller. Reward delivery, Sling-specific effects, FEEL and audio remain separate.
 
 ## Research and production mapping
 

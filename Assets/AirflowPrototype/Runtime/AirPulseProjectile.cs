@@ -2,6 +2,8 @@ using UnityEngine;
 
 namespace AirflowPrototype
 {
+    // Retains the existing launch snapshot, swept Air Node check and hit events.
+    // Equipped casts supply their own blade and never spawn the legacy pulse visual.
     public sealed class AirPulseProjectile : MonoBehaviour
     {
         private AirCaster _owner;
@@ -22,6 +24,7 @@ namespace AirflowPrototype
         private Vector3 _visualOffset;
         private Material _runtimeMaterial;
         private WindFlow _wind;
+        private Windrunner.Daggers.DaggerCast _blade;
 
         public static void Spawn(
             AirCaster owner,
@@ -34,14 +37,15 @@ namespace AirflowPrototype
             => Spawn(owner,target,origin,direction,charge01,ready,settings,false);
 
         internal static void Spawn(AirCaster owner,AirNode target,Vector3 origin,Vector3 direction,
-            float charge01,bool ready,AirCastSettings settings,bool perfect)
+            float charge01,bool ready,AirCastSettings settings,bool perfect,Windrunner.Daggers.DaggerCast blade=null)
         {
-            GameObject pulse = new GameObject("Air Pulse");
+            GameObject pulse = new GameObject(blade!=null?"Dagger throw":"Air Pulse");
             pulse.transform.position = origin;
 
             AirPulseProjectile projectile =
                 pulse.AddComponent<AirPulseProjectile>();
 
+            projectile._blade=blade;
             projectile.Initialize(
                 owner,
                 target,
@@ -68,8 +72,8 @@ namespace AirflowPrototype
                 : transform.forward;
             _charge01 = charge01;
             _launch = new LaunchSettings(settings);
-            if(owner && owner.Wind)_wind=owner.Wind.Launch(transform,_direction,perfect,charge01);
-            if(_wind!=null)return;
+            if(owner && owner.Wind)_wind=owner.Wind.Launch(transform,_direction,perfect,charge01,_blade?.Left);
+            if(_blade!=null || _wind!=null)return;
 
             // Converge the torso trail onto the original swept hit path without changing its trajectory.
             var visual = new GameObject("Wind emission").transform;
@@ -113,6 +117,13 @@ namespace AirflowPrototype
             if (_resolved)
                 return;
 
+            if(_blade!=null)
+            {
+                if(_blade.Done || !_owner){ResolveMiss();return;}
+                bool held=!_blade.InFlight;
+                if(!_blade.TryLaunch())return;
+                if(held)_wind?.BladeDeparted(transform,_blade.Left);
+            }
             float dt = Time.deltaTime;
             _age += dt;
 
@@ -121,6 +132,7 @@ namespace AirflowPrototype
                 previous + _direction * (_launch.Speed * dt);
 
             transform.position = next;
+            _blade?.Outbound(next,_launch.Speed);
             if(_trail)_trail.transform.localPosition = Vector3.Lerp(_visualOffset, Vector3.zero, _age / .075f);
 
             if (_target != null && _target.IsAvailable)
@@ -154,11 +166,17 @@ namespace AirflowPrototype
                 return;
 
             _resolved = true;
+            bool bladeHit=_blade!=null;
+            _blade?.Recall(_target.TargetPosition);
+            _blade=null;
             _wind?.Finish(transform,true,_target.TargetPosition);
             _wind=null;
 
             if (_owner != null)
-                _owner.NotifyPulseHit(_target, _charge01);
+            {
+                if(bladeHit)_owner.NotifyDaggerHit(_target,_charge01);
+                else _owner.NotifyPulseHit(_target,_charge01);
+            }
 
             FinishVisual();
         }
@@ -169,6 +187,8 @@ namespace AirflowPrototype
                 return;
 
             _resolved = true;
+            _blade?.Recall(transform.position);
+            _blade=null;
             _wind?.Finish(transform,false,default);
             _wind=null;
 
@@ -193,6 +213,7 @@ namespace AirflowPrototype
 
         private void OnDestroy()
         {
+            _blade?.Recall(transform.position);
             _wind?.Finish(transform,false,default);
             if (_runtimeMaterial != null)
                 Destroy(_runtimeMaterial);

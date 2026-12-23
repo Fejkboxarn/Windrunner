@@ -1,0 +1,214 @@
+#if UNITY_EDITOR
+using System;
+using System.Collections;
+using System.Linq;
+using NUnit.Framework;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using Windrunner.Production.Input;
+using Windrunner.Production.Unity;
+using Object=UnityEngine.Object;
+
+namespace Windrunner.Production.Tests
+{
+    public sealed partial class MainMenuFlowTests
+    {
+        [UnityTest]
+        public IEnumerator DaggerSideDrawThrowAndRecall()
+        {
+            if(ProjectRoot.Active){Object.Destroy(ProjectRoot.Active.gameObject);yield return null;}
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(Legacy,new LoadSceneParameters(LoadSceneMode.Single));
+            yield return null;
+            var original=InputSystem.settings;
+            var flags=original.hideFlags;
+            if(flags==HideFlags.HideAndDontSave)original.hideFlags=HideFlags.DontSave;
+            var settings=Object.Instantiate(original);
+            settings.hideFlags=HideFlags.DontSave;
+            settings.editorInputBehaviorInPlayMode=InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            settings.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
+            InputSystem.settings=settings;
+            var mouse=InputSystem.AddDevice<Mouse>();
+            var keys=InputSystem.AddDevice<Keyboard>();
+            var before=Time.captureDeltaTime;
+            bool render=Environment.GetEnvironmentVariable("WINDRUNNER_CAPTURE_THROW")=="1";
+            try
+            {
+                Time.captureDeltaTime=1f/60;
+                Type Air(string type)=>Type.GetType("AirflowPrototype."+type+", Assembly-CSharp",true);
+                var lane=Type.GetType("Windrunner.Frontend.TraversalAcceptance, Assembly-CSharp",true);
+                var deck=(Component)lane.GetMethod("Install").Invoke(null,new object[]{Session()});
+                WindrunnerInputHost.Active.Input.Actions.RemoveAllBindingOverrides();
+                var player=(Component)Object.FindAnyObjectByType(Type.GetType("Windrunner.Daggers.DaggerPlayer, Assembly-CSharp",true));
+                var rig=(Animator)player.GetType().GetField("rig").GetValue(player);
+                rig.cullingMode=AnimatorCullingMode.AlwaysAnimate;
+                var caster=player.GetComponent(Air("AirCaster"));
+                var wind=player.GetComponent(Air("WindPlayer"));
+                var bridge=player.GetComponent(Air("AirflowPortableAnimationBridge"));
+                var targets=Prop<Transform>(deck,"Targets");
+                void Press(bool held)=>InputSystem.QueueStateEvent(mouse,new MouseState().WithButton(MouseButton.Left,held));
+                void Keys(params Key[] buttons)=>InputSystem.QueueStateEvent(keys,new KeyboardState(buttons));
+                void Shot(string label,int index,float angle)
+                {
+                    if(!render || (label!="drawn" && label!="back"))return;
+                    CaptureWeapons($"seq-{label}-{index:000}",rig,angle,3.55f);
+                    CaptureWindCamera(Prop<Camera>(caster,"ViewCamera"),label+index.ToString("000"));
+                }
+                for(int i=0;i<32;i++)yield return null;
+                IEnumerator Throw(bool left,bool back,bool toggle,bool miss,string label)
+                {
+                    Call(deck,"StageSling",false);
+                    targets.gameObject.SetActive(false);
+                    Call(player.GetComponent(Air("AirDash")),"CancelAutoDash");
+                    Call(player.GetComponent(Air("AirPower")),"Refill");
+                    var node=new GameObject("Throw target").AddComponent(Air("AirNode"));
+                    node.transform.position=player.transform.position+new Vector3(left?-3:3,2,15);
+                    for(int i=0;i<22;i++)yield return null;
+                    Assert.AreEqual(back,Prop<bool>(player,"Sheathed"));
+                    var side=left?"Left":"Right";
+                    var other=left?"Right":"Left";
+                    var blade=Prop<GameObject>(player,side+"Model").transform;
+                    var rest=Prop<GameObject>(player,other+"Model").transform;
+                    var hand=Prop<Transform>(player,side+"Grip");
+                    var socket=Prop<Transform>(player,side+"Back");
+                    Assert.AreSame(back?socket:hand,blade.parent);
+                    var flow=Prop<object>(wind,"Flow");
+                    int Impacts()=>(int)flow.GetType().GetProperty("Impacts").GetValue(flow);
+                    int previous=Impacts();
+                    float angle=left?112:-112;
+                    Press(true);
+                    var backPosition=socket.InverseTransformPoint(blade.position);
+                    float gap=0;
+                    for(int i=0;i<30;i++)
+                    {
+                        bool onBack=blade.parent==socket;
+                        yield return null;
+                        if(onBack && blade.parent==hand)
+                            gap=Vector3.Distance(hand.position,socket.TransformPoint(backPosition));
+                        if(i%2==0)Shot(label,i,angle);
+                    }
+                    Assert.AreSame(node,Prop<Component>(caster,"ChargingTarget"));
+                    Assert.AreEqual(left,Prop<bool?>(player,"ChargingLeft"));
+                    Assert.AreEqual(left?"CastChargeLeft":"CastCharge",Prop<string>(bridge,"ActiveAnimationAction"));
+                    Assert.AreSame(hand,blade.parent);
+                    Assert.AreSame(Prop<Transform>(player,other+(back?"Back":"Grip")),rest.parent);
+                    Press(false);
+                    bool away=false,caught=false;
+                    float distance=0,spin=0;
+                    int catchFrame=0;
+                    if(label=="toggle")Keys(Key.W);
+                    var prior=blade.rotation;
+                    for(int i=0;i<(miss?190:110);i++)
+                    {
+                        yield return null;
+                        if(i==15 && toggle)Keys(label=="toggle"?new[]{Key.W,Key.Z}:new[]{Key.Z});
+                        if(i==16 && toggle)Keys(label=="toggle"?new[]{Key.W}:Array.Empty<Key>());
+                        if(i==14 && miss)Object.Destroy(node.gameObject);
+                        if(Prop<bool>(player,side+"InFlight"))
+                        {
+                            Assert.AreSame(player.transform,blade.parent);
+                            Assert.IsTrue(blade.gameObject.activeInHierarchy);
+                            distance=Mathf.Max(distance,Vector3.Distance(blade.position,hand.position));
+                            if(away)spin+=Quaternion.Angle(prior,blade.rotation);
+                            away=true;
+                        }
+                        else if(away && !caught)
+                        {
+                            Assert.AreSame(hand,blade.parent);
+                            Assert.Less(Vector3.Distance(blade.position,hand.position),.01f);
+                            caught=true;
+                            catchFrame=i;
+                        }
+                        if(i%2==0 && i<100)Shot(label,i+30,angle);
+                        prior=blade.rotation;
+                    }
+                    Keys();
+                    Debug.Log($"BLADE {label} pickup gap={gap:F3} max={distance:F2} spin={spin:F1} catch={catchFrame} impacts={Impacts()-previous}");
+                    Assert.IsTrue(away && caught);
+                    Assert.Less(gap,.11f);
+                    Assert.Greater(distance,10);
+                    Assert.Greater(spin,360);
+                    Assert.AreEqual(previous+(miss?0:1),Impacts());
+                    bool sheathed=back!=toggle;
+                    Assert.AreSame(sheathed?socket:hand,blade.parent);
+                    Assert.AreSame(Prop<Transform>(player,other+(sheathed?"Back":"Grip")),rest.parent);
+                    Assert.IsFalse(Prop<bool>(player,side+"InFlight"));
+                    Assert.AreEqual(sheathed,Prop<bool>(player,"Sheathed"));
+                    Assert.IsFalse(Object.FindAnyObjectByType(Air("AirPulseProjectile")));
+                    if(node)Object.Destroy(node.gameObject);
+                }
+                yield return Throw(false,false,false,false,"drawn");
+                Keys(Key.Z); yield return null;Keys();
+                for(int i=0;i<85;i++)yield return null;
+                yield return Throw(true,true,false,false,"back");
+                yield return Throw(true,true,true,false,"toggle");
+                yield return Throw(false,false,true,true,"miss");
+
+                Call(deck,"StageSling",false);
+                targets.gameObject.SetActive(false);
+                var rapid=new GameObject("Repeated target").AddComponent(Air("AirNode"));
+                rapid.transform.position=player.transform.position+new Vector3(3,2,18);
+                for(int i=0;i<20;i++)yield return null;
+                Press(true);
+                for(int i=0;i<19;i++)yield return null;
+                Assert.AreEqual(false,Prop<bool?>(player,"ChargingLeft"));
+                rapid.gameObject.SetActive(false);
+                yield return null;yield return null;
+                Assert.IsFalse(Prop<bool>(caster,"IsCharging"));
+                Assert.AreSame(Prop<Transform>(player,"RightBack"),Prop<GameObject>(player,"RightModel").transform.parent);
+                Press(false);rapid.gameObject.SetActive(true);
+                for(int i=0;i<8;i++)yield return null;
+
+                // Two early releases can overlap. A hand that has thrown cannot supply another copy.
+                Press(true);
+                for(int i=0;i<10;i++)yield return null;
+                Assert.AreEqual(false,Prop<bool?>(player,"ChargingLeft"));
+                Press(false);
+                for(int i=0;i<27 && !Prop<bool>(player,"RightInFlight");i++)yield return null;
+                Assert.IsTrue(Prop<bool>(player,"RightInFlight"));
+                Press(true);
+                for(int i=0;i<10;i++)yield return null;
+                Assert.AreEqual(true,Prop<bool?>(player,"ChargingLeft"));
+                Press(false);
+                for(int i=0;i<27 && !Prop<bool>(player,"LeftInFlight");i++)yield return null;
+                Assert.IsTrue(Prop<bool>(player,"LeftInFlight") && Prop<bool>(player,"RightInFlight"));
+                var right=Prop<GameObject>(player,"RightModel");
+                using(UnityTimeAuthority.Pause())
+                {
+                    yield return null;
+                    var frozen=right.transform.position;
+                    for(int i=0;i<5;i++)yield return null;
+                    Assert.Less(Vector3.Distance(frozen,right.transform.position),.001f);
+                }
+                yield return null;
+                Press(true);yield return null;yield return null;
+                Assert.IsFalse(Prop<bool>(caster,"IsCharging"));
+                Press(false);
+                var gear=Gear(player);
+                Assert.IsTrue((bool)InvokeRule(gear,"Equip",Definition(gear,"farseer")));
+                yield return null;yield return null;
+                Assert.IsFalse(right.activeSelf);
+                Assert.IsFalse(Object.FindAnyObjectByType(Air("AirPulseProjectile")));
+                Assert.IsFalse(Prop<bool>(player,"LeftInFlight") || Prop<bool>(player,"RightInFlight"));
+                foreach(string side in new[]{"Left","Right"})
+                    Assert.AreSame(Prop<Transform>(player,side+"Back"),Prop<GameObject>(player,side+"Model").transform.parent);
+                Object.Destroy(rapid.gameObject);
+            }
+            finally
+            {
+                Time.captureDeltaTime=before;
+                InputSystem.RemoveDevice(keys);InputSystem.RemoveDevice(mouse);
+                InputSystem.settings=original;original.hideFlags=flags;Object.Destroy(settings);
+                if(ProjectRoot.Active)Object.Destroy(ProjectRoot.Active.gameObject);
+            }
+            yield return null;
+            var priorScene=SceneManager.GetActiveScene();
+            SceneManager.SetActiveScene(SceneManager.CreateScene("Dagger recall teardown"));
+            yield return SceneManager.UnloadSceneAsync(priorScene);
+        }
+    }
+}
+#endif
