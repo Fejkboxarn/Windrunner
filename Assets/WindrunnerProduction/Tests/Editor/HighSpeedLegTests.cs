@@ -22,7 +22,7 @@ namespace Windrunner.Production.Tests
             string label = Environment.GetEnvironmentVariable("WINDRUNNER_STRIDE_LABEL") ?? "stride-probe";
             var ground = AssetDatabase.LoadAssetAtPath<GroundMotionProfile>(Folder+"WindrunnerGroundMotion.asset");
             var authored = AssetDatabase.LoadAssetAtPath<PortableCharacterActionProfile>(Folder+"WindrunnerActionClips.asset");
-            var model = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/AirflowPrototype/VampGirl_V2/Vamgirl_Windrunner.fbx");
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Thief/Thief.prefab");
             float maximumMaskedLegDifference = 0;
             var rows = new List<string> { "Speed,Direction,Variant,Bone,MotionDegrees,LocomotionDifferenceDegrees,ReportedActionContribution,AuthoredCompositionDifferenceDegrees" };
             foreach (float speed in new[] { 7.5f, 15f })

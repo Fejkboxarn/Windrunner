@@ -499,7 +499,7 @@ namespace Windrunner.Production.Tests
                     collider.transform.localScale = new Vector3(400, 1, 400);
             var profile = UnityEditor.AssetDatabase.LoadAssetAtPath<Windrunner.Production.Animation.WindrunnerAnimationProfile>(
                 "Assets/WindrunnerProduction/Animation/Generated/WindrunnerAnimationProfile.asset");
-            var model = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/AirflowPrototype/VampGirl_V2/Vamgirl_Windrunner.fbx");
+            var model = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Thief/Thief.prefab");
             var avatar = UnityEngine.Object.Instantiate(model, player.transform); assets.Add(avatar);
             var animator = avatar.GetComponentInChildren<Animator>(); animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             using var feedback = new Windrunner.Production.Feedback.FeedbackService(null, null, null, null, null, false);

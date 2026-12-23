@@ -38,7 +38,7 @@ namespace Windrunner.Production.Tests
                 Assert.IsNull(Field<string>("issue"));
                 Set("playhead",.25f);Call("AdvancePreview");
                 var expected=rig.GetBoneTransform(HumanBodyBones.RightUpperArm).localRotation;
-                peer=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/AirflowPrototype/VampGirl_V2/Vamgirl_Windrunner.fbx"));
+                peer=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Thief/Thief.prefab"));
                 var animator=peer.GetComponentInChildren<Animator>();
                 animator.applyRootMotion=false;animator.fireEvents=false;animator.runtimeAnimatorController=null;animator.cullingMode=AnimatorCullingMode.AlwaysAnimate;
                 using(var runtime=new GroundOnlyPipelineRuntime(animator,ground,profile))

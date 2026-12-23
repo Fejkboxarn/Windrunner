@@ -31,7 +31,7 @@ namespace Windrunner.Production.Tests
             a.playback.mode = VisualPlaybackMode.AuthoredSpeed; a.playback.baseSpeed = speed;
             a.playback.reverse = reverse; a.playback.useCurve = curve;
             a.playback.speedCurve = AnimationCurve.Linear(0, .5f, 1, 2);
-            var model = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/AirflowPrototype/VampGirl_V2/Vamgirl_Windrunner.fbx");
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Thief/Thief.prefab");
             var actor = Object.Instantiate(model); var reference = Object.Instantiate(model);
             Animator Configure(GameObject subject)
             {

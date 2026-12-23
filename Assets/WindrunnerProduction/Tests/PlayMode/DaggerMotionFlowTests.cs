@@ -70,7 +70,7 @@ namespace Windrunner.Production.Tests
             var source = UnityEditor.AssetDatabase.LoadAssetAtPath<GroundMotionProfile>(folder+"WindrunnerGroundMotion.asset");
             var adaptive = Object.Instantiate(source);
             var actions = UnityEditor.AssetDatabase.LoadAssetAtPath<PortableCharacterActionProfile>(folder+"WindrunnerActionClips.asset");
-            var model = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/AirflowPrototype/VampGirl_V2/Vamgirl_Windrunner.fbx");
+            var model = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Thief/Thief.prefab");
             var actor = Object.Instantiate(model); var peer = Object.Instantiate(model);
             try
             {
@@ -166,7 +166,7 @@ namespace Windrunner.Production.Tests
             const string folder="Assets/WindrunnerProduction/Animation/Generated/";
             var ground=UnityEditor.AssetDatabase.LoadAssetAtPath<GroundMotionProfile>(folder+"WindrunnerGroundMotion.asset");
             var source=UnityEditor.AssetDatabase.LoadAssetAtPath<PortableCharacterActionProfile>(folder+"WindrunnerActionClips.asset");
-            var model=UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/AirflowPrototype/VampGirl_V2/Vamgirl_Windrunner.fbx");
+            var model=UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Thief/Thief.prefab");
             Quaternion[,] samples=new Quaternion[3,2];
             for(int k=0;k<3;k++)
             {
@@ -208,7 +208,7 @@ namespace Windrunner.Production.Tests
             profile.Action(4).stationary.regions=new RegionMaskSettings();
             profile.Action(4).airborne.regions=new RegionMaskSettings();
             var avatar=Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
-                "Assets/AirflowPrototype/VampGirl_V2/Vamgirl_Windrunner.fbx"));
+                "Assets/Thief/Thief.prefab"));
             var rig=avatar.GetComponentInChildren<Animator>();
             rig.applyRootMotion=false;rig.fireEvents=false;rig.cullingMode=AnimatorCullingMode.AlwaysAnimate;
             var peer=Object.Instantiate(avatar);

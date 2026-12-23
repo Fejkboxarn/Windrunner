@@ -17,7 +17,7 @@ namespace Windrunner.Production.Tests
             var root = Object.Instantiate(AssetDatabase.LoadAssetAtPath<Windrunner.Production.Animation.WindrunnerAnimationProfile>(Folder+"WindrunnerAnimationProfile.asset"));
             var ground = Object.Instantiate(root.standaloneGroundProfile); root.standaloneGroundProfile = ground;
             root.motionSpeedMultiplier = 2;
-            var actor = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/AirflowPrototype/VampGirl_V2/Vamgirl_Windrunner.fbx"));
+            var actor = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Thief/Thief.prefab"));
             try
             {
                 string key = GroundMotionProfile.TimingSlot(GroundPose.MoveForward);

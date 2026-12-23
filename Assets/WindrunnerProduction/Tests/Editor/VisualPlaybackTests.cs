@@ -152,7 +152,7 @@ namespace Windrunner.Production.Tests
             var ground = AssetDatabase.LoadAssetAtPath<GroundMotionProfile>(folder + "WindrunnerGroundMotion.asset");
             var actions = AssetDatabase.LoadAssetAtPath<PortableCharacterActionProfile>(folder + "WindrunnerActionClips.asset");
             var model = UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(
-                "Assets/AirflowPrototype/VampGirl_V2/Vamgirl_Windrunner.fbx"));
+                "Assets/Thief/Thief.prefab"));
             var rig = model.GetComponentInChildren<Animator>();
             rig.applyRootMotion = false; rig.fireEvents = false; rig.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             var rows = new System.Collections.Generic.List<string> { "Assignment,Context,Clip,SourceSeconds,EffectiveSpeed,VisualSeconds,SourcePath" };
