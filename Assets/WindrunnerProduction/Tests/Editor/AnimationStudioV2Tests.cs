@@ -316,6 +316,84 @@ namespace Windrunner.Production.Tests
             }
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ForwardRunBaseSpeedIsEditableOnDraftAndAfterRevert(bool restoreLane)
+        {
+            var lane = Type.GetType("AirflowPrototype.Editor.AnimationLaneDraft, Assembly-CSharp-Editor", true);
+            if ((bool)lane.GetProperty("Pending").GetValue(null)) Assert.Ignore("An author already owns a lane draft.");
+            var root = AssetDatabase.LoadAssetAtPath<Windrunner.Production.Animation.WindrunnerAnimationProfile>(
+                "Assets/WindrunnerProduction/Animation/Generated/WindrunnerAnimationProfile.asset");
+            var original = EditorJsonUtility.ToJson(root.standaloneGroundProfile);
+            var type = Type.GetType("AirflowPrototype.Editor.DaggerMotionPreview, Assembly-CSharp-Editor", true);
+            var window = (EditorWindow)ScriptableObject.CreateInstance(type);
+            object Get(string name) => type.GetField(name, Hidden).GetValue(window);
+            void Set(string name, object value) => type.GetField(name, Hidden).SetValue(window, value);
+            void Call(string name, params object[] args) => type.GetMethod(name, Hidden).Invoke(window, args);
+            try
+            {
+                if (restoreLane)
+                    lane.GetMethod("Store").Invoke(null, new object[]{root,root.standaloneGroundProfile,root.standaloneActionProfile,false});
+                Call("InitializeStudio");
+                Call("SelectGround", (int)GroundPose.MoveForward);
+                var ground = (GroundMotionProfile)Get("draftGround");
+                var key = GroundMotionProfile.TimingSlot(GroundPose.MoveForward);
+                Assert.IsFalse(EditorUtility.IsPersistent(ground));
+                Assert.AreEqual(HideFlags.DontSave, ground.hideFlags & HideFlags.DontSave);
+                string initial = JsonUtility.ToJson(ground);
+                var timing = ground.EditPlayback(key);
+                timing.mode = VisualPlaybackMode.AuthoredSpeed;
+                timing.useCurve = timing.reverse = false;
+                timing.entryHoldSeconds = 0;
+                ground.EditAdaptive(key).enabled = false;
+                Set("timingComparison", 0); Set("playing", false); Set("playhead", .25f);
+                float requested = Mathf.Approximately(timing.baseSpeed, 1.1f) ? .9f : 1.1f;
+                void CheckSpeed(bool edit)
+                {
+                    using var so = new SerializedObject(ground);
+                    var slots = so.FindProperty("slotPlayback");
+                    for (int i = 0; i < slots.arraySize; i++)
+                    {
+                        var row = slots.GetArrayElementAtIndex(i);
+                        if (row.FindPropertyRelative("slot").stringValue != key) continue;
+                        var speed = row.FindPropertyRelative("playback.baseSpeed");
+                        Assert.IsTrue(speed.editable, "MoveForward Base speed × disabled. Draft flags " + ground.hideFlags);
+                        if (edit)
+                        {
+                            speed.floatValue = requested;
+                            Assert.IsTrue(so.ApplyModifiedProperties());
+                        }
+                        return;
+                    }
+                    Assert.Fail("Missing run timing assignment");
+                }
+                CheckSpeed(true);
+                foreach (bool composed in new[]{true, false})
+                {
+                    Set("composed", composed); Call("BuildPreview"); Call("AdvancePreview");
+                    Assert.IsNull(Get("issue"));
+                    Assert.IsTrue((bool)Get("draftDirty"));
+                    Assert.That(((VisualPlaybackSample)Get("timingSample")).EffectiveSpeed,
+                        Is.EqualTo(requested).Within(.0001f));
+                    if (!restoreLane && composed && SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
+                        CaptureWindow(window, "run-speed-editable");
+                }
+                var session = Get("draft");
+                session.GetType().GetMethod("Revert").Invoke(session, null);
+                Assert.AreEqual(initial, JsonUtility.ToJson(ground));
+                ground.EditPlayback(key);
+                CheckSpeed(false);
+                Assert.AreEqual(original, EditorJsonUtility.ToJson(root.standaloneGroundProfile));
+            }
+            finally
+            {
+                if (restoreLane && (bool)lane.GetProperty("Pending").GetValue(null)) lane.GetMethod("Finish").Invoke(null,null);
+                typeof(EditorWindow).GetProperty("hasUnsavedChanges").SetValue(window, false);
+                if (typeof(EditorWindow).GetField("m_Parent", Hidden).GetValue(window) is Object host && host) window.Close();
+                if (window) Object.DestroyImmediate(window);
+            }
+        }
+
         [Test]
         public void AdaptiveStudioComparisonUsesRuntimeSpeedAndRetainsUnsavedCalibration()
         {

@@ -10,6 +10,10 @@ namespace AirflowPrototype.Editor
 {
     public sealed class CharacterTuningSession : IDisposable
     {
+        // HideAndDontSave also sets NotEditable, disabling Unity's serialized Inspector fields.
+        // Drafts stay transient and hidden. Baselines and render-only copies remain read-only.
+        internal const HideFlags DraftFlags = HideFlags.HideInHierarchy | HideFlags.DontSave;
+
         public sealed class Entry
         {
             public ScriptableObject Source, Draft, Baseline;
@@ -97,7 +101,8 @@ namespace AirflowPrototype.Editor
             var existing=Entries.Find(e=>e.Source==source); if(existing!=null) return existing;
             var entry=new Entry { Source=source, Draft=Object.Instantiate(source), Baseline=Object.Instantiate(source), SavedJson=EditorJsonUtility.ToJson(source), PreviewSafe=LiveTypes.Contains(source.GetType().Name) };
             entry.Draft.name=source.name; entry.Baseline.name=source.name;
-            entry.Draft.hideFlags=entry.Baseline.hideFlags=HideFlags.HideAndDontSave;
+            entry.Draft.hideFlags = DraftFlags;
+            entry.Baseline.hideFlags = HideFlags.HideAndDontSave;
             Entries.Add(entry);
             using(var serialized=new SerializedObject(source))
             {
@@ -203,7 +208,12 @@ namespace AirflowPrototype.Editor
         }
         public void Revert()
         {
-            foreach(var e in Entries) { Undo.RecordObject(e.Draft,"Revert character draft"); EditorUtility.CopySerialized(e.Baseline,e.Draft); e.Draft.hideFlags=HideFlags.HideAndDontSave; }
+            foreach (var e in Entries)
+            {
+                Undo.RecordObject(e.Draft, "Revert character draft");
+                EditorUtility.CopySerialized(e.Baseline, e.Draft);
+                e.Draft.hideFlags = DraftFlags;
+            }
             ValidatePreview();
         }
         public string SaveRestriction => Application.isPlaying && Entries.Any(e=>!e.PreviewSafe && Content(e.Draft)!=Content(e.Baseline))

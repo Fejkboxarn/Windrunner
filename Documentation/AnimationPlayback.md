@@ -80,3 +80,11 @@ The rendered Windows startup initialized and survived 15 seconds with no matched
 
 
 See [Adaptive locomotion authoring](AdaptiveLocomotion.md) for optional movement-driven walk/run cadence, calibration, synchronized groups and production diagnostics.
+
+## Forward run speed and draft editability
+
+Choose **Ground/MoveForward** and **Unsaved draft**. In **Timing & Speed**, edit **Base speed ×** to try a multiplier such as 1.10. Compare with **Saved production**, then choose **Save** to keep it or **Revert** to discard it. This changes visual playback only.
+
+Unity disabled serialized fields on tuning drafts because `HideAndDontSave` includes `NotEditable`. New drafts, reverted drafts and restored lane drafts now stay hidden and unsaved while allowing edits. Baselines remain read-only. No production timing values changed.
+
+Targeted Unity checks in the isolated checkout passed 22/22 Edit Mode and 6/6 Play Mode (`Logs/runSpeedFinal.xml`, `Logs/runSpeedPlay.xml`). Both speed cases reproduced the disabled property before the fix. The tests verify editability, composed and isolated preview speed, Revert and source isolation. The existing child-slot validation fixture now explicitly references the slot before truncating it because the last action can be resolved by ID. Mouse-driven acceptance remains manual.

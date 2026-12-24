@@ -54,7 +54,7 @@ namespace AirflowPrototype.Editor
                     {
                         EditorUtility.CopySerialized(modules.ground,draftGround);
                         EditorUtility.CopySerialized(modules.actions,Actions);
-                        draftGround.hideFlags=Actions.hideFlags=HideFlags.HideAndDontSave;
+                        draftGround.hideFlags = Actions.hideFlags = CharacterTuningSession.DraftFlags;
                     }
                     finally{DestroyImmediate(modules.ground);DestroyImmediate(modules.actions);AnimationLaneDraft.Finish();}
                 }

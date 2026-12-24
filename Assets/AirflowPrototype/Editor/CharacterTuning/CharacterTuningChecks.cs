@@ -40,9 +40,14 @@ namespace AirflowPrototype.Editor
                     var profile=(Windrunner.Production.Animation.WindrunnerAnimationProfile)animation.Draft;
                     var actions=session.Entries.Single(e=>e.Source==profile.standaloneActionProfile);
                     int count=profile.standaloneActionProfile.Count;
+                    // Mirrored casts are resolved by ID, so the final action need not have a numeric binding.
+                    // Give the draft a valid reference first, then break only its child module.
+                    profile.actionBindings[0].montageSlot=count-1;
+                    if(session.Validate().Count!=0)throw new Exception("The last action must be a valid slot before truncation.");
                     using(var so=new SerializedObject(actions.Draft))
                     {so.FindProperty("actions").arraySize=count-1;so.ApplyModifiedPropertiesWithoutUndo();}
-                    if(session.Validate().Count==0)throw new Exception("Removed referenced action slot was accepted against original child.");
+                    if(!session.Validate().Any(error=>error.Contains("Invalid action slot")))
+                        throw new Exception("Removed referenced action slot was accepted against original child.");
                     session.Revert();
                     using(var so=new SerializedObject(actions.Draft))
                     {var list=so.FindProperty("actions");list.arraySize=count+1;list.GetArrayElementAtIndex(count).FindPropertyRelative("id").stringValue="Additional reserved action";so.ApplyModifiedPropertiesWithoutUndo();}
