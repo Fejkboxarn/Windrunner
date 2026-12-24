@@ -105,13 +105,24 @@ namespace Windrunner.Production.Animation
         public string LastError { get; private set; } = "";
         public bool HasActiveStandaloneAction => standaloneGraph?.HasActiveAction == true;
         public float ActionProgress => standaloneGraph?.ActiveActionProgress ?? 1;
+        private bool dashHeld;
+        private static bool IsCarryTransfer(string id) => id == "DrawDaggers" || id == "SheatheDaggers";
+
         public bool TryCosmeticAction(string id)
         {
             var actions = profile.standaloneActionProfile;
             if (standaloneGraph == null || !actions) return false;
             for (int i = 0; i < actions.Count; i++)
-                if (actions.Action(i).id == id && actions.Action(i).IsPlayable && !standaloneGraph.IsLoopingSlot(i))
-                    return standaloneGraph.RequestAction(i);
+            {
+                var action = actions.Action(i);
+                if (action.id != id || !action.IsPlayable || standaloneGraph.IsLoopingSlot(i)) continue;
+                // The sustained sprint pose can yield the arms without ending the gameplay dash.
+                // Keep the low equipment priority against Cast, Sling, flips and Second Wind.
+                if (IsCarryTransfer(id) && standaloneGraph.ActiveAction == "AirDash" &&
+                    standaloneGraph.ActiveActionInterruptible)
+                    standaloneGraph.CancelAction();
+                return standaloneGraph.RequestAction(i);
+            }
             return false;
         }
         public bool PortableActive => (graph != null && graph.IsValid) ||
@@ -163,6 +174,7 @@ namespace Windrunner.Production.Animation
             standaloneGraph?.CancelGroup("Sling");
             standaloneGraph?.CancelGroup("Cast");
             standaloneGraph?.CancelGroup("Dash");
+            dashHeld = dashing;
             if(dashing)ApplyPresentationBinding(FeedbackKey.DashStarted,loopsOnly);
             if(casting)ApplyPresentationBinding(FeedbackKey.CastChargeStarted,loopsOnly);
             if(slingPhase!=FeedbackKey.None)ApplyPresentationBinding(slingPhase,loopsOnly);
@@ -198,6 +210,14 @@ namespace Windrunner.Production.Animation
         private void ApplyPresentationBinding(FeedbackKey key, bool loopsOnly = false)
         {
             if (profile == null || profile.actionBindings == null) return;
+            if (key == FeedbackKey.DashStopped) dashHeld = false;
+            if (key == FeedbackKey.DashStarted)
+            {
+                dashHeld = true;
+                // Starting sprint mid-reach must not force an early socket switch. The bridge
+                // resumes held loops from the actual ability state when the one-shot finishes.
+                if (standaloneGraph != null && IsCarryTransfer(standaloneGraph.ActiveAction)) return;
+            }
             for (int i = 0; i < profile.actionBindings.Length; i++)
             {
                 WindrunnerAnimationActionBinding binding = profile.actionBindings[i];
@@ -380,7 +400,9 @@ namespace Windrunner.Production.Animation
                     castPose.Update(in motion, standaloneGraph, DaggersSheathed, LeftThrow, RightThrow);
                     standaloneGraph.RunOverlayStrength = DaggersSheathed == true ? 0 : 1;
                     standaloneGraph.RunArmStrength = DaggersSheathed == false ? 1 : 0;
-                    standaloneGraph.RunRate = DaggersSheathed == true && standaloneGraph.ActiveAction == "AirDash" && !adaptive
+                    string action = standaloneGraph.ActiveAction;
+                    bool sprintPose = action == "AirDash" || (dashHeld && IsCarryTransfer(action));
+                    standaloneGraph.RunRate = DaggersSheathed == true && sprintPose && !adaptive
                         ? 1f + .18f * Mathf.InverseLerp(full,15f,motion.HorizontalSpeed) : 1f;
                     standaloneGraph.Evaluate(in ground,motion.HorizontalSpeed);
                     if (Grounding != null)

@@ -130,6 +130,19 @@ namespace Windrunner.Production.Tests
                     Assert.AreEqual(!back,pose.actionWeight>.5f);
                     if(!back)drawnCycles=pose.cycles;
                     else Assert.That(pose.cycles/drawnCycles,Is.InRange(1.15f,1.20f));
+
+                    string transfer = back ? "DrawDaggers" : "SheatheDaggers";
+                    Assert.IsTrue(session.TryCosmeticAction(transfer), transfer + " rejected during AirDash");
+                    for(int i=0;i<5;i++)Step(15);
+                    float progress=session.ActionProgress;
+                    actions.Publish(FeedbackKey.DashStopped,FeedbackRequest.At(actor.transform));
+                    actions.Publish(FeedbackKey.DashStarted,FeedbackRequest.At(actor.transform));
+                    Step(15);
+                    Assert.AreEqual(transfer,session.ActiveMontage,"Re-entering sprint cut off the transfer");
+                    Assert.Greater(session.ActionProgress,progress);
+                    actions.Publish(FeedbackKey.CastChargeStarted,FeedbackRequest.At(actor.transform));
+                    Assert.AreEqual("CastCharge",session.ActiveMontage,"The throw still owns the arms");
+                    Assert.IsFalse(session.TryCosmeticAction(transfer));
                 }
                 Assert.Greater(difference,10f);
                 Assert.Less(legError,.25f);
@@ -694,10 +707,65 @@ namespace Windrunner.Production.Tests
                 KeyState(Key.Z); yield return null; KeyState(); yield return null;
                 Call(deck,"StageSling",false);
                 for(int i=0;i<60;i++)yield return null;
+                // Keep both one-shots on the disposable deck even when W points across its short edge.
+                var runway=deck.transform.Find("Acceptance deck");
+                runway.localScale=new Vector3(150,runway.localScale.y,150);
+                Physics.SyncTransforms();
+                var runner=OnPlayer("PlayerMotor");
+                Call(OnPlayer("AirPower"),"Refill");
                 KeyState(Key.W,Key.LeftShift);
                 for(int i=0;i<38;i++)yield return null;
                 Check(true);
                 CaptureWeapons("sprint",rig,25);
+                // Keep sprint held across both transfers. DaggerPlayer reads the previous
+                // evaluated pose before the bridge advances the graph in LateUpdate.
+                foreach(bool toBack in new[]{false,true})
+                {
+                    Assert.AreEqual("AirDash",animation.ActiveMontage);
+                    string transfer=toBack ? "SheatheDaggers" : "DrawDaggers";
+                    var pair=gear.GetType().GetProperty(toBack ? "RightHand" : "LeftHand").GetValue(gear);
+                    float marker=(float)pair.GetType().GetField(toBack ? "sheatheAt" : "drawAt").GetValue(pair);
+                    KeyState(Key.W,Key.LeftShift,Key.Z);
+                    yield return null;
+                    KeyState(Key.W,Key.LeftShift);
+                    Assert.AreEqual(transfer,animation.ActiveMontage);
+                    bool switched=false;
+                    int samples=0;
+                    while(animation.ActiveMontage==transfer && samples++<90)
+                    {
+                        float phase=animation.ActionProgress;
+                        Assert.IsTrue(Prop<bool>(runner,"IsGrounded"),transfer);
+                        Assert.IsTrue(Prop<bool>(dash,"IsDashing"));
+                        Check(switched ? toBack : !toBack);
+                        yield return null;
+                        if(!switched && phase>=marker)
+                        {
+                            switched=true;
+                            Assert.IsTrue(animation.ReadRecordingPose(out var snapshot));
+                            Assert.AreEqual(transfer,snapshot.action);
+                            Assert.Greater(snapshot.actionWeight,.85f);
+                            float speed=Prop<float>(runner,"HorizontalSpeed");
+                            Assert.Greater(speed,10f);
+                            Debug.Log($"Sprint {transfer} phase={phase:F3} weight={snapshot.actionWeight:F2} speed={speed:F2}");
+                            foreach(string side in new[]{"Left","Right"})
+                            {
+                                var hand=Prop<Transform>(player,side+"Grip");
+                                var socket=Prop<Transform>(player,side+"Back");
+                                var equipped=gear.GetType().GetProperty(side+"Hand").GetValue(gear);
+                                var offset=(Vector3)equipped.GetType().GetField(side.ToLowerInvariant()+"BackOffset").GetValue(equipped);
+                                float gap=Vector3.Distance(hand.position,socket.TransformPoint(offset));
+                                Debug.Log($"Sprint {transfer} {side} grip gap={gap:F3}m");
+                                Assert.Less(gap,.09f,side);
+                            }
+                        }
+                        Check(switched ? toBack : !toBack);
+                    }
+                    Assert.IsTrue(switched);
+                    Assert.That(samples,Is.InRange(10,89));
+                    for(int i=0;i<4 && animation.ActiveMontage=="None";i++)yield return null;
+                    Assert.AreEqual("AirDash",animation.ActiveMontage);
+                    Check(toBack);
+                }
                 KeyState();
                 for(int i=0;i<80;i++)yield return null;
                 // Verify a temporary Studio override still uses the configured transfer marker.

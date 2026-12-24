@@ -110,3 +110,11 @@ Standard, Carnage and Farseer's use a uniform 0.75 root scale on their display p
 For forward running open **Tools → Windrunner → Animation Authoring Studio V2**. In **Assignment & tuning → Destination**, choose **Ground → MoveForward** (Run_Fast_Loop). Under **Timing & Speed** adjust **Base speed ×** from 1.0, compare **Unsaved draft** with **Saved production**, then **Save** or **Revert**. Other directions have separate assignments. Check diagonal blends and foot contact in **Test draft in lane** before saving.
 
 Unity 6000.6.2f1 in Logs/WindCurrents passed 27/27 targeted Edit Mode tests (Logs/daggerSizeEdit.xml) and 3/3 Play Mode tests (Logs/daggerSizePlay.xml) including Arsenal, recall, mixed carry and Sling. Only the three root scale lines changed in the prefab data. Check the smaller silhouette in gameplay. Animation settings remain unchanged.
+
+## Sprint carry transfer
+
+Hold W + Left Shift on level ground with AirPower. Press Z, keep sprinting until the reach finishes and press Z again. The hands should reach the grips before the blades move between back and hand. Releasing and reapplying sprint during the reach should leave the transfer in progress.
+
+The looping AirDash presentation (priority 15) previously rejected both equipment clips (priority 1), which caused immediate attachment fallback. The animation session lets these two clips take over the interruptible sprint pose. The bridge restores the loop only if the dash is still active. The gameplay dash, authored transfer markers, locomotion settings and combat priorities are unchanged.
+
+Unity 6000.6.2f1 in the isolated WindCurrents checkout reproduced both failures (Logs/sprintCarryBefore.xml). Targeted checks passed 17/17 Edit Mode (Logs/sprintCarryEdit.xml) and 6/6 Play Mode (Logs/sprintCarryFinal.xml). The rendered lane run (Logs/sprintCarryGround.xml, 2/2 overlapping tests) used a copy of the current 0.85x forward speed and a wider disposable deck. Both grounded handoffs reached full pose weight at 15 m/s. Left/right grip gaps measured 1.0/3.0 cm drawing and 1.1/3.1 cm sheathing. Inspect the authored blade angles and cloak clearance during turns manually.

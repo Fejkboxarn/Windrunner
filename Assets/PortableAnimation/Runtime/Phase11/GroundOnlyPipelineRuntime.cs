@@ -83,6 +83,7 @@ namespace PortableAnimation
 
         public bool IsLoopingSlot(int index) => playback.IsLoopingSlot(index);
         public bool HasActiveAction => playback.ActiveIndex >= 0;
+        public bool ActiveActionInterruptible => HasActiveAction && clock[playback.ActiveIndex].timing.Interruptible;
         public float ActiveActionProgress
         {
             get
