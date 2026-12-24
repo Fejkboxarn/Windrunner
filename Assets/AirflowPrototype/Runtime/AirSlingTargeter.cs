@@ -145,6 +145,19 @@ namespace AirflowPrototype
                     b.Total.CompareTo(a.Total));
         }
 
+        // In a mixed loadout the two targeting profiles can rank nearby nodes
+        // differently. Never jump to an unmarked runner-up or bypass Sling rules.
+        internal bool CanSelect(AirNode node)
+        {
+            if (!node || !node.IsAvailable || !settings) return false;
+            foreach (var candidate in _candidates)
+            {
+                if (candidate.Total < settings.minimumScore) break;
+                if (candidate.Node == node) return true;
+            }
+            return false;
+        }
+
         internal bool CanReach(AirNode node)
         {
             if (!node || !node.IsAvailable || !settings || !targetCamera) return false;

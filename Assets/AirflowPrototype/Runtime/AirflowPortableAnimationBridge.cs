@@ -253,9 +253,8 @@ namespace AirflowPrototype
             Vector3 resolved = motor.Displacement.Frame == Time.frameCount
                 ? motor.Displacement.ResolvedDisplacement / Time.deltaTime : Vector3.zero;
             resolved = basis.InverseTransformDirection(Vector3.ProjectOnPlane(resolved, Vector3.up));
-            var node = sling && sling.IsCharging && sling.Blades ? sling.CurrentTarget :
-                caster ? caster.ChargingTarget : null;
-            Vector3? castDirection = node && caster
+            var node = caster ? caster.ChargingTarget : null;
+            Vector3? castDirection = node
                 ? basis.InverseTransformDirection(node.TargetPosition - caster.WindEmission)
                 : (Vector3?)null;
             var frame = new WindrunnerMotionFrame(Time.frameCount, dt, local,

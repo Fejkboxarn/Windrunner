@@ -576,12 +576,12 @@ namespace Windrunner.Production.Tests
                     Check(expectBack);
                     InputSystem.QueueStateEvent(mouse,new MouseState());
                     yield return null;yield return null;
-                    Assert.IsTrue(Prop<bool>(sling,"IsThrowing"));
-                    Assert.IsFalse(Prop<bool>(sling,"RequiresAttackWeapons"));
-                    for (int i=0;i<120 && Prop<bool>(sling,"IsThrowing");i++)yield return null;
+                    Assert.IsFalse(Prop<bool>(sling,"IsThrowing"));
+                    Assert.IsFalse(Prop<bool>(player,"RightInFlight"));
+                    Assert.IsNull(Object.FindAnyObjectByType(Type.GetType("AirflowPrototype.AirPulseProjectile, Assembly-CSharp",true)));
                     Assert.IsTrue(Prop<bool>(sling,"IsSlinging"));
                     Assert.AreEqual(attack,Prop<bool>(sling,"RequiresAttackWeapons"));
-                    yield return null; // let LateUpdate transfer the free blade on the contact frame
+                    yield return null; // let LateUpdate apply the offensive draw
                     Assert.AreEqual(expectBack && !attack,Prop<bool>(player,"Sheathed"));
                 }
                 yield return Commit(false,true);

@@ -13,12 +13,12 @@ namespace AirflowPrototype
         readonly bool[] replaced=new bool[4];
         public TargetArtLayers(RectTransform owner){parent=owner;}
         public bool Replaces(int layer)=>replaced[layer];
-        public void Update(UIArtScreen category,UIArtState state,float progress,float minimum,float maximum,float perfect,float flash,bool charging,float rotation)
+        public void Update(UIArtScreen category,UIArtState state,float progress,float minimum,float maximum,float perfect,float flash,bool charging,float rotation,bool focusOnly=false)
         {
             var config=WindrunnerUITheme.Current.artwork;
             for(int i=0;i<4;i++)
             {
-                var art=config?config.Resolve(category,parts[i],state):null;
+                var art=config && (!focusOnly || i==0) ? config.Resolve(category,parts[i],state) : null;
                 replaced[i]=art!=null;
                 if(art==null){if(images[i])images[i].enabled=false;continue;}
                 if(!images[i])

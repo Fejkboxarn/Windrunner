@@ -30,7 +30,7 @@ namespace Windrunner.Daggers
         DaggerCast leftCast,rightCast,charging;
         public bool LeftInFlight=>leftCast?.InFlight==true;
         public bool RightInFlight=>rightCast?.InFlight==true;
-        public bool? ChargingLeft=>charging?.Left;
+        public bool? ChargingLeft => sling && sling.IsCharging ? sling.ChargeFromLeft : charging?.Left;
         AirflowPortableAnimationBridge animationBridge;
         bool waitForToggleRelease;
         public GameObject LeftModel {get;private set;}
@@ -217,7 +217,8 @@ namespace Windrunner.Daggers
         {
             var pair = left ? Equipment.LeftHand : Equipment.RightHand;
             var previous = left ? leftCast : rightCast;
-            if (!pair || charging != null || (previous != null && !previous.Available)) return false;
+            if (!pair || pair.nodeAbility != NodeAbility.AirCast || charging != null ||
+                (previous != null && !previous.Available)) return false;
             previous?.Restore(Sheathed);
             charging = new DaggerCast(this, pair, left);
             if (left) leftCast = charging; else rightCast = charging;
@@ -229,10 +230,19 @@ namespace Windrunner.Daggers
             isActiveAndEnabled && Equipment != null && Equipment.Supports(ability);
         internal bool CanSustainThrow => isActiveAndEnabled && session && session.character &&
             session.character.enabled && caster && caster.isActiveAndEnabled;
-        internal bool ShowCastTarget => Supports(NodeAbility.AirCast) && !(sling && sling.IsSlinging);
-        internal bool ShowSlingTarget => Supports(NodeAbility.AirSling) && !(caster && caster.IsCharging) &&
-            (!ShowCastTarget || !caster || caster.CurrentTarget != sling.DisplayTarget);
-        internal AirCaster Caster => caster;
+        // Give both hands the same visible focus. Preserve the active lock while charging.
+        internal AirNode CurrentNode
+        {
+            get
+            {
+                if (sling && sling.IsSlinging) return sling.DisplayTarget;
+                var target = caster && Supports(NodeAbility.AirCast) ? caster.CurrentTarget : null;
+                if (target && target.IsAvailable) return target;
+                return sling && Supports(NodeAbility.AirSling) ? sling.DisplayTarget : null;
+            }
+        }
+        internal bool ChargingCast => caster && caster.IsCharging;
+        internal bool UsingSling => sling && sling.IsSlinging;
 
         internal DaggerCast CommitThrow(Vector3 direction)
         {
@@ -251,7 +261,7 @@ namespace Windrunner.Daggers
 
         void ResetThrows()
         {
-            if (sling && (sling.IsCharging || sling.IsThrowing)) sling.CancelSling();
+            if (sling && sling.IsCharging) sling.CancelSling();
             if(charging!=null && caster)caster.CancelCharge();
             EndCharge();
             leftCast?.Restore(Sheathed);

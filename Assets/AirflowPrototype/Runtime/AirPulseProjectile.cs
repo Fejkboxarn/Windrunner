@@ -25,37 +25,6 @@ namespace AirflowPrototype
         private Material _runtimeMaterial;
         private WindFlow _wind;
         private Windrunner.Daggers.DaggerCast _blade;
-        private AirSlingController _sling;
-
-        internal static void ThrowSling(AirCaster caster, AirSlingController sling,
-            Windrunner.Daggers.DaggerCast blade, AirNode target)
-        {
-            var shot = new GameObject("Dagger throw").AddComponent<AirPulseProjectile>();
-            shot._owner = caster;
-            shot._target = target;
-            shot._launch = new LaunchSettings(caster.Settings);
-            shot._sling = sling;
-            shot._blade = blade;
-        }
-
-        // A locked traversal target may wander. Use the actual blade as the swept
-        // contact point and keep the lock, speed and lifetime independent of the camera.
-        void AdvanceSling()
-        {
-            if (!_sling || !_sling.OwnsFlight(_blade) || !_target || !_target.IsAvailable)
-            {
-                ResolveMiss();
-                return;
-            }
-            if (!_blade.TryLaunch()) return;
-            _age += Time.deltaTime;
-            var before = _blade.Position;
-            var target = _target.TargetPosition;
-            var point = _blade.Seek(target, _launch.Speed);
-            transform.position = point;
-            if (DistancePointToSegment(target, before, point) <= _launch.HitRadius) ResolveHit();
-            else if (_age >= _launch.Lifetime) ResolveMiss();
-        }
 
         public static void Spawn(
             AirCaster owner,
@@ -153,7 +122,6 @@ namespace AirflowPrototype
                 if(_blade.Done || !_owner || !_owner.isActiveAndEnabled || !_owner.Blades ||
                     !_owner.Blades.CanSustainThrow)
                 { ResolveMiss(); return; }
-                if (_blade.Ability == Windrunner.Daggers.NodeAbility.AirSling) { AdvanceSling(); return; }
                 bool held=!_blade.InFlight;
                 if(!_blade.TryLaunch())return;
                 if(held)
@@ -205,15 +173,13 @@ namespace AirflowPrototype
                 return;
 
             _resolved = true;
-            var blade = _blade;
-            bool bladeHit=blade!=null;
+            bool bladeHit=_blade!=null;
             _blade?.Recall(_target.TargetPosition);
             _blade=null;
             _wind?.Finish(transform,true,_target.TargetPosition);
             _wind=null;
 
-            if (_sling) _sling.ResolveFlight(blade, _target);
-            else if (_owner != null)
+            if (_owner != null)
             {
                 if(bladeHit)_owner.NotifyDaggerHit(_target,_charge01);
                 else _owner.NotifyPulseHit(_target,_charge01);
@@ -228,15 +194,12 @@ namespace AirflowPrototype
                 return;
 
             _resolved = true;
-            var blade = _blade;
-            if (blade != null) blade.Recall(blade.Ability == Windrunner.Daggers.NodeAbility.AirSling && !blade.Done
-                ? blade.Position : transform.position);
+            _blade?.Recall(transform.position);
             _blade=null;
             _wind?.Finish(transform,false,default);
             _wind=null;
 
-            if (_sling) _sling.ResolveFlight(blade, null);
-            else if (_owner != null && (blade == null || blade.Ability == Windrunner.Daggers.NodeAbility.AirCast))
+            if (_owner != null)
                 _owner.NotifyPulseMiss();
 
             FinishVisual();
@@ -257,7 +220,6 @@ namespace AirflowPrototype
 
         private void OnDestroy()
         {
-            if (_sling && _blade != null) _sling.ResolveFlight(_blade, null);
             _blade?.Recall(transform.position);
             _wind?.Finish(transform,false,default);
             if (_runtimeMaterial != null)

@@ -18,7 +18,7 @@ namespace Windrunner.Production.Tests
     public sealed partial class MainMenuFlowTests
     {
         [UnityTest]
-        public IEnumerator BothHandsDispatchByImpactOnEitherNode()
+        public IEnumerator BothHandsSelectChargeUiAndSlingWithoutThrowingOnEitherNode()
         {
             if(ProjectRoot.Active){Object.Destroy(ProjectRoot.Active.gameObject);yield return null;}
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(Legacy,new LoadSceneParameters(LoadSceneMode.Single));
@@ -58,6 +58,26 @@ namespace Windrunner.Production.Tests
                     Enum.Parse(handType,left?"LeftHand":"RightHand"),Definition(gear,id));
                 void Press(bool left,bool right)=>InputSystem.QueueStateEvent(mouse,new MouseState()
                     .WithButton(MouseButton.Left,left).WithButton(MouseButton.Right,right));
+                var castGraphic=(Component)Object.FindAnyObjectByType(Air("AirTargetChargeGraphic"));
+                var slingGraphic=(Component)Object.FindAnyObjectByType(Air("AirSlingTargetChargeGraphic"));
+                var normal=castGraphic.GetComponent<CanvasGroup>();
+                var red=slingGraphic.GetComponent<CanvasGroup>();
+                void CheckUi(bool focus,bool carnage)
+                {
+                    Assert.AreEqual(!carnage,normal.alpha>0,"Neutral / normal canvas");
+                    Assert.AreEqual(carnage,red.alpha>0,"Only Carnage charges get the red canvas");
+                    if(!carnage) Assert.AreEqual(focus,Prop<bool>(castGraphic,"ShowingFocus"));
+                }
+                using var viewport=render ? new ArtCaptureSize(1920) : null;
+                string folder=System.IO.Path.GetFullPath(ArtCaptureFolder);
+                if(render) System.IO.Directory.CreateDirectory(folder);
+                void Capture(string name)
+                {
+                    if(!render)return;
+                    var view=UnityEditor.EditorWindow.GetWindow(typeof(UnityEditor.Editor).Assembly.GetType("UnityEditor.GameView"));
+                    view.Repaint();
+                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(folder,name+".png"));
+                }
                 int hits=0,launches=0,paid=0,impacts=0;
                 Component lastHit=null;
                 float atCommit=0;
@@ -92,7 +112,7 @@ namespace Windrunner.Production.Tests
                     go.transform.position=origin+new Vector3(1,2,13);
                     return go.AddComponent(Air(legacy?"AirSlingNode":"AirNode"));
                 }
-                IEnumerator Throw(Component target, bool left, bool traversal, string label)
+                IEnumerator UseHand(Component target, bool left, bool traversal, string label)
                 {
                     Home();
                     for(int i=0;i<60;i++)yield return null;
@@ -108,8 +128,16 @@ namespace Windrunner.Production.Tests
                     int oldHits=hits,oldLaunches=launches,oldPaid=paid,oldImpact=impacts;
                     lastHit=null;
                     float startPower=Prop<float>(power,"Current");
+                    CheckUi(true,false);
+                    Capture(label+"-idle");
+                    yield return null;
                     Press(left,!left);
-                    for(int i=0;i<29;i++)yield return null;
+                    for(int i=0;i<29;i++)
+                    {
+                        yield return null;
+                        if(i==13){CheckUi(false,traversal);Capture(label+"-charging");}
+                    }
+                    CheckUi(false,traversal);
                     Assert.AreEqual(left,Prop<bool?>(player,"ChargingLeft"),label);
                     Assert.AreEqual(!traversal,Prop<bool>(caster,"IsCharging"),label);
                     Assert.AreEqual(traversal,Prop<bool>(sling,"IsCharging"),label);
@@ -117,8 +145,9 @@ namespace Windrunner.Production.Tests
                     object Pose(string which)=>bridge.GetType().GetField(which+"Throw",
                         System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).GetValue(bridge);
                     var pose=Pose(side);
-                    Assert.IsTrue((bool)pose.GetType().GetField("charging").GetValue(pose),label);
-                    Assert.Greater((float)pose.GetType().GetField("weight").GetValue(pose),0f,label);
+                    Assert.AreEqual(!traversal,(bool)pose.GetType().GetField("charging").GetValue(pose),label);
+                    if(!traversal)Assert.Greater((float)pose.GetType().GetField("weight").GetValue(pose),0f,label);
+                    else Assert.AreSame(grip,blade.transform.parent,"No grab or windup for Sling");
                     Assert.IsFalse((bool)pose.GetType().GetField("charging").GetValue(Pose(left?"Right":"Left")),label);
                     if(!traversal)Assert.AreEqual(left?"CastChargeLeft":"CastCharge",Prop<string>(bridge,"ActiveAnimationAction"));
                     Press(false,false);
@@ -128,7 +157,14 @@ namespace Windrunner.Production.Tests
                     for(int i=0;i<270;i++)
                     {
                         yield return null;
-                        if(render && i%4==0 && i<100)CaptureWindCamera(camera,label+"-"+i.ToString("000"));
+                        if(traversal)
+                        {
+                            if(i==1)Assert.AreEqual(oldPaid+1,paid,"Sling commits immediately on release");
+                            Assert.IsFalse(Prop<bool>(player,"RightInFlight") || Prop<bool>(player,"LeftInFlight"));
+                            Assert.AreSame(grip,blade.transform.parent,"Carnage stays attached throughout");
+                            if(i<20)Assert.IsNull(Object.FindAnyObjectByType(Air("AirPulseProjectile")));
+                        }
+                        if(render && i%4==0 && i<100)CaptureWindCamera(camera,"Direct-"+label+"-"+i.ToString("000"));
                         if(Prop<bool>(player,side+"InFlight"))
                         {
                             if(!away)
@@ -143,10 +179,23 @@ namespace Windrunner.Production.Tests
                         }
                         else if(away) returned=true;
                         last=blade.transform.position;
-                        if(i>100 && returned && !Prop<bool>(sling,"IsSlinging"))break;
+                        if(i>100 && (traversal || returned) && !Prop<bool>(sling,"IsSlinging"))break;
                     }
-                    Assert.Greater(samples,4,label);
-                    Assert.IsTrue(returned,label);
+                    if(traversal)Assert.Zero(samples,label);
+                    else
+                    {
+                        Assert.Greater(samples,4,label);
+                        Assert.IsTrue(returned,label);
+                    }
+                    if(render)
+                    {
+                        foreach(string state in new[]{"idle","charging"})
+                        {
+                            var path=System.IO.Path.Combine(folder,label+"-"+state+".png");
+                            Assert.IsTrue(System.IO.File.Exists(path),path);
+                            Debug.Log("NODE_FOCUS_CAPTURE "+path);
+                        }
+                    }
                     Assert.AreSame(grip,blade.transform.parent);
                     Assert.AreEqual(oldPaid+(traversal?1:0),paid,label);
                     Assert.AreEqual(oldImpact+(traversal?1:0),impacts,label);
@@ -162,18 +211,18 @@ namespace Windrunner.Production.Tests
 
                 for(int i=0;i<24;i++)yield return null;
                 var air=NewNode(false);
-                yield return Throw(air,true,false,"Standard-Air");
+                yield return UseHand(air,true,false,"Standard-Air");
                 Equip(true,"carnage");
-                yield return Throw(air,true,true,"Carnage-Air");
+                yield return UseHand(air,true,true,"Carnage-Air");
                 air.gameObject.SetActive(false);
                 var legacy=NewNode(true);
                 Equip(false,"carnage");
-                yield return Throw(legacy,false,true,"Carnage-Sling");
+                yield return UseHand(legacy,false,true,"Carnage-Sling");
                 Equip(true,"training");
                 Equip(false,"training");
-                yield return Throw(legacy,false,false,"Standard-Sling");
+                yield return UseHand(legacy,false,false,"Standard-Sling");
                 Equip(false,"carnage");
-                yield return Throw(legacy,false,true,"Mixed-Sling");
+                yield return UseHand(legacy,false,true,"Mixed-Sling");
                 Home();
                 for(int i=0;i<32;i++)yield return null;
                 Press(true,true);yield return null;yield return null;
@@ -183,25 +232,32 @@ namespace Windrunner.Production.Tests
                 for(int i=0;i<8;i++)yield return null;
                 Press(false,true);
                 for(int i=0;i<19;i++)yield return null;
-                Press(false,false);yield return null;yield return null;
-                Assert.IsTrue(Prop<bool>(sling,"IsThrowing"));
+                Assert.IsTrue(Prop<bool>(sling,"IsCharging"));
                 int beforeCancel=paid;
                 Object.Destroy(legacy.gameObject);
+                yield return null;
+                Press(false,false);
                 for(int i=0;i<55;i++)yield return null;
                 Assert.IsFalse(Prop<bool>(sling,"IsSlinging"));
                 Assert.IsFalse(Prop<bool>(player,"RightInFlight"));
                 Assert.AreEqual(beforeCancel,paid);
+                Assert.Zero(red.alpha);Assert.Zero(normal.alpha);
                 Press(true,false);yield return null;yield return null;
                 Assert.IsFalse(Prop<bool>(caster,"IsCharging"));
                 Press(false,false);yield return null;
                 air.gameObject.SetActive(true);
                 var wall=GameObject.CreatePrimitive(PrimitiveType.Cube);
                 wall.transform.position=Prop<Vector3>(air,"LandingPosition")+Vector3.up;
+                var alternative=NewNode(true);
+                alternative.transform.position=origin+new Vector3(8,2,14);
                 Physics.SyncTransforms();
                 for(int i=0;i<12;i++)yield return null;
+                Assert.AreSame(air,Prop<Component>(caster,"CurrentTarget"));
+                Assert.AreSame(alternative,Prop<Component>(sling,"DisplayTarget"),"Sling has a different safe candidate");
+                CheckUi(true,false);
                 Press(false,true);yield return null;yield return null;
                 Assert.IsFalse(Prop<bool>(sling,"IsCharging"),"Occupied landing");
-                Press(false,false);Object.Destroy(wall);
+                Press(false,false);Object.Destroy(wall);Object.Destroy(alternative.gameObject);
                 for(int i=0;i<10;i++)yield return null;
                 if(cost>0)
                 {
@@ -215,10 +271,9 @@ namespace Windrunner.Production.Tests
                 Press(false,true);
                 for(int i=0;i<18;i++)yield return null;
                 Assert.IsTrue(Prop<bool>(sling,"IsCharging"),"Charge after refill");
-                Press(false,false);
-                for(int i=0;i<50 && !Prop<bool>(player,"RightInFlight");i++)yield return null;
-                Assert.IsTrue(Prop<bool>(player,"RightInFlight"));
+                CheckUi(false,true);
                 Equip(false,"training");
+                Press(false,false);
                 for(int i=0;i<4;i++)yield return null;
                 Assert.IsFalse(Prop<bool>(sling,"IsSlinging"));
                 Assert.IsFalse(Prop<bool>(player,"RightInFlight"));
@@ -230,6 +285,7 @@ namespace Windrunner.Production.Tests
                 yield return null;
                 Press(true,true);yield return null;yield return null;
                 Assert.IsFalse(Prop<bool>(caster,"IsCharging") || Prop<bool>(sling,"IsCharging"));
+                Assert.Zero(red.alpha);Assert.Zero(normal.alpha);
                 Press(false,false);yield return null;
                 input.SetPaused(false);
                 for(int i=0;i<15;i++)yield return null;

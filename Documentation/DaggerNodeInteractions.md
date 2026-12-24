@@ -4,7 +4,7 @@
 
 Open Dagger Arsenal with I, D-pad Right or the Pause menu. Pick a hand, inspect a weapon, then use Equip left or Equip right. Both hands applies the whole owned pair. Inspecting a weapon only changes the preview. [Controls and carry](DaggerCarry.md) covers the bindings, the draw timer and the return animation.
 
-| Equipped definition | Stable ID | Node hit | Additional ability |
+| Equipped definition | Stable ID | Action | Additional ability |
 | --- | --- | --- | --- |
 | Standard Daggers (existing Training Daggers asset) | training | Air Cast | None |
 | Carnage | carnage | Air Sling | None |
@@ -17,24 +17,32 @@ The left and right slots address the matching physical blades of an owned pair. 
 - The existing DaggerLoadout owns leftHand and rightHand with an explicit handsInitialized flag. Before first initialization the old equipped ID feeds both slots, including an empty loadout. If a definition is removed or unowned its slot clears. The ownership ledger, other unlocks, sheathing preference, quests and stored reserve survive.
 - The Arsenal starter list includes Carnage so both actions are accessible without a new unlock quest. Only Carnage opts into grantOnHandMigration for existing saves. It is added once if missing. The normal starter remains Standard on both hands. An initialized save does not keep receiving starters.
 - The former equipped field mirrors identical hands and is empty on a mixed loadout. Use LeftDagger and RightDagger to read slots. Downgrading a mixed save to a pair-only client is unsupported. Flight, charge and temporary placement stay transient.
-- Farseer's asset and Second Wind rules are unchanged. The shared active effect, HUD, overflow listener and reserve remain single even with two matching blades. Either hand carrying Farseer's enables the existing effect. The right button no longer grants universal Sling independently of equipment. Pair-wide effects prefer the active definition, left first if both have an active. No second active binding was added.
+- Farseer's asset and Second Wind rules are unchanged. The shared active effect, HUD, overflow listener and reserve remain single even with two matching blades. Either hand carrying Farseer's enables the existing effect. The right button uses the right slot. Only Carnage grants Sling. Pair-wide effects prefer the active definition, left first if both have an active. No second active binding was added.
 
 ## Execution
 
 1. PlayerInputReader still reads the existing rebindable actions. DaggerPlayer.Requested selects the ready side once per charge, respects gameplay ownership and checks the pair's NodeAbility. AirCaster and AirSlingController consume only a matching request. Production players with no weapons cannot cast. Prototype fixtures without a DaggerPlayer retain their original control path.
 2. Both targeters score the same AirNode registry with their existing targeting rules. AirSlingNode is an empty compatibility subclass retaining the old script GUID. Its landing, presentation and enemy references deserialize into the shared base. Existing prefabs, quest fields and transform overrides need no rewrite. Author a new marker with a single AirNode. Assign an optional target and a safe feet landing point. Without one, the landing defaults to the root plus its top offset. Legacy enemy companions retain their serialized adapter references.
-3. Charge quality is sampled on the original release clock. DaggerCast owns the actual equipped blade and its socket transfer. The portable arm pose follows the chosen hand even during another montage. AirPulseProjectile still creates a transient flight component per release. It never clones the equipped weapon.
-4. Standard uses the original committed ray, aim assist, speed, swept hit radius, cooldown and delayed reward. Carnage seeks its locked moving target from the departing grip at the configured projectile speed. It requires a hit within the existing lifetime. A highlighted target alone cannot trigger payment or movement.
-5. The Sling controller revalidates the target, reachability, landing capsule and resources at contact. Only a paid hit begins the existing Sling delay, curve, impact and launch. The visible outbound flight adds time before this sequence. A target lost before contact costs nothing. An obstruction after commitment can cancel traversal without an invented refund or remote damage. Offensive damage still requires reaching impact. No new root motion or movement writer was introduced.
+3. At rest one open ivory and gold marker indicates the current node. In a mixed loadout the normal lock takes precedence while available. Sling can use that marker only if the Sling profile also accepts it and the landing is clear. It cannot redirect to a different candidate. The existing AirNode / Target / Normal artwork replaces the neutral shape. Charging switches to the AirCast or red AirSling / SlingEnemy timing graphics. The corresponding perfect flash still plays. Blocking menus and lost targets clear the marker.
+4. Standard and Farseer's use the portable throw arm and the original AirPulseProjectile release snapshot, aim assist, speed, swept hit radius, cooldown and delayed reward. Only these throws create a flight component.
+5. Carnage never leaves the socket for a throw. AirSlingController owns the charging pose and commits on release after rechecking the target, landing, reachability and resources. Perfect timing, initial boost, dash delay, curve, offensive draw, impact and launch run on the original Sling sequence without waiting for a projectile. An obstructed path can still cancel traversal. Offensive damage requires reaching impact. The eight-second temporary draw follows a successful launch.
 6. AirflowProgressionAdapter listens for Cast hits. Wind Relay and Pursuit resolve the actual interaction against the authored method flags. Sling objective credit uses NodeImpact, not blade departure. Enemy defeat remains gated on a lethal impact. The existing progression, objective IDs and Wayfinder anchors remain in place.
 
 ## Adding content
 
 In Tools > Windrunner > Dagger Arsenal create a pair with a unique, permanent ID. Choose Node Ability in the Inspector, assign both models, offsets, scales, accent and icon. Use the existing unlock ID or register a starter. Opt into the old pair migration only for a deliberate one-time grant. Check the preview and both grips through grounded and airborne actions. Additional weapons can reuse either executor without code changes.
 
-For a new interaction, append an explicit value to NodeAbility without renumbering existing values. Provide its label, targeting and cost checks, bind its executor to the existing hand request and route a validated outbound contact in AirPulseProjectile. Use an explicit miss path, publish the correct gameplay event once and test both hands against both serialized node forms. Keep ability selection out of the marker, mesh and display name.
+For a new interaction, append an explicit value to NodeAbility without renumbering existing values. Provide its label, targeting and cost checks, bind its executor to the existing hand request and decide whether it commits on release or requires a projectile hit. Use an explicit cancellation path, publish the correct gameplay event once and test both hands against both serialized node forms. Keep ability selection out of the marker, mesh and display name.
 
-## Validation on Unity 6000.6.2f1
+## Direct Sling and current target validation
+
+Unity 6000.6.2f1, D3D11, isolated Logs/WindCurrents checkout. Logs/nodeFocusEdit.xml passed 95/95 targeted Edit Mode tests including serialized references. Logs/nodeFocusPlay.xml passed 16/16 targeted Play Mode tests. Logs/focusRenderedB.xml passed the additional rendered matrix run. No Windows rebuild for this adjustment.
+
+- Left Carnage on an Air marker and right Carnage on the former Sling marker each spent 5 AirPower on release, spent zero frames in flight, launched once and gave zero Cast hits. Standard still threw from each hand. The mixed loadout could not jump to a different node when the marked landing was blocked.
+- The offensive draw, traversal, 8.008 s auto-sheathe after a second Sling, perfect release events, interruption, recall, modal visibility, scene reload, reticle artwork, Relay and Pursuit tests passed.
+- Reviewed the neutral brackets and the normal and red charge indicators in Logs/UIArt/Captures/639336713013862407. Check final readability against the authored backgrounds and test moving rapidly between closely spaced nodes in the live world.
+
+## Previous hand-equipment baseline on Unity 6000.6.2f1 (before direct Sling)
 
 D3D11 batch runs used the isolated Logs/WindCurrents checkout, the committed Zone 01 and disposable saves. The main working scene was never opened or saved. The local evidence paths below are relative to that checkout. Logs, images and build output are excluded from Git.
 

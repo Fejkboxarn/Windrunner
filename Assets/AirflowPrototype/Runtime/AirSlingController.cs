@@ -38,9 +38,10 @@ namespace AirflowPrototype
         private AirNode _trackedTarget;
         private PlayerInputReader playerInput;
         internal DaggerPlayer Blades { get; set; }
-        private DaggerCast pending;
         private bool fromLeft;
-        public bool IsThrowing => FlowState.Phase == AirSlingPhase.Throwing;
+        // Preserved for consumers of the hand-equipment API. Sling no longer has a flight phase.
+        public bool IsThrowing => false;
+        internal bool ChargeFromLeft => fromLeft;
         private bool Held => fromLeft ? playerInput.CastHeld : playerInput.SlingHeld;
         private readonly Collider[] landingHits = new Collider[16];
         private bool wasPaused;
@@ -317,10 +318,6 @@ namespace AirflowPrototype
                     UpdateCharging();
                     break;
 
-                case AirSlingPhase.Throwing:
-                    if (!IsTrackedTargetAvailable() || pending == null || pending.Done) CancelSling();
-                    break;
-
                 case AirSlingPhase.DelayBeforeDash:
                     UpdateDelayBeforeDash();
                     break;
@@ -347,8 +344,7 @@ namespace AirflowPrototype
                 return;
             }
 
-            AirNode target =
-                slingTargeter.CurrentTarget;
+            AirNode target = Blades ? Blades.CurrentNode : slingTargeter.CurrentTarget;
 
             if (target == null ||
                 !target.IsAvailable)
@@ -356,7 +352,7 @@ namespace AirflowPrototype
                 return;
             }
 
-            if (Blades && (!CanPay() || !SafeLanding(target) || !Blades.PrepareThrow(fromLeft))) return;
+            if (Blades && (!CanPay() || !slingTargeter.CanSelect(target) || !SafeLanding(target))) return;
             BeginCharge(target);
         }
 
@@ -419,49 +415,20 @@ namespace AirflowPrototype
                 return;
             }
 
-            if (Blades)
+            // The chosen hand grants Sling. The original controller commits on
+            // release and owns the entire boost, traversal and impact sequence.
+            if (Blades && !ValidRelease(_trackedTarget))
             {
-                var caster = Blades.Caster;
-                if (!caster || !caster.Settings || !CanPay() || !ValidContact(_trackedTarget))
-                {
-                    CancelSling();
-                    return;
-                }
-                var direction = (_trackedTarget.TargetPosition - caster.WindEmission).normalized;
-                pending = Blades.CommitThrow(direction);
-                Blades.EndCharge();
-                if (pending == null || pending.Ability != NodeAbility.AirSling)
-                {
-                    CancelSling();
-                    return;
-                }
-                ChargeState.CapturePerfectQuality(perfectQuality);
-                FlowState.BeginThrow();
-                AirPulseProjectile.ThrowSling(caster, this, pending, _trackedTarget);
+                CancelSling();
                 return;
             }
-            // Unarmed prototype fixtures have no equipment presenter.
             CommitSling(perfectQuality);
         }
 
         bool CanPay() => !settings.useAirPower || !settings.requireEnoughAirPower ||
             settings.airPowerCost <= 0 || (airPower && airPower.Current >= settings.airPowerCost);
 
-        internal bool OwnsFlight(DaggerCast blade) => IsThrowing && pending == blade && blade != null;
-
-        internal void ResolveFlight(DaggerCast blade, AirNode contact)
-        {
-            if (!OwnsFlight(blade)) return;
-            pending = null;
-            if (contact != _trackedTarget || !ValidContact(contact))
-            {
-                CancelSling();
-                return;
-            }
-            CommitSling(ChargeState.CapturedPerfectQuality);
-        }
-
-        bool ValidContact(AirNode node) => node && node.IsAvailable && controller && controller.enabled &&
+        bool ValidRelease(AirNode node) => node && node.IsAvailable && controller && controller.enabled &&
             motor && motor.isActiveAndEnabled && slingTargeter && slingTargeter.CanReach(node) && SafeLanding(node);
 
         internal bool SafeLanding(AirNode node)
@@ -1097,8 +1064,6 @@ namespace AirflowPrototype
 
         private void ForceIdleState()
         {
-            if (Blades && FlowState.IsCharging) Blades.EndCharge();
-            pending = null;
             FlowState.Reset();
             _trackedTarget = null;
 

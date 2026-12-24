@@ -22,6 +22,7 @@ namespace AirflowPrototype
         private RectTransform _graphicRect;
         private CanvasGroup _canvasGroup;
         private AirTargetChargeGraphic _graphic;
+        private AirSlingTargetChargeUI _slingUI;
 
         private float _visibility;
         private float _currentSize;
@@ -51,6 +52,7 @@ namespace AirflowPrototype
 
         private void Awake()
         {
+            _slingUI = GetComponent<AirSlingTargetChargeUI>();
             ResolveReferences();
             RebuildRuntimeUI();
         }
@@ -139,7 +141,8 @@ namespace AirflowPrototype
                 return;
             }
 
-            if (caster.Blades && !caster.Blades.ShowCastTarget)
+            if ((caster.Blades && caster.Blades.UsingSling) ||
+                (!caster.IsCharging && _slingUI && _slingUI.ShowingChargeOrFlash))
             {
                 ClearPresentation();
                 return;
@@ -158,40 +161,24 @@ namespace AirflowPrototype
             float dt =
                 Time.unscaledDeltaTime;
 
-            AirNode target =
-                _perfectFlashRemaining > 0f &&
-                _perfectFlashTarget != null
-                    ? _perfectFlashTarget
-                    : caster.CurrentTarget;
-
-            bool validTarget =
-                target != null &&
-                target.IsAvailable;
-
-            float targetVisibility =
-                validTarget
-                    ? 1f
-                    : 0f;
-
-            float response =
-                targetVisibility > _visibility
-                    ? settings.appearResponse
-                    : settings.disappearResponse;
-
-            _visibility =
-                Mathf.Lerp(
-                    _visibility,
-                    targetVisibility,
-                    1f -
-                    Mathf.Exp(
-                        -response *
-                        dt));
-
-            _canvasGroup.alpha =
-                _visibility;
-
-            if (!validTarget)
+            // A single neutral marker also covers a Carnage-only loadout.
+            bool charging = caster.IsCharging;
+            bool flash = !charging && _perfectFlashRemaining > 0f && _perfectFlashTarget &&
+                _perfectFlashTarget.IsAvailable && (!caster.Blades || caster.Blades.Supports(Windrunner.Daggers.NodeAbility.AirCast));
+            AirNode target = charging ? caster.ChargingTarget : flash ? _perfectFlashTarget :
+                caster.Blades ? caster.Blades.CurrentNode : caster.CurrentTarget;
+            if (!target || !target.IsAvailable)
+            {
+                ClearPresentation();
                 return;
+            }
+            if (!flash)
+            {
+                _perfectFlashTarget = null;
+                _perfectFlashRemaining = _perfectFlash01 = 0f;
+            }
+            _visibility = Mathf.Lerp(_visibility, 1f, 1f - Mathf.Exp(-settings.appearResponse * dt));
+            _canvasGroup.alpha = _visibility;
 
             Vector3 screen =
                 targetCamera.WorldToScreenPoint(
@@ -212,14 +199,8 @@ namespace AirflowPrototype
             _graphicRect.anchoredPosition =
                 localPoint;
 
-            bool charging =
-                caster.IsCharging &&
-                caster.CurrentTarget == target;
-
-            float baseSize =
-                charging
-                    ? settings.chargingSize
-                    : settings.idleSize;
+            bool focus = !charging && !flash;
+            float baseSize = focus ? settings.idleSize * .78f : settings.chargingSize;
 
             float bloom =
                 Mathf.Lerp(
@@ -247,6 +228,12 @@ namespace AirflowPrototype
             _graphicRect.SetSizeWithCurrentAnchors(
                 RectTransform.Axis.Vertical,
                 _currentSize);
+
+            if (focus)
+            {
+                _graphic.SetCurrentTarget();
+                return;
+            }
 
             float rotationSpeed =
                 charging

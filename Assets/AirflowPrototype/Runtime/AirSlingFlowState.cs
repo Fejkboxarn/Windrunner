@@ -12,8 +12,7 @@ namespace AirflowPrototype
         Charging,
         DelayBeforeDash,
         DashingToNode,
-        ImpactHold,
-        Throwing
+        ImpactHold
     }
 
     public enum AirSlingChargeCommand
@@ -73,8 +72,6 @@ namespace AirflowPrototype
             _phase = AirSlingPhase.Charging;
             Charge.BeginCharge();
         }
-
-        public void BeginThrow() => _phase = AirSlingPhase.Throwing;
 
         public void BeginDelayBeforeDash(float delay)
         {

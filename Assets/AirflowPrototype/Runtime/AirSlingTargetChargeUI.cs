@@ -123,6 +123,9 @@ namespace AirflowPrototype
             }
         }
 
+        internal bool ShowingChargeOrFlash => isActiveAndEnabled && slingController &&
+            (slingController.IsCharging || (_perfectFlashRemaining > 0f && _perfectFlashTarget && _perfectFlashTarget.IsAvailable));
+
         private void ClearPresentation()
         {
             _visibility = _perfectFlashRemaining = _perfectFlash01 = 0f;
@@ -157,7 +160,9 @@ namespace AirflowPrototype
                 return;
             }
 
-            if (slingController.Blades && !slingController.Blades.ShowSlingTarget)
+            if (!ShowingChargeOrFlash || (slingController.Blades &&
+                (!slingController.Blades.Supports(Windrunner.Daggers.NodeAbility.AirSling) ||
+                 slingController.Blades.ChargingCast)))
             {
                 ClearPresentation();
                 return;
@@ -176,40 +181,15 @@ namespace AirflowPrototype
             float dt =
                 Time.unscaledDeltaTime;
 
-            AirNode target =
-                _perfectFlashRemaining > 0f &&
-                _perfectFlashTarget != null
-                    ? _perfectFlashTarget
-                    : slingController.DisplayTarget;
-
-            bool validTarget =
-                target != null &&
-                target.IsAvailable;
-
-            float targetVisibility =
-                validTarget
-                    ? 1f
-                    : 0f;
-
-            float response =
-                targetVisibility > _visibility
-                    ? settings.appearResponse
-                    : settings.disappearResponse;
-
-            _visibility =
-                Mathf.Lerp(
-                    _visibility,
-                    targetVisibility,
-                    1f -
-                    Mathf.Exp(
-                        -response *
-                        dt));
-
-            _canvasGroup.alpha =
-                _visibility;
-
-            if (!validTarget)
+            AirNode target = slingController.IsCharging ? slingController.DisplayTarget : _perfectFlashTarget;
+            if (!target || !target.IsAvailable)
+            {
+                ClearPresentation();
                 return;
+            }
+
+            _visibility = Mathf.Lerp(_visibility, 1f, 1f - Mathf.Exp(-settings.appearResponse * dt));
+            _canvasGroup.alpha = _visibility;
 
             Vector3 screen =
                 targetCamera.WorldToScreenPoint(

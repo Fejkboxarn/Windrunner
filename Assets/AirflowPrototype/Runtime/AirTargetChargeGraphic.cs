@@ -4,13 +4,7 @@ using Windrunner.Production;
 
 namespace AirflowPrototype
 {
-    /// <summary>
-    /// Air-themed target/timing reticle.
-    ///
-    /// Important readability rule:
-    /// the timing landmarks are visible BEFORE charging begins.
-    /// Charging only moves the compression ring through those landmarks.
-    /// </summary>
+    /// <summary>Neutral node focus, then the original Cast timing and release graphics.</summary>
     public sealed class AirTargetChargeGraphic : MaskableGraphic
     {
         TargetArtLayers artLayers;
@@ -31,6 +25,16 @@ namespace AirflowPrototype
             SetVerticesDirty();
         }
 
+        public bool ShowingFocus { get; private set; }
+
+        internal void SetCurrentTarget()
+        {
+            ShowingFocus = true;
+            artLayers ??= new TargetArtLayers(rectTransform);
+            artLayers.Update(UIArtScreen.AirNode, UIArtState.Normal, 0, 0, 1, 0, 0, false, 0, focusOnly: true);
+            SetVerticesDirty();
+        }
+
         public void SetState(
             float lock01,
             float perfectCenter01,
@@ -39,6 +43,7 @@ namespace AirflowPrototype
             float rotationDegrees,
             float perfectFlash)
         {
+            ShowingFocus = false;
             _lock01 =
                 Mathf.Clamp01(lock01);
 
@@ -86,6 +91,12 @@ namespace AirflowPrototype
                     rect.width,
                     rect.height) *
                 0.5f;
+
+            if (ShowingFocus)
+            {
+                if (!artLayers.Replaces(0)) DrawFocus(vh, radius);
+                return;
+            }
 
             Color outerColor =
                 Color.Lerp(
@@ -165,6 +176,34 @@ namespace AirflowPrototype
                     flash,
                     40);
             }
+        }
+
+        // Open brackets leave the node visible. No charge scale or perfect window at rest.
+        private static void DrawFocus(VertexHelper vh, float radius)
+        {
+            var edge = new Color32(20, 26, 36, 185);
+            var ivory = new Color32(255, 249, 226, 248);
+            var gold = new Color32(255, 214, 137, 255);
+            for (int i = 0; i < 2; i++)
+            {
+                float angle = 180f * i;
+                DrawArc(vh, radius * .77f, 6f, angle - 47f, angle + 47f, edge, 16);
+                DrawArc(vh, radius * .77f, 3f, angle - 44f, angle + 44f, ivory, 16);
+                var center = Vector2.up * ((i == 0 ? 1f : -1f) * radius * .77f);
+                Diamond(vh, center, 6f, edge);
+                Diamond(vh, center, 4f, gold);
+            }
+        }
+
+        private static void Diamond(VertexHelper vh, Vector2 center, float size, Color tint)
+        {
+            int start = vh.currentVertCount;
+            AddVertex(vh, center + Vector2.up * size, tint);
+            AddVertex(vh, center + Vector2.right * size * .82f, tint);
+            AddVertex(vh, center + Vector2.down * size, tint);
+            AddVertex(vh, center + Vector2.left * size * .82f, tint);
+            vh.AddTriangle(start, start + 1, start + 2);
+            vh.AddTriangle(start, start + 2, start + 3);
         }
 
         private void DrawTimingTrack(

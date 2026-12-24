@@ -330,7 +330,7 @@ namespace Windrunner.Frontend
             {
                 var binding=action.bindings[i];int index=i;
                 if(binding.isComposite || (map.name=="UI" && action.name!="Submit" && action.name!="Navigate" && action.name!="Cancel") || action.name.StartsWith("Fixture",StringComparison.Ordinal))continue;
-                var actionLabel=action.name=="Cast"?"Throw left":action.name=="Sling"?"Throw right":action.name;
+                var actionLabel=action.name=="Cast"?"Left dagger":action.name=="Sling"?"Right dagger":action.name;
                 ui.Choice(actionLabel+" "+binding.name+"    "+action.GetBindingDisplayString(i),()=>{
                     bool conflict=false;
                     if(input.BeginRebind(map.name,action.name,index,ok=>{if(closing || this==null || !ui.Root)return;Controls();ui.Status(conflict?"That control is already bound in this action map.":ok?"Binding saved.":"Binding canceled.");},
