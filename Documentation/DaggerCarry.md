@@ -102,3 +102,11 @@ Unity 6000.6.2f1 with D3D11 passed 42/42 targeted Edit Mode tests (Logs/slingFli
 The two new socket checks failed with the original pair-wide draw (Logs/selectDrawBaseline.xml). In the isolated WindCurrents checkout, Unity 6000.6.2f1 D3D11 passed 2/2 focused Play Mode cases (Logs/selectDrawFirst.xml), 5/5 additional Play Mode cases (Logs/selectDrawPlay.xml) and 25/25 Edit Mode cases including serialized references (Logs/selectDrawEdit.xml).
 
 The production player kept Standard on its own back socket during the attack and impact. Both mixed hand arrangements threw Standard from the back and restored it there while Carnage stayed in hand. The checks include Farseer substitution, dual Carnage, pause, manual carry and the second launch restarting the timer. Sheathing began 8.009 gameplay seconds after that launch. The portable graph retains the existing shared locomotion stance and transfer gesture. Manually check the empty hand during the gesture from the gameplay camera. No standalone build.
+
+## Dagger size and run preview
+
+Standard, Carnage and Farseer's use a uniform 0.75 root scale on their display prefabs. The hand and back socket multipliers stay at 1. Changing them to 0.75 as well would shrink the blades twice. Gameplay hits and throw speeds are independent of model scale.
+
+For forward running open **Tools → Windrunner → Animation Authoring Studio V2**. In **Assignment & tuning → Destination**, choose **Ground → MoveForward** (Run_Fast_Loop). Under **Timing & Speed** adjust **Base speed ×** from 1.0, compare **Unsaved draft** with **Saved production**, then **Save** or **Revert**. Other directions have separate assignments. Check diagonal blends and foot contact in **Test draft in lane** before saving.
+
+Unity 6000.6.2f1 in Logs/WindCurrents passed 27/27 targeted Edit Mode tests (Logs/daggerSizeEdit.xml) and 3/3 Play Mode tests (Logs/daggerSizePlay.xml) including Arsenal, recall, mixed carry and Sling. Only the three root scale lines changed in the prefab data. Check the smaller silhouette in gameplay. Animation settings remain unchanged.
