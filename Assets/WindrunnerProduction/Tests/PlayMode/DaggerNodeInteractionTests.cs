@@ -323,6 +323,8 @@ namespace Windrunner.Production.Tests
                 Assert.IsFalse(Prop<bool>(player,"LeftInFlight") || Prop<bool>(player,"RightInFlight"));
                 Assert.IsNull(Object.FindAnyObjectByType(Air("AirPulseProjectile")));
 
+                InvokeRule(gear,"ToggleSheathe");
+                Assert.IsTrue(Prop<Windrunner.Production.Progression.ProgressionService>(Session(),"Progression").DaggersSheathed);
                 IEnumerator CastToSling(bool castLeft,bool overlap)
                 {
                     Home();
@@ -339,6 +341,11 @@ namespace Windrunner.Production.Tests
                     Press(castLeft,!castLeft);
                     for(int i=0;i<34;i++)yield return null;
                     Assert.AreSame(air,Prop<Component>(caster,"ChargingTarget"));
+                    var standard=castLeft?"Left":"Right";
+                    var carnage=castLeft?"Right":"Left";
+                    void CheckStandardBack() => Assert.AreSame(Prop<Transform>(player,standard+"Back"),
+                        Prop<GameObject>(player,standard+"Model").transform.parent,"Standard must stay or return on the back");
+                    CheckStandardBack();
                     if(overlap)
                     {
                         Press(true,true);yield return null;yield return null;
@@ -373,6 +380,23 @@ namespace Windrunner.Production.Tests
                     Assert.AreEqual(oldHits+1,hits);
                     Assert.IsFalse(Prop<bool>(player,flight) || Prop<bool>(player,other));
                     Assert.IsNull(Object.FindAnyObjectByType(Air("AirPulseProjectile")));
+                    CheckStandardBack();
+                    Assert.AreSame(Prop<Transform>(player,carnage+"Grip"),Prop<GameObject>(player,carnage+"Model").transform.parent);
+                    // The next throw during the timed Carnage draw still starts at the back.
+                    Home();
+                    for(int i=0;i<42;i++)yield return null;
+                    Press(castLeft,!castLeft);
+                    for(int i=0;i<20;i++)yield return null;
+                    Assert.IsTrue(Prop<bool>(caster,"IsCharging"));
+                    var pose=bridge.GetType().GetField(standard+"Throw",
+                        System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).GetValue(bridge);
+                    Assert.IsTrue((bool)pose.GetType().GetField("fromBack").GetValue(pose));
+                    CheckStandardBack();
+                    Press(false,false);
+                    for(int i=0;i<145;i++)yield return null;
+                    Assert.AreEqual(oldHits+2,hits);
+                    CheckStandardBack();
+                    Assert.AreSame(Prop<Transform>(player,carnage+"Grip"),Prop<GameObject>(player,carnage+"Model").transform.parent);
                 }
                 yield return CastToSling(true,false);
                 yield return CastToSling(false,true);

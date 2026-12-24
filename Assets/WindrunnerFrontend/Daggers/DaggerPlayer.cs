@@ -16,14 +16,19 @@ namespace Windrunner.Daggers
         public Animator rig;
         public AirPower power;
         public MeshRenderer originalA,originalB;
-        [SerializeField, Min(0), Tooltip("Gameplay seconds to keep sheathed daggers drawn after each successful Air Sling. Zero disables the hold.")]
+        [SerializeField, Min(0), Tooltip("Gameplay seconds to keep sheathed Carnage daggers drawn after each successful Air Sling. Zero disables the hold.")]
         float slingDrawSeconds = 8f;
         public DaggerEquipment Equipment {get;private set;}
         public Transform LeftGrip {get;private set;}
         public Transform RightGrip {get;private set;}
         public Transform LeftBack {get;private set;}
         public Transform RightBack {get;private set;}
-        public bool Sheathed {get;private set;}
+        // Locomotion still needs a single stance. Throws need the actual carry on their own side.
+        bool leftSheathed, rightSheathed;
+        public bool Sheathed => leftSheathed && rightSheathed;
+        internal bool IsSheathed(bool left) => left ? leftSheathed : rightSheathed;
+        DaggerPair carnage;
+        bool leftCarnage, rightCarnage;
         readonly DaggerPlacement placement = new();
         AirSlingController sling;
         AirCaster caster;
@@ -168,7 +173,7 @@ namespace Windrunner.Daggers
         }
         void OnSlingLaunched(AirNode node, float quality, bool perfect)
         {
-            if (isActiveAndEnabled && shown && Equipment.PrefersSheathed)
+            if (isActiveAndEnabled && carnage && Equipment.PrefersSheathed)
                 placement.Launched(Time.time, slingDrawSeconds);
         }
         void BeginTransfer()
@@ -181,12 +186,14 @@ namespace Windrunner.Daggers
         {
             if (!shown) return;
             bool preference = Equipment.PrefersSheathed;
-            bool back = placement.Resolve(preference, Attack, sling && sling.PresentationPhase == AirSlingPhase.ImpactHold,
-                Time.time, shown.impactRecovery, animationBridge ? animationBridge.ActiveAnimationAction : null,
-                animationBridge ? animationBridge.ActionProgress : 1, preference ? shown.sheatheAt : shown.drawAt, Sheathed);
-            if (back != Sheathed) Attach(back);
-            var left=leftCast?.Advance(back)??default;
-            var right=rightCast?.Advance(back)??default;
+            var timing = carnage && preference ? carnage : shown;
+            bool back = placement.Resolve(preference, Attack && carnage, sling && sling.PresentationPhase == AirSlingPhase.ImpactHold,
+                Time.time, timing.impactRecovery, animationBridge ? animationBridge.ActiveAnimationAction : null,
+                animationBridge ? animationBridge.ActionProgress : 1, preference ? timing.sheatheAt : timing.drawAt, Sheathed);
+            // Keep both existing sockets until the authored transfer marker, even in a mixed stance.
+            if (!placement.TransferPending) Attach(back, preference);
+            var left=leftCast?.Advance(leftSheathed)??default;
+            var right=rightCast?.Advance(rightSheathed)??default;
             if(animationBridge)
             {
                 animationBridge.LeftThrow=left;
@@ -247,7 +254,7 @@ namespace Windrunner.Daggers
             var previous = left ? leftCast : rightCast;
             if (!pair || pair.nodeAbility != NodeAbility.AirCast || charging != null ||
                 (previous != null && !previous.Available)) return false;
-            previous?.Restore(Sheathed);
+            previous?.Restore(IsSheathed(left));
             charging = new DaggerCast(this, pair, left);
             if (left) leftCast = charging; else rightCast = charging;
             if (animationBridge) animationBridge.ThrowHand = left;
@@ -283,7 +290,7 @@ namespace Windrunner.Daggers
 
         internal void EndCharge()
         {
-            charging?.Restore(Sheathed);
+            charging?.Restore(IsSheathed(charging.Left));
             charging=null;
             if(animationBridge)animationBridge.ThrowHand=null;
         }
@@ -295,18 +302,26 @@ namespace Windrunner.Daggers
             if (sling && sling.IsCharging) sling.CancelSling();
             if(charging!=null && caster)caster.CancelCharge();
             EndCharge();
-            leftCast?.Restore(Sheathed);
-            rightCast?.Restore(Sheathed);
+            leftCast?.Restore(leftSheathed);
+            rightCast?.Restore(rightSheathed);
             leftCast=rightCast=null;
             if(animationBridge)animationBridge.LeftThrow=animationBridge.RightThrow=default;
         }
 
-        void Attach(bool back)
+        void Attach(bool back, bool preference, bool force = false)
         {
-            Sheathed = back;
-            if (animationBridge) animationBridge.DaggersSheathed = back;
-            if(LeftModel && (leftCast==null || leftCast.Done))Place(LeftModel.transform, Equipment.LeftHand, true, back, LeftGrip, LeftBack);
-            if(RightModel && (rightCast==null || rightCast.Done))Place(RightModel.transform, Equipment.RightHand, false, back, RightGrip, RightBack);
+            // A manual draw moves both blades. Sling only overrides the back preference for Carnage.
+            bool selective = preference && !back;
+            bool nextLeft = back || !LeftModel || (selective && !leftCarnage);
+            bool nextRight = back || !RightModel || (selective && !rightCarnage);
+            if (!force && nextLeft == leftSheathed && nextRight == rightSheathed) return;
+            if ((force || nextLeft != leftSheathed) && LeftModel && (leftCast == null || leftCast.Done))
+                Place(LeftModel.transform, Equipment.LeftHand, true, nextLeft, LeftGrip, LeftBack);
+            if ((force || nextRight != rightSheathed) && RightModel && (rightCast == null || rightCast.Done))
+                Place(RightModel.transform, Equipment.RightHand, false, nextRight, RightGrip, RightBack);
+            leftSheathed = nextLeft;
+            rightSheathed = nextRight;
+            if (animationBridge) animationBridge.DaggersSheathed = Sheathed;
         }
 
         internal static void Place(Transform model, DaggerPair pair, bool left, bool back, Transform hand, Transform socket)
@@ -339,9 +354,13 @@ namespace Windrunner.Daggers
             StowInactive(LeftModel);StowInactive(RightModel);LeftModel=RightModel=null;
             shown=pair;flashUntil=0;nextHud=0;
             DrawReserve();
+            carnage = pair ? catalog.Find("carnage") : null;
+            leftCarnage = carnage && Equipment.LeftHand == carnage;
+            rightCarnage = carnage && Equipment.RightHand == carnage;
+            if (!leftCarnage && !rightCarnage) carnage = null;
+            if (!carnage) placement.Reset();
             if(!pair)
             {
-                placement.Reset();
                 if (animationBridge) animationBridge.DaggersSheathed = null;
                 return;
             }
@@ -358,7 +377,8 @@ namespace Windrunner.Daggers
             }
             LeftModel = Model(Equipment.LeftHand, true);
             RightModel = Model(Equipment.RightHand, false);
-            Attach(Equipment.PrefersSheathed && !Attack && !placement.SlingDrawn);
+            bool preference = Equipment.PrefersSheathed;
+            Attach(preference && !Attack && !placement.SlingDrawn, preference, force:true);
             if (LeftModel) LeftModel.SetActive(true);
             if (RightModel) RightModel.SetActive(true);
             void AttachEffects(DaggerPair definition)

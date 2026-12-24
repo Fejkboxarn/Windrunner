@@ -238,15 +238,17 @@ namespace Windrunner.Production.Tests
                 var caster=OnPlayer("AirCaster");
                 var pulseType=Type.GetType("AirflowPrototype.AirPulseProjectile, Assembly-CSharp",true);
                 void KeyState(params Key[] buttons)=>InputSystem.QueueStateEvent(keys,new KeyboardState(buttons));
-                void Check(bool back)
+                void Check(bool leftBack,bool? rightBack=null)
                 {
-                    Assert.AreEqual(back,Prop<bool>(player,"Sheathed"));
-                    Assert.AreEqual(back,OnPlayer("AirflowPortableAnimationBridge").GetType()
+                    bool allBack=leftBack && (rightBack ?? leftBack);
+                    Assert.AreEqual(allBack,Prop<bool>(player,"Sheathed"));
+                    Assert.AreEqual(allBack,OnPlayer("AirflowPortableAnimationBridge").GetType()
                         .GetProperty("DaggersSheathed").GetValue(OnPlayer("AirflowPortableAnimationBridge")));
                     foreach(string side in new[]{"Left","Right"})
                     {
+                        bool back=side=="Left" ? leftBack : rightBack ?? leftBack;
                         var model=Prop<GameObject>(player,side+"Model");
-                        Assert.AreSame(Prop<Transform>(player,side+(back?"Back":"Grip")),model.transform.parent);
+                        Assert.AreSame(Prop<Transform>(player,side+(back?"Back":"Grip")),model.transform.parent,side+" carry");
                         Assert.AreEqual(1,model.transform.parent.childCount);
                         if(back) Assert.Less(Vector3.Dot(model.transform.up,rig.GetBoneTransform(HumanBodyBones.Chest).up),-.6f);
                     }
@@ -565,7 +567,8 @@ namespace Windrunner.Production.Tests
                     KeyState(Key.Space);yield return null;KeyState();
                     for(int i=0;i<5;i++)yield return null;
                     Assert.Zero(feet.LeftWeight+feet.RightWeight,"Jump must release both feet.");
-                    Check(expectBack);
+                    bool standardBack=Prop<Windrunner.Production.Progression.ProgressionService>(Session(),"Progression").DaggersSheathed;
+                    Check(standardBack,expectBack);
                     if (expectBack) CaptureWeapons("jump",rig,22);
                     if (expectBack) CaptureWindCamera(gameCamera,"jump");
                     InputSystem.QueueStateEvent(mouse,new MouseState().WithButton(MouseButton.Right,true));
@@ -573,7 +576,7 @@ namespace Windrunner.Production.Tests
                     Assert.IsTrue(Prop<bool>(sling,"IsCharging"),"Charge on staged target");
                     for(int i=0;i<90 && !Prop<bool>(sling,"IsPerfectWindow");i++)yield return null;
                     Assert.IsTrue(Prop<bool>(sling,"IsPerfectWindow"));
-                    Check(expectBack);
+                    Check(standardBack,expectBack);
                     InputSystem.QueueStateEvent(mouse,new MouseState());
                     yield return null;yield return null;
                     Assert.IsFalse(Prop<bool>(sling,"IsThrowing"));
@@ -582,7 +585,7 @@ namespace Windrunner.Production.Tests
                     Assert.IsTrue(Prop<bool>(sling,"IsSlinging"));
                     Assert.AreEqual(attack,Prop<bool>(sling,"RequiresAttackWeapons"));
                     yield return null; // let LateUpdate apply the offensive draw
-                    Assert.AreEqual(expectBack && !attack,Prop<bool>(player,"Sheathed"));
+                    Check(standardBack,expectBack && !attack);
                 }
                 yield return Commit(false,true);
                 Call(sling,"CancelSling");
@@ -591,7 +594,9 @@ namespace Windrunner.Production.Tests
                 yield return Commit(true,true);
                 var gear = Gear(player);
                 Assert.IsTrue((bool)InvokeRule(gear,"Equip",Definition(gear,"farseer")));
-                Check(false);
+                Check(true); // Replacing both blades mid-attack cannot draw Farseer.
+                yield return null;yield return null;
+                Check(true);
                 Assert.IsTrue(Prop<Windrunner.Production.Progression.ProgressionService>(Session(),"Progression").ReadDaggers().sheathed);
                 Call(sling,"CancelSling");yield return null;yield return null;
                 Check(true);
@@ -603,7 +608,7 @@ namespace Windrunner.Production.Tests
                 int held=0;
                 for(int i=0;i<180 && Prop<bool>(sling,"IsSlinging");i++)
                 {
-                    Assert.IsFalse(Prop<bool>(player,"Sheathed"));
+                    Check(true,false);
                     if(!travel && Prop<bool>(sling,"IsDashingToNode"))
                     {travel=true;CaptureWeapons("attack",rig,150);CaptureWindCamera(gameCamera,"attack");}
                     if(!impact && Prop<object>(sling,"PresentationPhase").ToString()=="ImpactHold")
@@ -614,20 +619,33 @@ namespace Windrunner.Production.Tests
                 Assert.IsTrue(travel && impact);
                 float firstLaunch=Time.time;
                 for(int i=0;i<90;i++) yield return null;
+                Check(true,false);
+                var handType=Type.GetType("Windrunner.Daggers.DaggerHand, Assembly-CSharp",true);
+                void Swap(string hand,string id)=>Assert.IsTrue((bool)InvokeRule(gear,"EquipHand",
+                    Enum.Parse(handType,hand+"Hand"),Definition(gear,id)));
+                Swap("Left","farseer");
+                Check(true,false);
+                Swap("Left","carnage");
                 Check(false);
+                Swap("Right","training");
+                yield return null;yield return null;
+                Check(false,true);
+                Swap("Right","carnage");
+                Swap("Left","training");
+                Check(true,false);
                 // StageSling first cancels any current sling. Neither this nor a new
                 // charge may clear the previous launch's temporary draw.
                 yield return Commit(false,false);
                 for(int i=0;i<180 && Prop<bool>(sling,"IsSlinging");i++)yield return null;
                 Assert.IsFalse(Prop<bool>(sling,"IsSlinging"));
                 float restart=Time.time;
-                Check(false);
+                Check(true,false);
                 Assert.IsTrue(Prop<Windrunner.Production.Progression.ProgressionService>(Session(),"Progression").ReadDaggers().sheathed);
                 using(UnityTimeAuthority.Pause())
                 {
                     for(int i=0;i<20;i++)yield return null;
                     Assert.AreEqual(restart,Time.time,.02f);
-                    Check(false);
+                    Check(true,false);
                 }
                 for(int i=0;i<720 && Time.time-restart<7.96f;i++)
                 {
@@ -636,12 +654,12 @@ namespace Windrunner.Production.Tests
                     yield return null;
                 }
                 Assert.Greater(Time.time-firstLaunch,8f);
-                Check(false);
+                Check(true,false);
                 for(int i=0;i<15 && Prop<string>(bridge,"ActiveAnimationAction")!="SheatheDaggers";i++)yield return null;
                 Assert.AreEqual("SheatheDaggers",Prop<string>(bridge,"ActiveAnimationAction"));
                 Debug.Log($"Auto-sheathe started {Time.time-restart:F3}s after second Sling, {Time.time-firstLaunch:F3}s after first");
                 Assert.That(Time.time-restart,Is.InRange(7.98f,8.05f));
-                Check(false);
+                Check(true,false);
                 for(int i=0;i<90 && !Prop<bool>(player,"Sheathed");i++)yield return null;
                 Check(true);
                 for(int i=0;i<42;i++)yield return null;

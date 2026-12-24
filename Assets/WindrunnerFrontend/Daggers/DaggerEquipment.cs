@@ -12,6 +12,7 @@ namespace Windrunner.Daggers
         float recoveryUntil;
         float? drawnUntil;
         public bool SlingDrawn => drawnUntil.HasValue;
+        public bool TransferPending => transfer != null;
         public bool DueToSheathe(float now) => now >= drawnUntil;
         public void Launched(float now, float seconds)
         {

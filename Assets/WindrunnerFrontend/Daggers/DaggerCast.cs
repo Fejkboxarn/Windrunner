@@ -28,7 +28,7 @@ namespace Windrunner.Daggers
         public bool InFlight=>phase==Phase.Outbound || phase==Phase.Recall;
 
         public DaggerCast(DaggerPlayer player, DaggerPair pair, bool left)
-            : this(player.transform,player.rig.transform,pair,left,player.Sheathed,
+            : this(player.transform,player.rig.transform,pair,left,player.IsSheathed(left),
                 (left?player.LeftModel:player.RightModel).transform,left?player.LeftGrip:player.RightGrip,
                 left?player.LeftBack:player.RightBack,Time.time) { }
 
