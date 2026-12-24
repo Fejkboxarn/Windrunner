@@ -160,7 +160,7 @@ namespace AirflowPrototype
 
         internal bool CanReach(AirNode node)
         {
-            if (!node || !node.IsAvailable || !settings || !targetCamera) return false;
+            if (!node || !node.CanContinueSling || !settings || !targetCamera) return false;
             var target = node.TargetPosition;
             return (target-transform.position).sqrMagnitude <= settings.maxTargetDistance * settings.maxTargetDistance &&
                 HasLineOfSight(node,target);

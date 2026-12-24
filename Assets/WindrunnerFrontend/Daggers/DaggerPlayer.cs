@@ -28,6 +28,9 @@ namespace Windrunner.Daggers
         AirSlingController sling;
         AirCaster caster;
         DaggerCast leftCast,rightCast,charging;
+        AirNode lastCastTarget;
+        bool? pendingSlingLeft;
+        int pendingSlingVersion, pendingSlingThroughFrame;
         public bool LeftInFlight=>leftCast?.InFlight==true;
         public bool RightInFlight=>rightCast?.InFlight==true;
         public bool? ChargingLeft => sling && sling.IsCharging ? sling.ChargeFromLeft : charging?.Left;
@@ -124,6 +127,7 @@ namespace Windrunner.Daggers
             if(input==null){hud.SetActive(false);waitForRelease=waitForToggleRelease=true;return;}
             var action=input.GetAction("Gameplay","DaggerAbility");
             bool allowed=GameplayAllowed;
+            if (!allowed) pendingSlingLeft = null;
             if(interruption!=input.InterruptionVersion || !allowed)
             {waitForRelease=waitForToggleRelease=true;interruption=input.InterruptionVersion;}
             if(allowed)
@@ -202,16 +206,40 @@ namespace Windrunner.Daggers
         internal bool Requested(PlayerInputReader reader, NodeAbility ability, out bool left)
         {
             left = false;
-            if (!GameplayAllowed || !shown || charging != null || (sling && sling.IsSlinging)) return false;
-            left = reader.CastPressedThisFrame && Equipment.LeftHand && (leftCast == null || leftCast.Available);
-            if (!left && (!reader.SlingPressedThisFrame || !Equipment.RightHand ||
+            if (!GameplayAllowed || !shown || (sling && sling.IsSlinging)) return false;
+
+            bool pressLeft = reader.CastPressedThisFrame;
+            bool pressRight = reader.SlingPressedThisFrame;
+            // Cast runs first. Do not buffer a second action from simultaneous presses.
+            if (charging != null && pressLeft && pressRight) return false;
+            if (ability == NodeAbility.AirSling && pendingSlingLeft is bool heldLeft)
+            {
+                bool held = pendingSlingVersion == reader.InterruptionVersion &&
+                    Time.frameCount <= pendingSlingThroughFrame && (heldLeft ? reader.CastHeld : reader.SlingHeld);
+                if (!held) pendingSlingLeft = null;
+                else if (heldLeft) pressLeft = true;
+                else pressRight = true;
+            }
+
+            left = pressLeft && Equipment.LeftHand && (leftCast == null || leftCast.Available);
+            if (!left && (!pressRight || !Equipment.RightHand ||
                 (rightCast != null && !rightCast.Available))) return false;
             var pair = left ? Equipment.LeftHand : Equipment.RightHand;
             if (pair.nodeAbility != ability) return false;
-            // Independent Cast flights can overlap. A traversal requires exclusive movement ownership.
-            return ability != NodeAbility.AirSling ||
-                ((leftCast == null || leftCast.Available) && (rightCast == null || rightCast.Available));
+
+            // Sweep, flight and recall do not own traversal. Keep only a real Sling
+            // press through an overlapping charge or the thrown node's cooldown.
+            if (ability == NodeAbility.AirSling && (charging != null || (lastCastTarget && lastCastTarget.IsCoolingDown)))
+            {
+                pendingSlingLeft = left;
+                pendingSlingVersion = reader.InterruptionVersion;
+                // Both targeters may run before the node ticks its cooldown to zero.
+                pendingSlingThroughFrame = Time.frameCount + 2;
+            }
+            return charging == null;
         }
+
+        internal void ClearPendingSling() => pendingSlingLeft = null;
 
         internal bool PrepareThrow(bool left)
         {
@@ -244,10 +272,11 @@ namespace Windrunner.Daggers
         internal bool ChargingCast => caster && caster.IsCharging;
         internal bool UsingSling => sling && sling.IsSlinging;
 
-        internal DaggerCast CommitThrow(Vector3 direction)
+        internal DaggerCast CommitThrow(Vector3 direction, AirNode target)
         {
             var blade=charging;
             charging=null;
+            lastCastTarget = target;
             blade?.Commit(direction);
             return blade;
         }
@@ -261,6 +290,8 @@ namespace Windrunner.Daggers
 
         void ResetThrows()
         {
+            pendingSlingLeft = null;
+            lastCastTarget = null;
             if (sling && sling.IsCharging) sling.CancelSling();
             if(charging!=null && caster)caster.CancelCharge();
             EndCharge();

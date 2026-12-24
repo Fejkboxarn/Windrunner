@@ -124,7 +124,7 @@ namespace AirflowPrototype
         }
 
         internal bool ShowingChargeOrFlash => isActiveAndEnabled && slingController &&
-            (slingController.IsCharging || (_perfectFlashRemaining > 0f && _perfectFlashTarget && _perfectFlashTarget.IsAvailable));
+            (slingController.IsCharging || (_perfectFlashRemaining > 0f && _perfectFlashTarget && _perfectFlashTarget.CanContinueSling));
 
         private void ClearPresentation()
         {
@@ -182,7 +182,7 @@ namespace AirflowPrototype
                 Time.unscaledDeltaTime;
 
             AirNode target = slingController.IsCharging ? slingController.DisplayTarget : _perfectFlashTarget;
-            if (!target || !target.IsAvailable)
+            if (!target || !target.CanContinueSling)
             {
                 ClearPresentation();
                 return;

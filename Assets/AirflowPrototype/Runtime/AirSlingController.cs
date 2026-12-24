@@ -352,7 +352,12 @@ namespace AirflowPrototype
                 return;
             }
 
-            if (Blades && (!CanPay() || !slingTargeter.CanSelect(target) || !SafeLanding(target))) return;
+            if (Blades)
+            {
+                if (!slingTargeter.CanSelect(target)) return;
+                Blades.ClearPendingSling();
+                if (!CanPay() || !SafeLanding(target)) return;
+            }
             BeginCharge(target);
         }
 
@@ -428,7 +433,7 @@ namespace AirflowPrototype
         bool CanPay() => !settings.useAirPower || !settings.requireEnoughAirPower ||
             settings.airPowerCost <= 0 || (airPower && airPower.Current >= settings.airPowerCost);
 
-        bool ValidRelease(AirNode node) => node && node.IsAvailable && controller && controller.enabled &&
+        bool ValidRelease(AirNode node) => node && controller && controller.enabled &&
             motor && motor.isActiveAndEnabled && slingTargeter && slingTargeter.CanReach(node) && SafeLanding(node);
 
         internal bool SafeLanding(AirNode node)
@@ -1041,6 +1046,7 @@ namespace AirflowPrototype
 
         public void CancelSling()
         {
+            if (Blades) Blades.ClearPendingSling();
             AirNode previous =
                 _trackedTarget;
 
@@ -1084,7 +1090,7 @@ namespace AirflowPrototype
         {
             return
                 _trackedTarget != null &&
-                _trackedTarget.IsAvailable;
+                _trackedTarget.CanContinueSling;
         }
 
         private void FinishFrame()

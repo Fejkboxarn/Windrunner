@@ -90,7 +90,7 @@ namespace AirflowPrototype
             ResolveEnemyReferences();
 
             if (visualAnimator != null &&
-                IsAvailable)
+                IsLive)
             {
                 visualAnimator.PlayIdle();
             }
@@ -211,10 +211,13 @@ namespace AirflowPrototype
                     _cooldownDuration)
                 : 0f;
 
-        public bool IsAvailable =>
-            isActiveAndEnabled &&
-            gameObject.activeInHierarchy &&
-            (health == null || health.IsAlive) && _cooldownRemaining <= 0f;
+        private bool IsLive => isActiveAndEnabled && gameObject.activeInHierarchy &&
+            (health == null || health.IsAlive);
+
+        public bool IsAvailable => IsLive && !IsCoolingDown;
+
+        // A Cast hit blocks new acquisitions, not a Sling that already owns this node.
+        internal bool CanContinueSling => IsLive && (_interactionActive || !IsCoolingDown);
 
         public void SetSelected(bool selected)
         {

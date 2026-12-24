@@ -321,7 +321,7 @@ namespace AirflowPrototype
                 decision.Ready,
                 settings,
                 decision.Perfect,
-                Blades ? Blades.CommitThrow(launchDirection) : null);
+                Blades ? Blades.CommitThrow(launchDirection, target) : null);
 
             TargetedPulseReleased?.Invoke(
                 target,

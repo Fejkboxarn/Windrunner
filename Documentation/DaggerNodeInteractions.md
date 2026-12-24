@@ -34,6 +34,18 @@ In Tools > Windrunner > Dagger Arsenal create a pair with a unique, permanent ID
 
 For a new interaction, append an explicit value to NodeAbility without renumbering existing values. Provide its label, targeting and cost checks, bind its executor to the existing hand request and decide whether it commits on release or requires a projectile hit. Use an explicit cancellation path, publish the correct gameplay event once and test both hands against both serialized node forms. Keep ability selection out of the marker, mesh and display name.
 
+## Standard to Carnage handoff
+
+The ready Carnage hand can start Sling during the other blade's sweep, flight or return. A press made while Standard is still charging waits for that hand to release. New locks still need an eligible shared marker, line of sight, a clear landing and the required AirPower. A Cast hit starts the usual targeting cooldown. If the hit lands after a Sling lock, the existing charge and traversal can continue on that live node. Disabled, destroyed and defeated nodes still invalidate it.
+
+If the press comes during the Cast cooldown, keep holding the same button. A different eligible focus can start immediately. Otherwise the cooled node must become targetable again. The request expires after two more frame checks to let both targeters refresh. Charge timing begins on actual lock. Release, interrupted input, pause, equipment replacement or cancellation discards the buffered press. Losing a lock requires a new press.
+
+Unity 6000.6.2f1 D3D11 batch runs in the isolated Logs/WindCurrents checkout, with the production player and simulated mouse in the acceptance lane.
+
+- Logs/handoffBaseline.xml reproduced the missing red charge with the old gameplay code. Logs/handoffCooldown.xml reproduced the missed reacquisition before accounting for targeter update order. One Editor start crashed in native PrefetchFileImpl before compilation (Logs/handoffRetry.log). The retry completed.
+- Logs/handoffPlay.xml passed 16/16 targeted Play Mode tests. Both hand arrangements retained the lock through a Standard hit and produced one debit, one impact and one launch each. Checks also cover a different marker during recall, releasing before reacquisition, pause and target loss.
+- Logs/handoffEdit.xml passed 95/95 targeted Edit Mode tests including serialized references and Zone 01 player bindings. No standalone build or manual gameplay pass. In the live world, try LMB then hold RMB on the same node, then repeat while turning to a second marker during recall.
+
 ## Direct Sling and current target validation
 
 Unity 6000.6.2f1, D3D11, isolated Logs/WindCurrents checkout. Logs/nodeFocusEdit.xml passed 95/95 targeted Edit Mode tests including serialized references. Logs/nodeFocusPlay.xml passed 16/16 targeted Play Mode tests. Logs/focusRenderedB.xml passed the additional rendered matrix run. No Windows rebuild for this adjustment.

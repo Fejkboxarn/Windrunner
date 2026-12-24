@@ -322,6 +322,124 @@ namespace Windrunner.Production.Tests
                 Assert.AreEqual(beforeInterrupt+1,hits,"Only the first hit before cooldown can dispatch");
                 Assert.IsFalse(Prop<bool>(player,"LeftInFlight") || Prop<bool>(player,"RightInFlight"));
                 Assert.IsNull(Object.FindAnyObjectByType(Air("AirPulseProjectile")));
+
+                IEnumerator CastToSling(bool castLeft,bool overlap)
+                {
+                    Home();
+                    air.gameObject.SetActive(false);
+                    air.transform.position=origin+new Vector3(1,2,18);
+                    air.gameObject.SetActive(true);
+                    Equip(castLeft,"training");
+                    Equip(!castLeft,"carnage");
+                    for(int i=0;i<80;i++)yield return null;
+                    CheckUi(true,false);
+                    var flight=castLeft?"LeftInFlight":"RightInFlight";
+                    var other=castLeft?"RightInFlight":"LeftInFlight";
+                    int oldHits=hits,oldPaid=paid,oldLaunches=launches,oldImpact=impacts;
+                    Press(castLeft,!castLeft);
+                    for(int i=0;i<34;i++)yield return null;
+                    Assert.AreSame(air,Prop<Component>(caster,"ChargingTarget"));
+                    if(overlap)
+                    {
+                        Press(true,true);yield return null;yield return null;
+                        Assert.IsTrue(Prop<bool>(caster,"IsCharging"));
+                        Assert.IsFalse(Prop<bool>(sling,"IsCharging"),"One charge at a time");
+                    }
+                    else
+                    {
+                        Press(false,false);
+                        for(int i=0;i<60 && !Prop<bool>(player,flight);i++)yield return null;
+                        Assert.IsTrue(Prop<bool>(player,flight),"Standard must be travelling");
+                    }
+                    Press(!castLeft,castLeft);
+                    yield return null;yield return null;
+                    Assert.IsTrue(Prop<bool>(sling,"IsCharging"),"Ready Carnage hand must start without a second press");
+                    Assert.AreEqual(!castLeft,Prop<bool?>(player,"ChargingLeft"));
+                    Assert.AreSame(air,Prop<Component>(sling,"CurrentTarget"));
+                    CheckUi(false,true);
+                    for(int i=0;i<100 && hits==oldHits;i++)yield return null;
+                    yield return null;yield return null;
+                    Assert.AreEqual(oldHits+1,hits,"Standard still hits once");
+                    Assert.IsTrue(Prop<bool>(air,"IsCoolingDown"));
+                    Assert.IsTrue(Prop<bool>(sling,"IsCharging"),"Standard hit must not drop the active red lock");
+                    CheckUi(false,true);
+                    Assert.IsFalse(Prop<bool>(player,other),"Carnage stays attached");
+                    Assert.AreEqual(oldPaid,paid);
+                    Press(false,false);
+                    for(int i=0;i<210;i++)yield return null;
+                    Assert.AreEqual(oldPaid+1,paid,"One charge, one debit");
+                    Assert.AreEqual(oldImpact+1,impacts);
+                    Assert.AreEqual(oldLaunches+1,launches);
+                    Assert.AreEqual(oldHits+1,hits);
+                    Assert.IsFalse(Prop<bool>(player,flight) || Prop<bool>(player,other));
+                    Assert.IsNull(Object.FindAnyObjectByType(Air("AirPulseProjectile")));
+                }
+                yield return CastToSling(true,false);
+                yield return CastToSling(false,true);
+
+                IEnumerator HoldDuringCooldown(bool interrupt)
+                {
+                    Home();
+                    Equip(true,"training");
+                    Equip(false,"carnage");
+                    for(int i=0;i<80;i++)yield return null;
+                    CheckUi(true,false);
+                    int oldHits=hits,oldPaid=paid;
+                    Press(true,false);
+                    for(int i=0;i<34;i++)yield return null;
+                    Press(false,false);
+                    for(int i=0;i<110 && hits==oldHits;i++)yield return null;
+                    Assert.AreEqual(oldHits+1,hits);
+                    Assert.IsTrue(Prop<bool>(air,"IsCoolingDown"));
+                    Assert.IsTrue(Prop<bool>(player,"LeftInFlight"));
+                    Press(false,true);
+                    yield return null;yield return null;
+                    Assert.IsFalse(Prop<bool>(sling,"IsCharging"),"No new lock during cooldown");
+                    Assert.Zero(red.alpha);
+                    if(interrupt)
+                    {
+                        // Switch focus during recall. Releasing the buffered button must
+                        // do nothing, but a fresh press on the new node works immediately.
+                        Press(false,false);
+                        yield return null;
+                        var next=NewNode(true);
+                        for(int i=0;i<4;i++)yield return null;
+                        Assert.AreSame(next,Prop<Component>(sling,"DisplayTarget"));
+                        CheckUi(true,false);
+                        Press(false,true);yield return null;yield return null;
+                        Assert.IsTrue(Prop<bool>(player,"LeftInFlight"));
+                        Assert.IsTrue(Prop<bool>(sling,"IsCharging"));
+                        Assert.AreSame(next,Prop<Component>(sling,"CurrentTarget"));
+                        CheckUi(false,true);
+                        Object.Destroy(next.gameObject);
+                        yield return null;
+                        Press(false,false);
+                        for(int i=0;i<4;i++)yield return null;
+                        Assert.IsFalse(Prop<bool>(sling,"IsSlinging"));
+                        Assert.IsTrue(Prop<bool>(air,"IsCoolingDown"));
+                        Press(false,true);yield return null;yield return null;
+                        input.SetPaused(true);
+                        yield return null;yield return null;
+                        input.SetPaused(false);
+                    }
+                    for(int i=0;i<120 && Prop<bool>(air,"IsCoolingDown");i++)yield return null;
+                    for(int i=0;i<6;i++)yield return null;
+                    Assert.IsTrue(Prop<bool>(air,"IsAvailable"));
+                    Assert.AreSame(air,Prop<Component>(sling,"DisplayTarget"),"Node is back in range");
+                    Assert.AreEqual(!interrupt,Prop<bool>(sling,"IsCharging"),"Only an uninterrupted hold may acquire after cooldown");
+                    CheckUi(interrupt,!interrupt);
+                    air.gameObject.SetActive(false);
+                    yield return null;yield return null;
+                    Assert.IsFalse(Prop<bool>(sling,"IsSlinging"));
+                    air.gameObject.SetActive(true);
+                    for(int i=0;i<8;i++)yield return null;
+                    Assert.IsFalse(Prop<bool>(sling,"IsCharging"),"Target loss consumes the held request");
+                    Press(false,false);
+                    yield return null;yield return null;
+                    Assert.AreEqual(oldPaid,paid);
+                }
+                yield return HoldDuringCooldown(false);
+                yield return HoldDuringCooldown(true);
                 Object.Destroy(air.gameObject);
             }
             finally
