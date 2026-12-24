@@ -86,6 +86,20 @@ namespace Windrunner.Production.Tests
                     Assert.IsTrue(target.IsCreated());training=PortraitPixels(target,"training");
                     Assert.Greater(training.Count(pixel=>!pixel.Equals(training[0])),training.Length/30,"Expected a visible full-body subject.");
                 }
+                Submit("Right hand");Submit("Carnage");Submit("Equip right");yield return null;
+                Assert.AreEqual("training",progression.LeftDagger);
+                Assert.AreEqual("carnage",slots.Open(id).Load().daggers.Right);
+                Assert.AreSame(oldLeft,Prop<GameObject>(player,"LeftModel"));
+                Assert.IsTrue(Prop<GameObject>(player,"RightModel").name.StartsWith("Carnage"));
+                var mixedMenu=Object.FindAnyObjectByType(Type.GetType("Windrunner.Frontend.SessionMenu, Assembly-CSharp",true));
+                var hidden=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+                var mixed=mixedMenu.GetType().GetField("portrait",hidden).GetValue(mixedMenu);
+                string Preview(string field)=>((GameObject)mixed.GetType().GetField(field,hidden).GetValue(mixed)).name;
+                Assert.IsTrue(Preview("leftModel").StartsWith("training") && Preview("rightModel").StartsWith("Carnage"));
+                Submit("Left hand");Submit("Carnage");Submit("Equip left");yield return null;
+                Assert.AreEqual("carnage",progression.EquippedDagger);
+                Assert.AreNotSame(Prop<GameObject>(player,"LeftModel"),Prop<GameObject>(player,"RightModel"));
+                Submit("Both hands");Submit("Standard Daggers");Submit("Equip");yield return null;
                 Submit("Farseer's Daggers");yield return null;
                 if(rendered)
                 {
@@ -231,7 +245,7 @@ namespace Windrunner.Production.Tests
                 Assert.IsTrue(progression.DaggersSheathed);
                 host.SetPaused(true);yield return null;Submit("Dagger Arsenal");yield return null;
                 Assert.IsFalse(meter.activeInHierarchy);
-                Submit("Training Daggers");Submit("Equip");yield return null;Submit("Back");Submit("Resume");yield return null;
+                Submit("Standard Daggers");Submit("Equip");yield return null;Submit("Back");Submit("Resume");yield return null;
                 Assert.IsFalse(meter.activeInHierarchy);
                 host.SetPaused(true);yield return null;Submit("Dagger Arsenal");Submit("Farseer's Daggers");Submit("Equip");yield return null;
                 Assert.AreEqual(bank,Stored());Submit("Back");Submit("Resume");yield return null;yield return null;

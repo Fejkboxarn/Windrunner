@@ -45,7 +45,22 @@ namespace Windrunner.Daggers
         public readonly DaggerCatalog Catalog;
         readonly AirPower power;
         int lastActivation=-1;
-        public DaggerPair Equipped=>Catalog.Find(progression.EquippedDagger);
+        public DaggerPair LeftHand => Catalog.Find(progression.LeftDagger);
+        public DaggerPair RightHand => Catalog.Find(progression.RightDagger);
+        public DaggerPair InHand(DaggerHand hand) => hand == DaggerHand.LeftHand ? LeftHand : RightHand;
+        public bool Supports(NodeAbility ability) =>
+            (LeftHand && LeftHand.nodeAbility == ability) || (RightHand && RightHand.nodeAbility == ability);
+        // Existing activation, reserve and HUD use a single pair-wide active effect.
+        public DaggerPair Equipped
+        {
+            get
+            {
+                var left = LeftHand;
+                if (left && left.active) return left;
+                var right = RightHand;
+                return right && right.active ? right : left ? left : right;
+            }
+        }
         public event Action<DaggerPair> EquippedChanged, Activated;
         public event Action<float> ReserveChanged;
         #if UNITY_EDITOR
@@ -95,8 +110,22 @@ namespace Windrunner.Daggers
             foreach(var pair in Catalog.pairs)
                 if(pair && !string.IsNullOrEmpty(pair.unlockContentId) && !state.owned.Contains(pair.id) && progression.HasUnlock(pair.unlockContentId))
                 {state.owned.Add(pair.id);changed=true;}
-            if(!string.IsNullOrEmpty(state.equipped) && (!Catalog.Find(state.equipped)||!state.owned.Contains(state.equipped)))
-            {state.equipped="";changed=true;}
+            if (!state.handsInitialized)
+            {
+                foreach (var pair in Catalog.startingPairs)
+                    if (pair && pair.grantOnHandMigration && Catalog.Find(pair.id) == pair && !state.owned.Contains(pair.id))
+                        state.owned.Add(pair.id);
+                state.SetHands(state.equipped, state.equipped);
+                changed = true;
+            }
+            string Valid(string id) => !string.IsNullOrEmpty(id) && Catalog.Find(id) && state.owned.Contains(id) ? id : "";
+            var left = Valid(state.Left);
+            var right = Valid(state.Right);
+            if (left != state.Left || right != state.Right)
+            {
+                state.SetHands(left, right);
+                changed = true;
+            }
             foreach (var pair in Catalog.pairs)
             {
                 if (!pair || !(pair.active is SecondWind wind)) continue;
@@ -118,13 +147,25 @@ namespace Windrunner.Daggers
             progression.SaveDaggers(state);
         }
 
-        public bool Equip(DaggerPair pair)
+        public bool Equip(DaggerPair pair) => SetHands(pair, pair);
+
+        public bool EquipHand(DaggerHand hand, DaggerPair pair)
         {
-            if(pair && (Catalog.Find(pair.id)!=pair || !Owns(pair)))return false;
-            if(Equipped==pair)return false;
-            var state=progression.ReadDaggers();state.equipped=pair?pair.id:"";progression.SaveDaggers(state);
-            EquippedChanged?.Invoke(pair);return true;
+            if (hand == DaggerHand.LeftHand) return SetHands(pair, RightHand);
+            return hand == DaggerHand.RightHand && SetHands(LeftHand, pair);
         }
+
+        bool SetHands(DaggerPair left, DaggerPair right)
+        {
+            bool Valid(DaggerPair pair) => !pair || (Catalog.Find(pair.id) == pair && Owns(pair));
+            if (!Valid(left) || !Valid(right) || (left == LeftHand && right == RightHand)) return false;
+            var state = progression.ReadDaggers();
+            state.SetHands(left ? left.id : "", right ? right.id : "");
+            progression.SaveDaggers(state);
+            EquippedChanged?.Invoke(Equipped);
+            return true;
+        }
+
         public void ReconcileEquippedCapacity()
         {
             var pair = Equipped;

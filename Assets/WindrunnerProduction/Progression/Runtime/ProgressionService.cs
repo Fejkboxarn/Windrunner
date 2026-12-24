@@ -56,6 +56,8 @@ namespace Windrunner.Production.Progression
         public float StoredDaggerReserve(string pairId) => state.daggers?.Stored(pairId) ?? 0;
         public bool DaggersSheathed => state.daggers?.sheathed == true;
         public string EquippedDagger=>state.daggers?.equipped;
+        public string LeftDagger => state.daggers?.Left;
+        public string RightDagger => state.daggers?.Right;
         public bool OwnsDagger(string id)=>state.daggers?.owned.Contains(id)==true;
         public float DaggerCooldownRemaining(string effectId)=>state.daggers?.Remaining(effectId)??0f;
         public void AdvanceDaggerCooldowns(float seconds)=>state.daggers?.Advance(seconds);
@@ -89,7 +91,7 @@ namespace Windrunner.Production.Progression
                 SetDaggerReserve(pairId, amount);
                 return;
             }
-            if (state.daggers?.equipped != pairId || !OwnsDagger(pairId))
+            if ((LeftDagger != pairId && RightDagger != pairId) || !OwnsDagger(pairId))
                 throw new InvalidOperationException("Overflow requires the equipped dagger.");
             state.daggers.SetStored(pairId, amount);
             pendingDeliveries++;

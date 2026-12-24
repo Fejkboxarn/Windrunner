@@ -62,7 +62,18 @@ namespace Windrunner.Production.Progression
     [Serializable] public sealed class DaggerLoadout
     {
         public bool initialized;
-        public string equipped;
+        public string equipped; // Legacy pair mirror, empty for mixed equipment.
+        public bool handsInitialized;
+        public string leftHand, rightHand;
+        public string Left => handsInitialized ? leftHand : equipped;
+        public string Right => handsInitialized ? rightHand : equipped;
+        public void SetHands(string left, string right)
+        {
+            leftHand = left ?? "";
+            rightHand = right ?? "";
+            equipped = leftHand == rightHand ? leftHand : "";
+            handsInitialized = true;
+        }
         public bool sheathed;
         public List<string> owned = new List<string>();
         public List<DaggerCooldown> cooldowns = new List<DaggerCooldown>();

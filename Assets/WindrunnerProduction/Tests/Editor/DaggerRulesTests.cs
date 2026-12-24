@@ -21,6 +21,48 @@ namespace Windrunner.Production.Tests
             f.SetValue(catalog,array);
         }
 
+        [Test] public void PairSaveMigratesOnceAndIndependentHandsKeepOneSharedReserve()
+        {
+            var original = new ProgressionState { playerId="hands" };
+            original.daggers = new DaggerLoadout { initialized=true, equipped="farseer", sheathed=true };
+            original.daggers.owned.Add("farseer");
+            original.daggers.SetStored("farseer",13);
+            var store = new MemoryProgressionStore();
+            store.Commit(original);
+            var catalog = AssetDatabase.LoadMainAssetAtPath(Folder+"Arsenal.asset");
+            var rules = Runtime("Windrunner.Daggers.DaggerEquipment");
+            var hand = Runtime("Windrunner.Daggers.DaggerHand");
+            var left = Enum.Parse(hand,"LeftHand");
+            var right = Enum.Parse(hand,"RightHand");
+            var carnage = Call(catalog,"Find","carnage");
+            Assert.IsNotNull(carnage);
+            using (var service = new ProgressionService(new ProgressionDefinitions(),"hands",store))
+            {
+                var gear = Activator.CreateInstance(rules,catalog,service,null);
+                Assert.AreEqual("farseer",service.LeftDagger);
+                Assert.AreEqual("farseer",service.RightDagger);
+                Assert.IsTrue(service.DaggersSheathed);
+                CollectionAssert.AreEquivalent(new[]{"farseer","carnage"},service.ReadDaggers().owned);
+                Assert.IsFalse((bool)Call(gear,"EquipHand",right,Call(catalog,"Find","training")));
+                Assert.IsTrue((bool)Call(gear,"EquipHand",left,carnage));
+                Assert.IsEmpty(service.EquippedDagger);
+                service.OpenReserveFrame(123);
+                service.CollectReserve("farseer",14,123);
+                service.FlushPendingReserve();
+            }
+            using var loaded=new ProgressionService(new ProgressionDefinitions(),"hands",store);
+            var restored=Activator.CreateInstance(rules,catalog,loaded,null);
+            Assert.AreEqual("carnage",loaded.LeftDagger);
+            Assert.AreEqual("farseer",loaded.RightDagger);
+            Assert.AreEqual(14,loaded.StoredDaggerReserve("farseer"));
+            Assert.IsTrue((bool)Call(restored,"EquipHand",right,carnage));
+            Assert.AreEqual("carnage",loaded.EquippedDagger);
+            Assert.IsTrue((bool)Call(restored,"EquipHand",left,null));
+            Assert.IsEmpty(loaded.LeftDagger);
+            Assert.AreEqual("carnage",loaded.RightDagger);
+            Assert.AreEqual(1,loaded.ReadDaggers().owned.Count(x=>x=="carnage"));
+        }
+
         [Test] public void SlingDrawTracksLastLaunchAndRespectsManualTransferAndReset()
         {
             var carry=Activator.CreateInstance(Runtime("Windrunner.Daggers.DaggerPlacement"),true);

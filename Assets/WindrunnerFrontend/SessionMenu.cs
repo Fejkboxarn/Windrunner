@@ -24,6 +24,7 @@ namespace Windrunner.Frontend
         private DaggerPreview portrait;
         private RawImage portraitSurface;
         private DaggerPair inspected;
+        private DaggerHand? editingHand;
         private string selected, displayedSaveError;
         private DesktopOptions draft,previous;
         private bool preview;
@@ -124,17 +125,27 @@ namespace Windrunner.Frontend
         {
             arsenalFromGameplay=fromGameplay;
             var equipment=session.daggers.Equipment;
-            inspected=equipment.Equipped??equipment.Catalog.pairs.FirstOrDefault(equipment.Owns);
+            editingHand=equipment.LeftHand==equipment.RightHand ? null : DaggerHand.LeftHand;
+            inspected=equipment.LeftHand ?? equipment.RightHand ?? equipment.Catalog.pairs.FirstOrDefault(equipment.Owns);
             ArsenalPage();
         }
         private void ArsenalBack(){ClosePortrait();if(arsenalFromGameplay)Resume();else Home();}
         private void ArsenalPage(bool updatePortrait=true)
         {
             var equipment=session.daggers.Equipment;
-            string detail=inspected?inspected.displayName+"\n"+inspected.description:"No daggers owned";
+            var left=equipment.LeftHand;
+            var right=equipment.RightHand;
+            string Binding(string action,string path,string label)
+            {
+                var binding=session.input.Input.GetAction("Gameplay",action);
+                return binding.bindings[0].effectivePath==path ? label : binding.GetBindingDisplayString(0);
+            }
+            string Describe(DaggerPair pair) => pair ? pair.displayName+" / "+pair.AbilityName : "Empty";
+            string detail="Left ("+Binding("Cast","<Mouse>/leftButton","LMB")+")   "+Describe(left)+
+                "\nRight ("+Binding("Sling","<Mouse>/rightButton","RMB")+")   "+Describe(right);
+            if(inspected) detail+="\n\n"+Describe(inspected)+"\n"+inspected.description;
             if(inspected && inspected.active)
-                detail+="\n\n"+inspected.active.displayName+"\n"+inspected.active.description+"\n"+equipment.Status(inspected);
-            else detail+="\nNo active ability";
+                detail+="\n"+inspected.active.displayName+" / "+equipment.Status(inspected)+"\n"+inspected.active.description;
             if(inspected)foreach(var passive in inspected.passives)detail+="\n"+passive.displayName+" · "+passive.description;
             Page("Dagger Arsenal",detail,ArsenalBack);
             if(portrait==null)
@@ -142,12 +153,34 @@ namespace Windrunner.Frontend
                 portraitSurface=ui.Portrait();
                 portrait=new DaggerPreview(session.daggers,portraitSurface);
             }
-            if(updatePortrait)portrait.Select(inspected);
+            if(updatePortrait) portrait.SelectHands(editingHand==DaggerHand.RightHand ? left : inspected,
+                                                    editingHand==DaggerHand.LeftHand ? right : inspected);
+            void Slot(string name,DaggerHand? hand)
+            {
+                ui.Choice(name,()=>{
+                    editingHand=hand;
+                    inspected=(hand.HasValue?equipment.InHand(hand.Value):left) ?? inspected;
+                    ArsenalPage();
+                },true,editingHand==hand?UIArtPart.Equipped:UIArtPart.Frame);
+            }
+            Slot("Left hand",DaggerHand.LeftHand);
+            Slot("Right hand",DaggerHand.RightHand);
+            Slot("Both hands",null);
+            bool Selected(DaggerPair pair) => editingHand.HasValue ? equipment.InHand(editingHand.Value)==pair : left==pair && right==pair;
             foreach(var pair in equipment.Catalog.pairs)
                 if(equipment.Owns(pair))
-                    ui.Choice((inspected==pair?"› ":"")+pair.displayName+(equipment.Equipped==pair?"   ·   Equipped":""),()=>{inspected=pair;ArsenalPage();},true,equipment.Equipped==pair?UIArtPart.Equipped:UIArtPart.Frame);
-            ui.Choice("Equip",()=>{equipment.Equip(inspected);ArsenalPage(false);},inspected && equipment.Equipped!=inspected);
-            ui.Choice("Unequip",()=>{equipment.Equip(null);ArsenalPage(false);},equipment.Equipped);
+                    ui.Choice((inspected==pair?"› ":"")+pair.displayName+(Selected(pair)?"   ·   Equipped":""),
+                        ()=>{inspected=pair;ArsenalPage();},true,Selected(pair)?UIArtPart.Equipped:UIArtPart.Frame);
+            void Apply(DaggerPair pair)
+            {
+                if(editingHand.HasValue)equipment.EquipHand(editingHand.Value,pair);
+                else equipment.Equip(pair);
+                if(!pair)inspected=null;
+                ArsenalPage(!pair);
+            }
+            string slot=editingHand==DaggerHand.LeftHand?"left":editingHand==DaggerHand.RightHand?"right":"both";
+            ui.Choice(editingHand.HasValue?"Equip "+slot:"Equip",()=>Apply(inspected),inspected && !Selected(inspected));
+            ui.Choice(editingHand.HasValue?"Unequip "+slot:"Unequip",()=>Apply(null),!Selected(null));
             ui.Choice("Rotate character",()=>portrait.Rotate(45));
             ui.Choice("Preview hand / back",()=>portrait.TogglePlacement(),inspected);
             End();
@@ -294,7 +327,8 @@ namespace Windrunner.Frontend
             {
                 var binding=action.bindings[i];int index=i;
                 if(binding.isComposite || (map.name=="UI" && action.name!="Submit" && action.name!="Navigate" && action.name!="Cancel") || action.name.StartsWith("Fixture",StringComparison.Ordinal))continue;
-                ui.Choice(action.name+" "+binding.name+"    "+action.GetBindingDisplayString(i),()=>{
+                var actionLabel=action.name=="Cast"?"Throw left":action.name=="Sling"?"Throw right":action.name;
+                ui.Choice(actionLabel+" "+binding.name+"    "+action.GetBindingDisplayString(i),()=>{
                     bool conflict=false;
                     if(input.BeginRebind(map.name,action.name,index,ok=>{if(closing || this==null || !ui.Root)return;Controls();ui.Status(conflict?"That control is already bound in this action map.":ok?"Binding saved.":"Binding canceled.");},
                         path=>{

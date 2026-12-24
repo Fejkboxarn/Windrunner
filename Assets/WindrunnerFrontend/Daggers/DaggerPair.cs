@@ -1,10 +1,17 @@
 using UnityEngine;
 namespace Windrunner.Daggers
 {
+    public enum DaggerHand { LeftHand, RightHand }
+    public enum NodeAbility { AirCast = 0, AirSling = 1 }
+
     [CreateAssetMenu(menuName="Windrunner/Daggers/Pair")]
     public sealed class DaggerPair : ScriptableObject
     {
         public string id, displayName;
+        public NodeAbility nodeAbility;
+        [Tooltip("Include this starter in the one-time migration from pair-only inventory.")]
+        public bool grantOnHandMigration;
+        public string AbilityName => nodeAbility == NodeAbility.AirSling ? "Air Sling" : "Air Cast";
         [TextArea] public string description;
         public Sprite icon;
         public GameObject leftModel, rightModel;

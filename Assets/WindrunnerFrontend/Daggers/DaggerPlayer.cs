@@ -42,7 +42,7 @@ namespace Windrunner.Daggers
         int interruption;
         float nextHud,flashUntil;
         DaggerPair shown;
-        readonly Dictionary<DaggerPair, (GameObject left, GameObject right)> models = new();
+        readonly Dictionary<(DaggerPair, bool), GameObject> models = new();
         RectTransform reserveMeter;
         Image reserveFill;
         Material reserveStyle;
@@ -240,8 +240,8 @@ namespace Windrunner.Daggers
         {
             Sheathed = back;
             if (animationBridge) animationBridge.DaggersSheathed = back;
-            if(leftCast==null || leftCast.Done)Place(LeftModel.transform, shown, true, back, LeftGrip, LeftBack);
-            if(rightCast==null || rightCast.Done)Place(RightModel.transform, shown, false, back, RightGrip, RightBack);
+            if(LeftModel && (leftCast==null || leftCast.Done))Place(LeftModel.transform, Equipment.LeftHand, true, back, LeftGrip, LeftBack);
+            if(RightModel && (rightCast==null || rightCast.Done))Place(RightModel.transform, Equipment.RightHand, false, back, RightGrip, RightBack);
         }
 
         internal static void Place(Transform model, DaggerPair pair, bool left, bool back, Transform hand, Transform socket)
@@ -280,17 +280,28 @@ namespace Windrunner.Daggers
                 if (animationBridge) animationBridge.DaggersSheathed = null;
                 return;
             }
-            if (!models.TryGetValue(pair, out var cached))
+            GameObject Model(DaggerPair definition, bool left)
             {
-                cached = (Mount(pair.leftModel,LeftGrip,pair.leftOffset,pair.leftEuler),
-                    Mount(pair.rightModel,RightGrip,pair.rightOffset,pair.rightEuler));
-                models.Add(pair,cached);
+                if (!definition) return null;
+                if (!models.TryGetValue((definition, left), out var model))
+                {
+                    model = left ? Mount(definition.leftModel, LeftGrip, definition.leftOffset, definition.leftEuler)
+                                 : Mount(definition.rightModel, RightGrip, definition.rightOffset, definition.rightEuler);
+                    models.Add((definition, left), model);
+                }
+                return model;
             }
-            (LeftModel,RightModel) = cached;
+            LeftModel = Model(Equipment.LeftHand, true);
+            RightModel = Model(Equipment.RightHand, false);
             Attach(Equipment.PrefersSheathed && !Attack && !placement.SlingDrawn);
-            LeftModel.SetActive(true);
-            RightModel.SetActive(true);
-            foreach(var passive in pair.passives)passiveHandles.Add(passive.Attach(gameObject));
+            if (LeftModel) LeftModel.SetActive(true);
+            if (RightModel) RightModel.SetActive(true);
+            void AttachEffects(DaggerPair definition)
+            {
+                if (definition) foreach (var passive in definition.passives) passiveHandles.Add(passive.Attach(gameObject));
+            }
+            AttachEffects(Equipment.LeftHand);
+            if (Equipment.RightHand != Equipment.LeftHand) AttachEffects(Equipment.RightHand);
             icon.sprite=pair.icon;icon.color=pair.accent;
         }
         void Pulse(DaggerPair pair)
@@ -428,8 +439,7 @@ namespace Windrunner.Daggers
         {
             foreach (var cached in models.Values)
             {
-                if (cached.left) Destroy(cached.left);
-                if (cached.right) Destroy(cached.right);
+                if (cached) Destroy(cached);
             }
             if (sling)
             {

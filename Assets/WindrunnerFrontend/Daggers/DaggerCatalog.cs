@@ -23,6 +23,7 @@ namespace Windrunner.Daggers
             {
                 if(!p && tolerateRemovedDefinitions)continue;
                 if(!p || string.IsNullOrWhiteSpace(p.id) || !ids.Add(p.id))return "Assign a unique stable ID to each pair.";
+                if(!Enum.IsDefined(typeof(NodeAbility),p.nodeAbility))return p.name+" has an unknown node ability.";
                 if(!p.leftModel || !p.rightModel || !p.icon || string.IsNullOrWhiteSpace(p.displayName))return p.name+" needs two models, an icon and a display name.";
                 foreach(var model in new[]{p.leftModel,p.rightModel})
                     if(model.GetComponentsInChildren<MeshRenderer>(true).Length==0 || model.GetComponentsInChildren<Behaviour>(true).Length!=0 || model.GetComponentsInChildren<Collider>(true).Length!=0 ||

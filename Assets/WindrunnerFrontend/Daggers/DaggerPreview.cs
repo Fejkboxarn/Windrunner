@@ -13,7 +13,7 @@ namespace Windrunner.Daggers
         readonly RenderTexture texture;
         readonly List<Mesh> baked=new();
         readonly Transform left,right,leftBack,rightBack;
-        DaggerPair selected;
+        DaggerPair selectedLeft, selectedRight;
         bool sheathed;
         GameObject leftModel,rightModel;
         const int Layer=31;
@@ -71,7 +71,8 @@ namespace Windrunner.Daggers
             if(SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
             {texture.Create();camera.targetTexture=texture;surface.texture=texture;}
         }
-        public void Select(DaggerPair pair)
+        public void Select(DaggerPair pair) => SelectHands(pair, pair);
+        public void SelectHands(DaggerPair pair, DaggerPair other)
         {
             void Replace(ref GameObject old,Transform socket,GameObject prefab,Vector3 offset,Vector3 angles)
             {
@@ -81,8 +82,8 @@ namespace Windrunner.Daggers
                 foreach(var t in old.GetComponentsInChildren<Transform>(true))t.gameObject.layer=Layer;
             }
             Replace(ref leftModel,left,pair?pair.leftModel:null,pair?pair.leftOffset:default,pair?pair.leftEuler:default);
-            Replace(ref rightModel,right,pair?pair.rightModel:null,pair?pair.rightOffset:default,pair?pair.rightEuler:default);
-            selected = pair;
+            Replace(ref rightModel,right,other?other.rightModel:null,other?other.rightOffset:default,other?other.rightEuler:default);
+            selectedLeft = pair; selectedRight = other;
             PlaceModels();
         }
         public void TogglePlacement()
@@ -92,8 +93,8 @@ namespace Windrunner.Daggers
         }
         void PlaceModels()
         {
-            if (leftModel) DaggerPlayer.Place(leftModel.transform, selected, true, sheathed, left, leftBack);
-            if (rightModel) DaggerPlayer.Place(rightModel.transform, selected, false, sheathed, right, rightBack);
+            if (leftModel) DaggerPlayer.Place(leftModel.transform, selectedLeft, true, sheathed, left, leftBack);
+            if (rightModel) DaggerPlayer.Place(rightModel.transform, selectedRight, false, sheathed, right, rightBack);
             Render();
         }
         public void Rotate(float degrees){subject.transform.Rotate(Vector3.up,degrees,Space.Self);Render();}
