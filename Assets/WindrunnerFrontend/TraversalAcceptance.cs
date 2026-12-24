@@ -63,7 +63,7 @@ namespace Windrunner.Frontend
             Targets.SetParent(transform,false);
             var scene=gameObject.scene;
             var air=AirNode.All.First(n=>n.gameObject.scene==scene && n.name=="Air Node 01");
-            var sling=AirSlingNode.All.First(n=>n.gameObject.scene==scene && n.Health && n.Health.IsAlive);
+            var sling=AirNode.All.First(n=>n.gameObject.scene==scene && n.Health && n.Health.IsAlive);
             for(int i=0;i<3;i++)
                 Place(air.gameObject,start+new Vector3((i-1)*6,2,11+Mathf.Abs(i-1)*3));
             Place(sling.gameObject,start+new Vector3(10,1,10));
@@ -121,7 +121,7 @@ namespace Windrunner.Frontend
         {
             if(WindrunnerInputHost.GameplayPresentationBlocked) return;
             GUI.Box(new Rect(12,12,535,167),
-                "DEVELOPMENT  ·  Traversal and rewards\nAim forward: hold/release Cast on an Air Node. Sling to the target at right.\n"+
+                "DEVELOPMENT  ·  Traversal and rewards\nArsenal: equip Standard left, Carnage right. Hold and release either hand on a node.\n"+
                 "Compare an early release with the marked perfect window. Equip Farseer in Arsenal.\n"+
                 "F5 return to deck   ·   F6 remove/restore targets   ·   F7 spend 25% AirPower\n"+
                 "F8 deliver four test rewards. Use the equipped ability to transfer reserve.\n"+

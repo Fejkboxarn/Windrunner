@@ -155,7 +155,13 @@ namespace Windrunner.Production.Tests
                 daggerType.GetField("rig").SetValue(fixture,rig);
                 var mounts=new List<(Transform model,Transform index,Transform little)>();
                 var pairs=AssetDatabase.FindAssets("t:DaggerPair",new[]{"Assets/WindrunnerFrontend/Daggers/Defaults"});
-                Assert.AreEqual(2,pairs.Length);
+                var ids=new HashSet<string>();
+                foreach(var guid in pairs)
+                {
+                    var pair=AssetDatabase.LoadMainAssetAtPath(AssetDatabase.GUIDToAssetPath(guid));
+                    Assert.IsTrue(ids.Add((string)pair.GetType().GetField("id").GetValue(pair)),pair.name);
+                }
+                CollectionAssert.IsSubsetOf(new[]{"training","farseer","carnage"},ids);
                 foreach(bool left in new[]{true,false})
                 {
                     var wrist=left?other:hand;

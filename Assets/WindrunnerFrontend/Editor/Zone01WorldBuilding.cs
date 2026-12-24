@@ -83,7 +83,7 @@ namespace Windrunner.Frontend.Editor
                 var p=node.TargetPosition;
                 if(!float.IsFinite(p.x)||!float.IsFinite(p.y)||!float.IsFinite(p.z))throw new InvalidOperationException("Invalid target position: "+node.name);
                 if(p.y<terrain.SampleHeight(p)+terrain.transform.position.y)throw new InvalidOperationException("Node target is buried: "+node.name);
-                if(node.GetComponent<AirSlingNode>())throw new InvalidOperationException("Air Cast node must not become a Sling target");
+                if(node.Health)throw new InvalidOperationException("A traversal marker cannot carry enemy health.");
                 if(!node.GetComponentsInChildren<Renderer>(true).Any(r=>r.enabled))throw new InvalidOperationException("Missing node visuals");
                 if(node.GetComponentsInChildren<Renderer>(true).Any(r=>r.sharedMaterials.Any(m=>!m)))throw new InvalidOperationException("Missing node material: "+node.name);
             }

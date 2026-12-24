@@ -18,6 +18,8 @@ namespace AirflowPrototype
         [SerializeField] private AirCastSettings settings;
 
         private readonly AirCastSession<AirNode> session = new AirCastSession<AirNode>();
+        private bool castLeft = true;
+        private bool Held => castLeft ? input.CastHeld : input.SlingHeld;
         private bool wasPaused;
         private int chargeInputVersion;
 
@@ -192,7 +194,7 @@ namespace AirflowPrototype
             if (wasPaused)
             {
                 wasPaused = false;
-                if (session.IsCharging && !input.CastHeld) CancelCharge();
+                if (session.IsCharging && !Held) CancelCharge();
             }
 
             if (session.IsCharging && chargeInputVersion != input.InterruptionVersion)
@@ -201,13 +203,20 @@ namespace AirflowPrototype
                 return;
             }
 
-            if (input.CastPressedThisFrame)
-                BeginCharge();
+            if (!session.IsCharging)
+            {
+                bool left = true;
+                if (Blades ? Blades.Requested(input, Windrunner.Daggers.NodeAbility.AirCast, out left) : input.CastPressedThisFrame)
+                {
+                    castLeft = left;
+                    BeginCharge();
+                }
+            }
 
             if (!session.IsCharging)
                 return;
 
-            if (input.CastHeld)
+            if (Held)
             {
                 if (!session.Advance(Time.deltaTime, IsTrackedTargetAvailable())) CancelCharge();
             }
@@ -215,7 +224,7 @@ namespace AirflowPrototype
             if (!session.IsCharging)
                 return;
 
-            if (input.CastReleasedThisFrame)
+            if (castLeft ? input.CastReleasedThisFrame : input.SlingReleasedThisFrame)
                 Release();
         }
 
@@ -226,16 +235,14 @@ namespace AirflowPrototype
                     ? targeter.CurrentTarget
                     : null;
 
-            // LMB is intentionally inert without a valid normal Air Node.
-            // This keeps the action target-driven instead of behaving like
-            // a free-firing projectile weapon.
+            // No valid lock means no throw from either hand.
             if (target == null ||
                 !target.IsAvailable)
             {
                 return;
             }
 
-            if (Blades && !Blades.PrepareThrow(target)) return;
+            if (Blades && !Blades.PrepareThrow(castLeft)) return;
             session.Begin(target);
             chargeInputVersion = input.InterruptionVersion;
 

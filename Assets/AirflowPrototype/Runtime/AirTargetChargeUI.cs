@@ -139,6 +139,12 @@ namespace AirflowPrototype
                 return;
             }
 
+            if (caster.Blades && !caster.Blades.ShowCastTarget)
+            {
+                ClearPresentation();
+                return;
+            }
+
             if (_canvas == null ||
                 _graphicRect == null ||
                 _canvasGroup == null)

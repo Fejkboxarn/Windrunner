@@ -33,7 +33,7 @@ namespace Windrunner.Production.Tests
                 var lane=(Component)fixture.GetMethod("Install").Invoke(null,new object[]{session});
                 Assert.AreSame(lane,fixture.GetMethod("Install").Invoke(null,new object[]{session}));
                 var targets=Prop<Transform>(lane,"Targets");
-                Assert.AreEqual(3,targets.GetComponentsInChildren(Runtime("AirNode")).Length);
+                Assert.AreEqual(4,targets.GetComponentsInChildren(Runtime("AirNode")).Length);
                 Assert.AreEqual(1,targets.GetComponentsInChildren(Runtime("AirSlingNode")).Length);
                 for(int frame=0;frame<8;frame++) yield return null;
                 var targeter=(Component)Object.FindAnyObjectByType(Runtime("AirTargeter"));
@@ -42,6 +42,9 @@ namespace Windrunner.Production.Tests
                 var host=WindrunnerInputHost.Active;
                 foreach(bool sling in new[]{false,true})
                 {
+                    var gear=Gear(DaggerOwner());
+                    InvokeRule(gear,"Equip",Definition(gear,sling?"carnage":"training"));
+                    for(int i=0;i<5;i++)yield return null;
                     var type=Runtime(sling?"AirSlingTargetChargeUI":"AirTargetChargeUI");
                     var ui=(Component)Object.FindAnyObjectByType(type);
                     var group=(CanvasGroup)type.GetField("_canvasGroup",fields).GetValue(ui);

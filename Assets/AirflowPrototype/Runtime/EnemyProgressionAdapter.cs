@@ -26,7 +26,7 @@ namespace AirflowPrototype
             if (health != null) health.Respawned -= Respawned;
         }
         private void Respawned() => lifetimeOccurrence = Guid.NewGuid().ToString("N");
-        private void Impact(AirSlingNode target)
+        private void Impact(AirNode target)
         {
             if (target != node || health == null || health.IsAlive || actor?.Service == null || string.IsNullOrWhiteSpace(stableId)) return;
             if (region != null && !region.Contains(target.transform.position)) return;

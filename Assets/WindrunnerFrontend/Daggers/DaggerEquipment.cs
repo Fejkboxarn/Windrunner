@@ -180,7 +180,7 @@ namespace Windrunner.Daggers
             if (!pair || !pair.active) return "No active ability";
             float stored = Stored(pair);
             string status = pair.active.Unavailable(power, stored) ?? "Ready";
-            return includeBalance && pair.active is SecondWind wind ? $"{stored:0.#}/{wind.capacity:0.#} Â· {status}" : status;
+            return includeBalance && pair.active is SecondWind wind ? $"{stored:0.#}/{wind.capacity:0.#} \u00b7 {status}" : status;
         }
         public bool TryActivate(bool permitted, int pressFrame)
         {

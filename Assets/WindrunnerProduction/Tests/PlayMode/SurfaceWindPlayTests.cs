@@ -188,6 +188,8 @@ namespace Windrunner.Production.Tests
             started.AddEventHandler(owner,impact);
             try
             {
+                var gear=Gear(player);
+                InvokeRule(gear,"Equip",Definition(gear,"carnage"));
                 Call(deck,"StageSling",false);
                 for(int i=0;i<22;i++)yield return null;
                 InputSystem.QueueStateEvent(keys,new KeyboardState(Key.Space));

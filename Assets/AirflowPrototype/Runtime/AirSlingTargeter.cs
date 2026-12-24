@@ -8,7 +8,7 @@ namespace AirflowPrototype
     {
         public readonly struct CandidateScore
         {
-            public readonly AirSlingNode Node;
+            public readonly AirNode Node;
             public readonly float Total;
             public readonly float Screen;
             public readonly float Movement;
@@ -17,7 +17,7 @@ namespace AirflowPrototype
             public readonly bool Visible;
 
             public CandidateScore(
-                AirSlingNode node,
+                AirNode node,
                 float total,
                 float screen,
                 float movement,
@@ -48,10 +48,11 @@ namespace AirflowPrototype
         private int _losQueries;
         private int _losFullBufferFallbacks;
 
-        private AirSlingNode _currentTarget;
+        private AirSlingController owner;
+        private AirNode _currentTarget;
         private float _currentScore;
 
-        public AirSlingNode CurrentTarget =>
+        public AirNode CurrentTarget =>
             _currentTarget;
 
         public float CurrentScore =>
@@ -65,11 +66,11 @@ namespace AirflowPrototype
 
 #if UNITY_EDITOR
         // Invoked only by the optional 5J parity tool. Not present in builds.
-        public bool DebugHasLineOfSight(AirSlingNode node) =>
+        public bool DebugHasLineOfSight(AirNode node) =>
             node != null && HasLineOfSight(node, node.TargetPosition);
 #endif
 
-        public event Action<AirSlingNode, AirSlingNode> TargetChanged;
+        public event Action<AirNode, AirNode> TargetChanged;
 
         public void Configure(
             Camera newCamera,
@@ -83,6 +84,7 @@ namespace AirflowPrototype
 
         private void Awake()
         {
+            owner = GetComponent<AirSlingController>();
             if (motor == null)
                 motor = GetComponent<PlayerMotor>();
 
@@ -103,6 +105,11 @@ namespace AirflowPrototype
                 return;
             }
 
+            if (owner && owner.Blades && !owner.Blades.Supports(Windrunner.Daggers.NodeAbility.AirSling))
+            {
+                ClearTarget();
+                return;
+            }
             EvaluateCandidates();
             SelectBestTarget();
         }
@@ -111,14 +118,14 @@ namespace AirflowPrototype
         {
             _candidates.Clear();
 
-            IReadOnlyList<AirSlingNode> nodes =
-                AirSlingNode.All;
+            IReadOnlyList<AirNode> nodes =
+                AirNode.All;
 
             for (int i = 0;
                  i < nodes.Count;
                  i++)
             {
-                AirSlingNode node =
+                AirNode node =
                     nodes[i];
 
                 if (node == null ||
@@ -127,9 +134,7 @@ namespace AirflowPrototype
                     continue;
                 }
 
-                if (TryScore(
-                        node,
-                        out CandidateScore score))
+                if (TryScore(node, out CandidateScore score))
                 {
                     _candidates.Add(score);
                 }
@@ -140,8 +145,16 @@ namespace AirflowPrototype
                     b.Total.CompareTo(a.Total));
         }
 
+        internal bool CanReach(AirNode node)
+        {
+            if (!node || !node.IsAvailable || !settings || !targetCamera) return false;
+            var target = node.TargetPosition;
+            return (target-transform.position).sqrMagnitude <= settings.maxTargetDistance * settings.maxTargetDistance &&
+                HasLineOfSight(node,target);
+        }
+
         private bool TryScore(
-            AirSlingNode node,
+            AirNode node,
             out CandidateScore result)
         {
             Vector3 targetPosition =
@@ -204,7 +217,7 @@ namespace AirflowPrototype
         }
 
         private bool HasLineOfSight(
-            AirSlingNode node,
+            AirNode node,
             Vector3 targetPosition)
         {
             Vector3 origin =
@@ -280,35 +293,32 @@ namespace AirflowPrototype
 
         private void SelectBestTarget()
         {
-            AirSlingNode best = null;
+            AirNode best = null;
             float bestScore = 0f;
 
-            if (_candidates.Count > 0)
+            for (int i = 0; i < _candidates.Count; i++)
             {
-                CandidateScore candidate =
-                    _candidates[0];
-
-                if (candidate.Total >=
-                    settings.minimumScore)
-                {
-                    best = candidate.Node;
-                    bestScore = candidate.Total;
-                }
+                var candidate = _candidates[i];
+                if (candidate.Total < settings.minimumScore) break;
+                if (owner && owner.Blades && !owner.SafeLanding(candidate.Node)) continue;
+                best = candidate.Node;
+                bestScore = candidate.Total;
+                break;
             }
 
             if (_currentTarget != best)
             {
-                AirSlingNode previous =
+                AirNode previous =
                     _currentTarget;
 
                 if (_currentTarget != null)
-                    _currentTarget.SetSelected(false);
+                    _currentTarget.SetSlingSelected(false);
 
                 _currentTarget = best;
                 _currentScore = bestScore;
 
                 if (_currentTarget != null)
-                    _currentTarget.SetSelected(true);
+                    _currentTarget.SetSlingSelected(true);
 
                 TargetChanged?.Invoke(
                     previous,
@@ -330,10 +340,10 @@ namespace AirflowPrototype
                 return;
             }
 
-            AirSlingNode previous =
+            AirNode previous =
                 _currentTarget;
 
-            _currentTarget.SetSelected(false);
+            _currentTarget.SetSlingSelected(false);
             _currentTarget = null;
             _currentScore = 0f;
             _candidates.Clear();

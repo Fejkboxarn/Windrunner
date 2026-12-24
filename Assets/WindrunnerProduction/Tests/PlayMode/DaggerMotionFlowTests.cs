@@ -393,7 +393,7 @@ namespace Windrunner.Production.Tests
                 Assert.Greater(Vector3.Dot(target.transform.position-animator.transform.position,animator.transform.right),.12f);
                 var position=bridge.transform.position;
                 var wrist=hand.rotation;
-                InputSystem.QueueStateEvent(mouse,new MouseState().WithButton(MouseButton.Left,true));
+                InputSystem.QueueStateEvent(mouse,new MouseState().WithButton(MouseButton.Right,true));
                 for(int i=0;i<36;i++)yield return null;
                 Assert.AreEqual("CastCharge",Prop<string>(bridge,"ActiveAnimationAction"));
                 var rotationDelta=Quaternion.Angle(wrist,hand.rotation);

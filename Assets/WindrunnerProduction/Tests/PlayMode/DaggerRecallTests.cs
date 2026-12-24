@@ -49,7 +49,8 @@ namespace Windrunner.Production.Tests
                 var wind=player.GetComponent(Air("WindPlayer"));
                 var bridge=player.GetComponent(Air("AirflowPortableAnimationBridge"));
                 var targets=Prop<Transform>(deck,"Targets");
-                void Press(bool held)=>InputSystem.QueueStateEvent(mouse,new MouseState().WithButton(MouseButton.Left,held));
+                bool useLeft=false;
+                void Press(bool held)=>InputSystem.QueueStateEvent(mouse,new MouseState().WithButton(useLeft?MouseButton.Left:MouseButton.Right,held));
                 void Keys(params Key[] buttons)=>InputSystem.QueueStateEvent(keys,new KeyboardState(buttons));
                 void Shot(string label,int index,float angle)
                 {
@@ -60,6 +61,7 @@ namespace Windrunner.Production.Tests
                 for(int i=0;i<32;i++)yield return null;
                 IEnumerator Throw(bool left,bool back,bool toggle,bool miss,string label)
                 {
+                    useLeft=left;
                     bool spinTest=label.StartsWith("spin",StringComparison.Ordinal);
                     bool jumping=spinTest || label=="jump";
                     Call(deck,"StageSling",false);
@@ -329,6 +331,10 @@ namespace Windrunner.Production.Tests
                 Press(false);
                 for(int i=0;i<27 && !Prop<bool>(player,"RightInFlight");i++)yield return null;
                 Assert.IsTrue(Prop<bool>(player,"RightInFlight"));
+                Press(true); yield return null;
+                Assert.IsFalse(Prop<bool>(caster,"IsCharging"),"Never borrow the other hand.");
+                Press(false); yield return null;
+                useLeft=true;
                 Press(true);
                 for(int i=0;i<10;i++)yield return null;
                 Assert.AreEqual(true,Prop<bool?>(player,"ChargingLeft"));

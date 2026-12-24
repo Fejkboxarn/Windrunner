@@ -69,6 +69,7 @@ namespace AirflowPrototype
         private readonly List<AirTargetSelectionCandidate> _selectionCandidates =
             new List<AirTargetSelectionCandidate>(32);
 
+        private AirCaster owner;
         private AirNode _currentTarget;
         private float _currentScore;
 
@@ -90,6 +91,7 @@ namespace AirflowPrototype
 
         private void Awake()
         {
+            owner = GetComponent<AirCaster>();
             if (motor == null)
                 motor = GetComponent<PlayerMotor>();
 
@@ -107,6 +109,12 @@ namespace AirflowPrototype
                 return;
             }
 
+            if (owner && owner.Blades && !owner.Blades.Supports(Windrunner.Daggers.NodeAbility.AirCast))
+            {
+                _candidates.Clear();
+                ClearTarget();
+                return;
+            }
             EvaluateCandidates();
             SelectBestTarget();
         }
@@ -246,8 +254,7 @@ namespace AirflowPrototype
                     planarToNode);
 
             bool visible =
-                HasLineOfSight(
-                    nodePosition);
+                HasLineOfSight(node, nodePosition);
 
             if (!visible)
             {
@@ -463,8 +470,7 @@ namespace AirflowPrototype
                     : transform.forward;
         }
 
-        private bool HasLineOfSight(
-            Vector3 targetPosition)
+        private bool HasLineOfSight(AirNode node, Vector3 targetPosition)
         {
             Vector3 origin =
                 targetCamera.transform.position;
@@ -483,9 +489,10 @@ namespace AirflowPrototype
                 !Physics.Raycast(
                     origin,
                     delta / distance,
+                    out var hit,
                     distance,
                     settings.obstructionMask,
-                    QueryTriggerInteraction.Ignore);
+                    QueryTriggerInteraction.Ignore) || hit.transform.IsChildOf(node.transform);
         }
 
         private void SelectBestTarget()

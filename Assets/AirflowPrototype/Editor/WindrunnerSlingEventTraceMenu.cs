@@ -171,11 +171,11 @@ namespace AirflowPrototype.Editor
         }
 
         // Instance ID distinguishes separate nodes that share a display name.
-        private static string NameOf(AirSlingNode node) => node != null
+        private static string NameOf(AirNode node) => node != null
             ? node.name + " [" + node.GetEntityId() + "]"
             : null;
 
-        private static void Record(SlingTraceEvent kind, AirSlingNode node = null,
+        private static void Record(SlingTraceEvent kind, AirNode node = null,
             float quality = 0f, bool perfect = false)
         {
             if (_session == null) return;
@@ -192,16 +192,16 @@ namespace AirflowPrototype.Editor
             }
         }
 
-        private static void OnStarted(AirSlingNode node) => Record(SlingTraceEvent.Started, node);
-        private static void OnCommitted(AirSlingNode node, float quality, bool perfect) =>
+        private static void OnStarted(AirNode node) => Record(SlingTraceEvent.Started, node);
+        private static void OnCommitted(AirNode node, float quality, bool perfect) =>
             Record(SlingTraceEvent.Committed, node, quality, perfect);
-        private static void OnInitialBoost(AirSlingNode node, float quality) =>
+        private static void OnInitialBoost(AirNode node, float quality) =>
             Record(SlingTraceEvent.InitialBoost, node, quality);
-        private static void OnDashStarted(AirSlingNode node) => Record(SlingTraceEvent.DashStarted, node);
-        private static void OnImpact(AirSlingNode node) => Record(SlingTraceEvent.Impact, node);
-        private static void OnLaunched(AirSlingNode node, float quality, bool perfect) =>
+        private static void OnDashStarted(AirNode node) => Record(SlingTraceEvent.DashStarted, node);
+        private static void OnImpact(AirNode node) => Record(SlingTraceEvent.Impact, node);
+        private static void OnLaunched(AirNode node, float quality, bool perfect) =>
             Record(SlingTraceEvent.Launched, node, quality, perfect);
-        private static void OnPerfectLaunched(AirSlingNode node, float quality) =>
+        private static void OnPerfectLaunched(AirNode node, float quality) =>
             Record(SlingTraceEvent.PerfectLaunched, node, quality);
         private static void OnCanceled() => Record(SlingTraceEvent.Canceled);
     }

@@ -413,7 +413,7 @@ namespace AirflowPrototype
         }
 
         private void OnSlingNodeImpact(
-            AirSlingNode node)
+            AirNode node)
         {
             BeginTrailBurst(
                 slingImpactEmitDuration,

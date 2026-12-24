@@ -23,7 +23,16 @@ namespace Windrunner.Daggers
         Quaternion launchRotation, turnRotation;
         bool pickedUp;
         const float Draw=.135f, Grasp=.05f, Windup=.26f, Swing=.105f;
-        public bool Done=>phase==Phase.Done;
+        internal NodeAbility Ability => pair.nodeAbility;
+        internal Vector3 Position => launch;
+        // The visible travelling blade is also the contact point for a locked Sling.
+        internal Vector3 Seek(Vector3 target, float speed)
+        {
+            launch = Vector3.MoveTowards(launch, target, speed * Time.deltaTime);
+            model.SetPositionAndRotation(launch, Spin(Time.time - released) * launchRotation);
+            return launch;
+        }
+        public bool Done=>phase==Phase.Done || !model || !owner || !hand;
         public bool Available=>Done || phase==Phase.Recover;
         public bool InFlight=>phase==Phase.Outbound || phase==Phase.Recall;
 
@@ -120,6 +129,7 @@ namespace Windrunner.Daggers
         public void Recall(Vector3 position)
         {
             // A disabled or destroyed carrier can end before the palm opens.
+            if(Done)return;
             if(phase==Phase.Sweep){Restore(fromBack);return;}
             if(phase!=Phase.Outbound)return;
             turn=position;
@@ -133,7 +143,7 @@ namespace Windrunner.Daggers
         // Called after the graph so even a sprinting or airborne catch tracks this frame's grip.
         public void Follow()
         {
-            if(phase!=Phase.Recall)return;
+            if(Done || phase!=Phase.Recall)return;
             float t=Mathf.Clamp01((Time.time-recallAt)/duration);
             float curve=4*t*(1-t);
             var grip=hand.TransformPoint(Left?pair.leftOffset:pair.rightOffset);

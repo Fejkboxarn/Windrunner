@@ -85,15 +85,15 @@ namespace Windrunner.Activities
             if(!target||Session==null)return;target.position=transform.TransformPoint(Session.Position);
             Vector3 tangent=transform.TransformDirection(Session.Tangent);
             if(tangent.sqrMagnitude>1e-8f)target.rotation=Quaternion.RotateTowards(target.rotation,Quaternion.LookRotation(tangent,Vector3.up),profile.definition.turnDegrees*Time.deltaTime);
-            if(Session.State==PursuitState.Captured&&(!sling||!sling.IsSlinging||sling.CurrentTarget!=slingNode))target.gameObject.SetActive(false);
+            if(Session.State==PursuitState.Captured&&(!sling||!sling.IsSlinging||sling.CurrentTarget!=(slingNode ? slingNode : castNode)))target.gameObject.SetActive(false);
             if(presented!=Session.State){presented=Session.State;stateChanged?.Invoke((int)presented);}
         }
         void Waypoint(int index,string id)
         {
             if(!string.IsNullOrEmpty(id)){completion.Credit(id,"waypoint/"+index);waypointEvent?.Invoke(id);}
         }
-        void Cast(AirNode node,float charge){if(node==castNode)Capture(ActivationMethod.Cast,true);}
-        void Sling(AirSlingNode node){if(node==slingNode)Capture(ActivationMethod.Sling,true);}
+        void Cast(AirNode node,float charge){if(node==(castNode ? castNode : slingNode))Capture(ActivationMethod.Cast,true);}
+        void Sling(AirNode node){if(node==(slingNode ? slingNode : castNode))Capture(ActivationMethod.Sling,true);}
         public bool Capture(ActivationMethod method,bool authoritativeHit=false)
         {
             if(!CanRun||actor.Service!=owner||actor.Input?.IsGameplayBlocked==true||Session==null)return false;

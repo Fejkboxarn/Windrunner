@@ -34,9 +34,11 @@ namespace Windrunner.Frontend.Editor
             var session=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<PlayerSession>(true)).Single();
             var errors=AirflowPrototype.EditorTools.ProgressionSceneValidation.Validate(scene);
             errors.AddRange(ProgressionValidation.Validate(session.catalog.definitions,true));
-            var terrain=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<Terrain>()).Single();
-            if(!terrain.terrainData || terrain.GetComponent<TerrainCollider>().terrainData!=terrain.terrainData)
-                errors.Add("Terrain render and collision data must match.");
+            var terrains=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<Terrain>()).ToArray();
+            if(terrains.Length==0)errors.Add("Zone 01 requires terrain.");
+            foreach(var terrain in terrains)
+                if(!terrain.terrainData || !terrain.TryGetComponent<TerrainCollider>(out var collision) || collision.terrainData!=terrain.terrainData)
+                    errors.Add(terrain.name+": terrain render and collision data must match.");
             var region=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<QuestRegion>()).Single();
             foreach(var enemy in scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<EnemyProgressionAdapter>()))
                 if(!enemy.health || !enemy.node || !enemy.actor || !enemy.sling || enemy.region!=region || !region.Contains(enemy.transform.position))

@@ -96,7 +96,9 @@ namespace Windrunner.Production.Animation
             bool firing = action == "CastRelease" || action == "CastReleaseLeft";
             // Flip owns the base action. The participating hand still owns the
             // live dagger even when the montage cannot accept a Cast request.
-            bool allowThrow = !isolated && !motion.Slinging;
+            // A Sling now starts with the same hand-specific grip and sweep as Cast.
+            // The arm job already fades to zero once the dagger has departed.
+            bool allowThrow = !isolated;
             job.spin = Mathf.MoveTowards(job.spin, action=="DoubleJumpFlip" ? 1f : 0f, motion.DeltaTime*18f);
             job.leftPose = allowThrow ? left : default;
             job.rightPose = allowThrow ? right : default;

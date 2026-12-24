@@ -326,7 +326,7 @@ namespace Windrunner.Production.Tests
                     Check(true);
                 }
                 frame=0;
-                InputSystem.QueueStateEvent(mouse,new MouseState().WithButton(MouseButton.Left,true));
+                InputSystem.QueueStateEvent(mouse,new MouseState().WithButton(MouseButton.Right,true));
                 for(int i=0;i<36;i++){Frame("arc",-110,3.4f);yield return null;}
                 Assert.IsTrue(Prop<bool>(caster,"IsCharging"));
                 CaptureWeapons("windup",rig,-90,2.5f);
@@ -447,7 +447,7 @@ namespace Windrunner.Production.Tests
                     string group=moving?"travel":"arc";
                     float angle=moving?(sprint?77:-46):-110;
                     if(sprint)Assert.IsTrue(Prop<bool>(dash,"IsDashing"));
-                    InputSystem.QueueStateEvent(mouse,new MouseState().WithButton(MouseButton.Left,true));
+                    InputSystem.QueueStateEvent(mouse,new MouseState().WithButton(left?MouseButton.Left:MouseButton.Right,true));
                     for(int i=0;i<29;i++){Frame(group,angle,3.4f);yield return null;}
                     Assert.AreEqual("CastCharge"+suffix,Prop<string>(bridge,"ActiveAnimationAction"));
                     CaptureWeapons("charge-game"+suffix+(moving?"Move":"Idle"),rig,-140,2.6f);
@@ -556,7 +556,11 @@ namespace Windrunner.Production.Tests
 
                 IEnumerator Commit(bool attack,bool expectBack)
                 {
+                    var equipment=Gear(player);
+                    InvokeRule(equipment,"EquipHand",Enum.Parse(Type.GetType("Windrunner.Daggers.DaggerHand, Assembly-CSharp",true),"RightHand"),Definition(equipment,"carnage"));
                     Call(deck,"StageSling",attack);
+                    foreach(Transform entry in targets)
+                        if(entry.name.StartsWith("Acceptance Air Node"))entry.gameObject.SetActive(false);
                     for(int i=0;i<22;i++) yield return null;
                     KeyState(Key.Space);yield return null;KeyState();
                     for(int i=0;i<5;i++)yield return null;
@@ -572,12 +576,17 @@ namespace Windrunner.Production.Tests
                     Check(expectBack);
                     InputSystem.QueueStateEvent(mouse,new MouseState());
                     yield return null;yield return null;
+                    Assert.IsTrue(Prop<bool>(sling,"IsThrowing"));
+                    Assert.IsFalse(Prop<bool>(sling,"RequiresAttackWeapons"));
+                    for (int i=0;i<120 && Prop<bool>(sling,"IsThrowing");i++)yield return null;
                     Assert.IsTrue(Prop<bool>(sling,"IsSlinging"));
                     Assert.AreEqual(attack,Prop<bool>(sling,"RequiresAttackWeapons"));
-                    Check(expectBack && !attack);
+                    yield return null; // let LateUpdate transfer the free blade on the contact frame
+                    Assert.AreEqual(expectBack && !attack,Prop<bool>(player,"Sheathed"));
                 }
                 yield return Commit(false,true);
-                Call(sling,"CancelSling"); yield return null;
+                Call(sling,"CancelSling");
+                for(int i=0;i<70;i++)yield return null;
                 Check(true);
                 yield return Commit(true,true);
                 var gear = Gear(player);
@@ -594,7 +603,7 @@ namespace Windrunner.Production.Tests
                 int held=0;
                 for(int i=0;i<180 && Prop<bool>(sling,"IsSlinging");i++)
                 {
-                    Check(false);
+                    Assert.IsFalse(Prop<bool>(player,"Sheathed"));
                     if(!travel && Prop<bool>(sling,"IsDashingToNode"))
                     {travel=true;CaptureWeapons("attack",rig,150);CaptureWindCamera(gameCamera,"attack");}
                     if(!impact && Prop<object>(sling,"PresentationPhase").ToString()=="ImpactHold")
@@ -662,6 +671,7 @@ namespace Windrunner.Production.Tests
                 Object.Destroy(enemy.gameObject);
                 for(int i=0;i<10;i++)yield return null;
                 Assert.IsFalse(Prop<bool>(sling,"RequiresAttackWeapons"));
+                for(int i=0;i<80 && Prop<bool>(player,"RightInFlight");i++)yield return null;
                 Check(false);
                 KeyState(Key.Z); yield return null; KeyState(); yield return null;
                 Call(deck,"StageSling",false);

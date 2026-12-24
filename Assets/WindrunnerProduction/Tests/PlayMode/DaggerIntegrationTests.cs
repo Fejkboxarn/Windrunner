@@ -96,6 +96,15 @@ namespace Windrunner.Production.Tests
                 var mixed=mixedMenu.GetType().GetField("portrait",hidden).GetValue(mixedMenu);
                 string Preview(string field)=>((GameObject)mixed.GetType().GetField(field,hidden).GetValue(mixed)).name;
                 Assert.IsTrue(Preview("leftModel").StartsWith("training") && Preview("rightModel").StartsWith("Carnage"));
+                if(rendered)
+                {
+                    var path=Path.GetFullPath("Logs/ProductionMigration/dagger-mixed-"+DateTime.UtcNow.Ticks+".png");
+                    var gameView=UnityEditor.EditorWindow.GetWindow(typeof(UnityEditor.Editor).Assembly.GetType("UnityEditor.GameView"));
+                    gameView.Show();gameView.Repaint();yield return null;
+                    ScreenCapture.CaptureScreenshot(path);
+                    for(int i=0;i<60 && !File.Exists(path);i++){gameView.Repaint();yield return null;}
+                    Assert.IsTrue(File.Exists(path));
+                }
                 Submit("Left hand");Submit("Carnage");Submit("Equip left");yield return null;
                 Assert.AreEqual("carnage",progression.EquippedDagger);
                 Assert.AreNotSame(Prop<GameObject>(player,"LeftModel"),Prop<GameObject>(player,"RightModel"));

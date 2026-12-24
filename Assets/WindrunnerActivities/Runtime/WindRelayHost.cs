@@ -58,8 +58,8 @@ namespace Windrunner.Activities
         }
         public void BeginActivity()=>Begin();
         bool PlayerStateValid(int index)=>activationStates[index]==RelayPlayerState.Any||(motor&&(activationStates[index]==RelayPlayerState.Grounded?motor.IsGrounded:!motor.IsGrounded));
-        void Cast(AirNode node,float charge){foreach(var n in nodes)if(n&&n.castNode==node)Activate(n,ActivationMethod.Cast,Guid.NewGuid().ToString("N"));}
-        void Sling(AirSlingNode node){foreach(var n in nodes)if(n&&n.slingNode==node)Activate(n,ActivationMethod.Sling,Guid.NewGuid().ToString("N"));}
+        void Cast(AirNode node,float charge){foreach(var n in nodes)if(n&& (n.castNode ? n.castNode : n.slingNode)==node)Activate(n,ActivationMethod.Cast,Guid.NewGuid().ToString("N"));}
+        void Sling(AirNode node){foreach(var n in nodes)if(n&& (n.slingNode ? n.slingNode : n.castNode)==node)Activate(n,ActivationMethod.Sling,Guid.NewGuid().ToString("N"));}
         void Update()
         {
             if(Session==null)return;

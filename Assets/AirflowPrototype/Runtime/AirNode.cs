@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace AirflowPrototype
 {
-    public sealed class AirNode : MonoBehaviour
+    public class AirNode : MonoBehaviour
     {
         private static readonly List<AirNode> ActiveNodes =
             new List<AirNode>();
@@ -14,6 +14,173 @@ namespace AirflowPrototype
         [Header("Route Reward")]
         [Tooltip("Scales Air Power, planar boost and aerial lift from this node. 1 = normal reward.")]
         [SerializeField, Min(0.1f)] private float rewardMultiplier = 1f;
+
+        [Header("Landing")]
+        [Tooltip(
+            "Where the CharacterController's feet should land. " +
+            "If empty, the node root plus Fallback Top Offset is used.")]
+        [SerializeField] private Transform landingPoint;
+
+        [Min(0f)]
+        [SerializeField] private float fallbackTopOffset = 1.0f;
+
+        [Header("Impact VFX")]
+        [SerializeField]
+        private AirSlingImpactVFX impactVFX;
+
+        [Header("Enemy / Visual")]
+        [SerializeField]
+        private AirSlingNodeHealth health;
+
+        [SerializeField]
+        private AirSlingNodeVisualAnimator visualAnimator;
+
+        [Header("Impact Audio")]
+        [Tooltip(
+            "0 = only the shared blood splash sound. " +
+            "1+ = also play the matching sound from the Sling Impact Audio Library.")]
+        [Min(0)]
+        [SerializeField]
+        private int impactAudioId;
+
+        private bool _interactionActive, _slingSelected;
+        public bool InteractionActive => _interactionActive;
+        public void SetSlingSelected(bool selected) => _slingSelected = selected && IsAvailable;
+
+        public Vector3 LandingPosition =>
+            landingPoint != null
+                ? landingPoint.position
+                : transform.position +
+                  Vector3.up *
+                  fallbackTopOffset;
+
+        public int ImpactAudioId =>
+            impactAudioId;
+
+        public AirSlingNodeHealth Health =>
+            health;
+
+        public void SetHealth(
+            AirSlingNodeHealth newHealth)
+        {
+            health =
+                newHealth;
+        }
+
+        public void SetVisualAnimator(
+            AirSlingNodeVisualAnimator newVisualAnimator)
+        {
+            visualAnimator =
+                newVisualAnimator;
+        }
+
+        public void PlayEngagedAnimation()
+        {
+            ResolveEnemyReferences();
+
+            if (visualAnimator != null &&
+                IsAvailable)
+            {
+                visualAnimator.PlayWalk();
+            }
+        }
+
+        public void PlayIdleAnimation()
+        {
+            ResolveEnemyReferences();
+
+            if (visualAnimator != null &&
+                IsAvailable)
+            {
+                visualAnimator.PlayIdle();
+            }
+        }
+
+        public bool ApplyImpactDamage(
+            int damage)
+        {
+            ResolveEnemyReferences();
+
+            return
+                health != null &&
+                health.TakeDamage(
+                    damage);
+        }
+
+        public void SetLandingPoint(
+            Transform newLandingPoint)
+        {
+            landingPoint =
+                newLandingPoint;
+        }
+
+        public void SetImpactVFX(
+            AirSlingImpactVFX newImpactVFX)
+        {
+            impactVFX =
+                newImpactVFX;
+        }
+
+        public void SetImpactAudioId(
+            int newImpactAudioId)
+        {
+            impactAudioId =
+                Mathf.Max(
+                    0,
+                    newImpactAudioId);
+        }
+
+        public void PlayImpactAudio(
+            AirSlingImpactAudioLibrary audioLibrary)
+        {
+            if (audioLibrary == null)
+                return;
+
+            audioLibrary.PlayImpact(
+                LandingPosition,
+                impactAudioId);
+        }
+
+        public void PlayImpactVFX()
+        {
+            if (impactVFX == null)
+            {
+                impactVFX =
+                    GetComponentInChildren<AirSlingImpactVFX>(
+                        true);
+            }
+
+            if (impactVFX != null)
+            {
+                impactVFX.transform.position =
+                    LandingPosition;
+
+                impactVFX.PlayImpact();
+            }
+        }
+
+        public void SetInteractionActive(
+            bool active)
+        {
+            _interactionActive =
+                active &&
+                IsAvailable;
+        }
+
+        private void ResolveEnemyReferences()
+        {
+            if (health == null)
+            {
+                health =
+                    GetComponent<AirSlingNodeHealth>();
+            }
+
+            if (visualAnimator == null)
+            {
+                visualAnimator =
+                    GetComponent<AirSlingNodeVisualAnimator>();
+            }
+        }
 
         private bool _selected;
         private float _cooldownRemaining;
@@ -26,7 +193,7 @@ namespace AirflowPrototype
                 ? targetPoint.position
                 : transform.position;
 
-        public bool IsSelected => _selected;
+        public bool IsSelected => _selected || _slingSelected || _interactionActive;
         public bool IsCoolingDown => _cooldownRemaining > 0f;
 
         public float RewardMultiplier =>
@@ -47,7 +214,7 @@ namespace AirflowPrototype
         public bool IsAvailable =>
             isActiveAndEnabled &&
             gameObject.activeInHierarchy &&
-            _cooldownRemaining <= 0f;
+            (health == null || health.IsAlive) && _cooldownRemaining <= 0f;
 
         public void SetSelected(bool selected)
         {
@@ -81,10 +248,10 @@ namespace AirflowPrototype
                     _cooldownRemaining,
                     safeDuration);
 
-            _selected = false;
+            _selected = _slingSelected = false;
         }
 
-        private void Update()
+        protected void Update()
         {
             if (_cooldownRemaining <= 0f)
                 return;
@@ -99,27 +266,29 @@ namespace AirflowPrototype
                 _cooldownDuration = 0f;
         }
 
-        private void OnEnable()
+        protected void OnEnable()
         {
+            ResolveEnemyReferences();
             if (!ActiveNodes.Contains(this))
                 ActiveNodes.Add(this);
         }
 
-        private void OnDisable()
+        protected void OnDisable()
         {
             ActiveNodes.Remove(this);
 
-            _selected = false;
+            _selected = _slingSelected = false;
+            _interactionActive = false;
             _cooldownRemaining = 0f;
             _cooldownDuration = 0f;
         }
 
-        private void OnDestroy()
+        protected void OnDestroy()
         {
             ActiveNodes.Remove(this);
         }
 
-        private void OnValidate()
+        protected void OnValidate()
         {
             rewardMultiplier =
                 Mathf.Max(
@@ -127,7 +296,7 @@ namespace AirflowPrototype
                     rewardMultiplier);
         }
 
-        private void OnDrawGizmos()
+        protected void OnDrawGizmos()
         {
             if (IsCoolingDown)
             {
@@ -138,7 +307,7 @@ namespace AirflowPrototype
                         0.38f,
                         0.45f);
             }
-            else if (_selected)
+            else if (IsSelected)
             {
                 Gizmos.color =
                     new Color(

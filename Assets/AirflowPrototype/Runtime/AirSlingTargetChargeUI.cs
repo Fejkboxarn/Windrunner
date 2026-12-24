@@ -5,7 +5,7 @@ using Windrunner.Production.Input;
 namespace AirflowPrototype
 {
     /// <summary>
-    /// Completely independent Sling Node targeting / RMB timing UI.
+    /// Sling timing for the hand carrying the traversal ability.
     /// Normal Air Nodes continue using AirTargetChargeUI.
     /// </summary>
     public sealed class AirSlingTargetChargeUI : MonoBehaviour
@@ -33,7 +33,7 @@ namespace AirflowPrototype
 
         private float _perfectFlashRemaining;
         private float _perfectFlash01;
-        private AirSlingNode _perfectFlashTarget;
+        private AirNode _perfectFlashTarget;
 
         public void Configure(
             AirSlingController newSlingController,
@@ -157,6 +157,12 @@ namespace AirflowPrototype
                 return;
             }
 
+            if (slingController.Blades && !slingController.Blades.ShowSlingTarget)
+            {
+                ClearPresentation();
+                return;
+            }
+
             if (_canvas == null ||
                 _graphicRect == null ||
                 _canvasGroup == null)
@@ -170,7 +176,7 @@ namespace AirflowPrototype
             float dt =
                 Time.unscaledDeltaTime;
 
-            AirSlingNode target =
+            AirNode target =
                 _perfectFlashRemaining > 0f &&
                 _perfectFlashTarget != null
                     ? _perfectFlashTarget
@@ -331,7 +337,7 @@ namespace AirflowPrototype
         }
 
         private void OnPerfectRMBReleased(
-            AirSlingNode node,
+            AirNode node,
             float quality)
         {
             if (WindrunnerInputHost.GameplayPresentationBlocked) return;

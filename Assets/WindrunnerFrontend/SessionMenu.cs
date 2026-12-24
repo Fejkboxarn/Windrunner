@@ -141,11 +141,15 @@ namespace Windrunner.Frontend
                 return binding.bindings[0].effectivePath==path ? label : binding.GetBindingDisplayString(0);
             }
             string Describe(DaggerPair pair) => pair ? pair.displayName+" / "+pair.AbilityName : "Empty";
-            string detail="Left ("+Binding("Cast","<Mouse>/leftButton","LMB")+")   "+Describe(left)+
-                "\nRight ("+Binding("Sling","<Mouse>/rightButton","RMB")+")   "+Describe(right);
-            if(inspected) detail+="\n\n"+Describe(inspected)+"\n"+inspected.description;
+            string SlotDetails(string hand,string input,DaggerPair pair) =>
+                hand+" ("+input+")"+(pair ? "   "+pair.AbilityName+"\n"+pair.displayName : "\nEmpty");
+            string detail=SlotDetails("Left",Binding("Cast","<Mouse>/leftButton","LMB"),left)+
+                "\n\n"+SlotDetails("Right",Binding("Sling","<Mouse>/rightButton","RMB"),right);
+            string slot=editingHand==DaggerHand.LeftHand?"left":editingHand==DaggerHand.RightHand?"right":"both";
+            detail+="\n\nEditing "+slot+(editingHand.HasValue?" hand":" hands");
+            if(inspected) detail+="\n"+Describe(inspected)+"\n"+inspected.description;
             if(inspected && inspected.active)
-                detail+="\n"+inspected.active.displayName+" / "+equipment.Status(inspected)+"\n"+inspected.active.description;
+                detail+="\n"+inspected.active.displayName+"\n"+equipment.Status(inspected)+"\n"+inspected.active.description;
             if(inspected)foreach(var passive in inspected.passives)detail+="\n"+passive.displayName+" · "+passive.description;
             Page("Dagger Arsenal",detail,ArsenalBack);
             if(portrait==null)
@@ -178,7 +182,6 @@ namespace Windrunner.Frontend
                 if(!pair)inspected=null;
                 ArsenalPage(!pair);
             }
-            string slot=editingHand==DaggerHand.LeftHand?"left":editingHand==DaggerHand.RightHand?"right":"both";
             ui.Choice(editingHand.HasValue?"Equip "+slot:"Equip",()=>Apply(inspected),inspected && !Selected(inspected));
             ui.Choice(editingHand.HasValue?"Unequip "+slot:"Unequip",()=>Apply(null),!Selected(null));
             ui.Choice("Rotate character",()=>portrait.Rotate(45));

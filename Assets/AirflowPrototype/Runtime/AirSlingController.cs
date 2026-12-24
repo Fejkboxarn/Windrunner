@@ -1,4 +1,5 @@
 using System;
+using Windrunner.Daggers;
 using UnityEngine;
 
 namespace AirflowPrototype
@@ -34,8 +35,14 @@ namespace AirflowPrototype
             }
         }
 
-        private AirSlingNode _trackedTarget;
+        private AirNode _trackedTarget;
         private PlayerInputReader playerInput;
+        internal DaggerPlayer Blades { get; set; }
+        private DaggerCast pending;
+        private bool fromLeft;
+        public bool IsThrowing => FlowState.Phase == AirSlingPhase.Throwing;
+        private bool Held => fromLeft ? playerInput.CastHeld : playerInput.SlingHeld;
+        private readonly Collider[] landingHits = new Collider[16];
         private bool wasPaused;
         private int chargeInputVersion;
 
@@ -71,7 +78,7 @@ namespace AirflowPrototype
 
         public bool IsDashingToNode => FlowState.IsDashingToNode;
 
-        public AirSlingNode CurrentTarget =>
+        public AirNode CurrentTarget =>
             FlowState.IsSlinging &&
             IsTrackedTargetAvailable()
                 ? _trackedTarget
@@ -79,7 +86,7 @@ namespace AirflowPrototype
                     ? slingTargeter.CurrentTarget
                     : null;
 
-        public AirSlingNode DisplayTarget =>
+        public AirNode DisplayTarget =>
             FlowState.IsSlinging
                 ? _trackedTarget
                 : slingTargeter != null
@@ -129,14 +136,14 @@ namespace AirflowPrototype
         public AirSlingSettings Settings =>
             settings;
 
-        public event Action<AirSlingNode> SlingStarted;
-        public event Action<AirSlingNode, float, bool> SlingCommitted;
-        public event Action<AirSlingNode, float> InitialBoostDelivered;
-        public event Action<AirSlingNode> NodeDashStarted;
-        public event Action<AirSlingNode> NodeImpact;
-        public event Action<AirSlingNode> EnemyDefeated;
-        public event Action<AirSlingNode, float, bool> SlingLaunched;
-        public event Action<AirSlingNode, float> PerfectSlingLaunched;
+        public event Action<AirNode> SlingStarted;
+        public event Action<AirNode, float, bool> SlingCommitted;
+        public event Action<AirNode, float> InitialBoostDelivered;
+        public event Action<AirNode> NodeDashStarted;
+        public event Action<AirNode> NodeImpact;
+        public event Action<AirNode> EnemyDefeated;
+        public event Action<AirNode, float, bool> SlingLaunched;
+        public event Action<AirNode, float> PerfectSlingLaunched;
         public event Action SlingCanceled;
 
         public void Configure(
@@ -297,7 +304,7 @@ namespace AirflowPrototype
             if (wasPaused)
             {
                 wasPaused = false;
-                if (FlowState.IsCharging && (playerInput == null || !playerInput.SlingHeld)) CancelSling();
+                if (FlowState.IsCharging && (playerInput == null || !Held)) CancelSling();
             }
 
             switch (FlowState.Phase)
@@ -308,6 +315,10 @@ namespace AirflowPrototype
 
                 case AirSlingPhase.Charging:
                     UpdateCharging();
+                    break;
+
+                case AirSlingPhase.Throwing:
+                    if (!IsTrackedTargetAvailable() || pending == null || pending.Done) CancelSling();
                     break;
 
                 case AirSlingPhase.DelayBeforeDash:
@@ -328,14 +339,15 @@ namespace AirflowPrototype
 
         private void UpdateIdle()
         {
-            // Targeting remains presentation-only until RMB is actually pressed.
-            if (playerInput == null ||
-                !playerInput.SlingPressedThisFrame)
+            if (playerInput == null) return;
+            fromLeft = false;
+            if (Blades ? !Blades.Requested(playerInput, NodeAbility.AirSling, out fromLeft)
+                       : !playerInput.SlingPressedThisFrame)
             {
                 return;
             }
 
-            AirSlingNode target =
+            AirNode target =
                 slingTargeter.CurrentTarget;
 
             if (target == null ||
@@ -344,18 +356,18 @@ namespace AirflowPrototype
                 return;
             }
 
-            BeginCharge(
-                target);
+            if (Blades && (!CanPay() || !SafeLanding(target) || !Blades.PrepareThrow(fromLeft))) return;
+            BeginCharge(target);
         }
 
         private void BeginCharge(
-            AirSlingNode target)
+            AirNode target)
         {
             _trackedTarget = target;
             FlowState.BeginCharge();
             chargeInputVersion = playerInput != null ? playerInput.InterruptionVersion : 0;
 
-            _trackedTarget.SetSelected(
+            _trackedTarget.SetSlingSelected(
                 true);
 
             _trackedTarget.SetInteractionActive(
@@ -372,9 +384,9 @@ namespace AirflowPrototype
         {
             AirSlingChargeCommand command = FlowState.DecideCharging(
                 IsTrackedTargetAvailable(),
-                playerInput != null && playerInput.SlingInputAvailable,
-                playerInput != null && playerInput.SlingHeld,
-                playerInput != null && playerInput.SlingReleasedThisFrame);
+                playerInput != null && (fromLeft || playerInput.SlingInputAvailable),
+                playerInput != null && Held,
+                playerInput != null && (fromLeft ? playerInput.CastReleasedThisFrame : playerInput.SlingReleasedThisFrame));
 
             switch (command)
             {
@@ -407,6 +419,81 @@ namespace AirflowPrototype
                 return;
             }
 
+            if (Blades)
+            {
+                var caster = Blades.Caster;
+                if (!caster || !caster.Settings || !CanPay() || !ValidContact(_trackedTarget))
+                {
+                    CancelSling();
+                    return;
+                }
+                var direction = (_trackedTarget.TargetPosition - caster.WindEmission).normalized;
+                pending = Blades.CommitThrow(direction);
+                Blades.EndCharge();
+                if (pending == null || pending.Ability != NodeAbility.AirSling)
+                {
+                    CancelSling();
+                    return;
+                }
+                ChargeState.CapturePerfectQuality(perfectQuality);
+                FlowState.BeginThrow();
+                AirPulseProjectile.ThrowSling(caster, this, pending, _trackedTarget);
+                return;
+            }
+            // Unarmed prototype fixtures have no equipment presenter.
+            CommitSling(perfectQuality);
+        }
+
+        bool CanPay() => !settings.useAirPower || !settings.requireEnoughAirPower ||
+            settings.airPowerCost <= 0 || (airPower && airPower.Current >= settings.airPowerCost);
+
+        internal bool OwnsFlight(DaggerCast blade) => IsThrowing && pending == blade && blade != null;
+
+        internal void ResolveFlight(DaggerCast blade, AirNode contact)
+        {
+            if (!OwnsFlight(blade)) return;
+            pending = null;
+            if (contact != _trackedTarget || !ValidContact(contact))
+            {
+                CancelSling();
+                return;
+            }
+            CommitSling(ChargeState.CapturedPerfectQuality);
+        }
+
+        bool ValidContact(AirNode node) => node && node.IsAvailable && controller && controller.enabled &&
+            motor && motor.isActiveAndEnabled && slingTargeter && slingTargeter.CanReach(node) && SafeLanding(node);
+
+        internal bool SafeLanding(AirNode node)
+        {
+            if (!controller || !controller.enabled || !node) return false;
+            var feet = node.LandingPosition;
+            if (!float.IsFinite(feet.x) || !float.IsFinite(feet.y) || !float.IsFinite(feet.z) ||
+                !settings || (feet - transform.position).sqrMagnitude > settings.maxTargetDistance * settings.maxTargetDistance)
+                return false;
+            var bounds = controller.bounds;
+            float radius = Mathf.Max(bounds.extents.x, bounds.extents.z);
+            if (radius <= 0) return false;
+            var root = transform.position;
+            var center = feet + new Vector3(bounds.center.x-root.x, bounds.extents.y, bounds.center.z-root.z);
+            var half = Vector3.up * Mathf.Max(0, bounds.extents.y-radius);
+            int count = Physics.OverlapCapsuleNonAlloc(center-half,center+half,
+                Mathf.Max(radius*.5f, radius-controller.skinWidth),landingHits,Physics.AllLayers,QueryTriggerInteraction.Ignore);
+            if (count == landingHits.Length) return false;
+            for (int i=0;i<count;i++)
+            {
+                var hit=landingHits[i];
+                if (!hit || hit.transform.IsChildOf(transform) ||
+                    Physics.GetIgnoreLayerCollision(controller.gameObject.layer,hit.gameObject.layer) ||
+                    Physics.GetIgnoreCollision(controller,hit)) continue;
+                return false;
+            }
+            return true;
+        }
+
+        void CommitSling(float perfectQuality)
+        {
+            bool perfect = perfectQuality > 0;
             if (!TrySpendAirPower())
             {
                 CancelSling();
@@ -543,6 +630,7 @@ namespace AirflowPrototype
                 return;
             }
 
+            if (Blades && !SafeLanding(_trackedTarget)) { CancelSling(); return; }
             _dashStartRootPosition =
                 transform.position;
 
@@ -656,9 +744,12 @@ namespace AirflowPrototype
                 BezierPath.End -
                 transform.position;
 
-            if (remaining.magnitude <=
-                    settings.landingTolerance ||
-                DashProgression.Progress >= 1f)
+            if (DashProgression.Progress >= 1f && remaining.magnitude > settings.landingTolerance)
+            {
+                CancelSling();
+                return;
+            }
+            if (remaining.magnitude <= settings.landingTolerance)
             {
                 ResolveNodeImpact(
                     BezierPath.End);
@@ -668,7 +759,7 @@ namespace AirflowPrototype
         private void ResolveNodeImpact(
             Vector3 desiredRoot)
         {
-            AirSlingNode target =
+            AirNode target =
                 _trackedTarget;
 
             if (target == null)
@@ -714,7 +805,7 @@ namespace AirflowPrototype
             FlowState.EnterImpactHold();
         }
 
-        private void DamageTarget(AirSlingNode target, int damage)
+        private void DamageTarget(AirNode target, int damage)
         {
             if (target.ApplyImpactDamage(damage) && target.Health != null && !target.Health.IsAlive)
                 EnemyDefeated?.Invoke(target);
@@ -742,7 +833,7 @@ namespace AirflowPrototype
 
         private void CompleteImpactLaunch()
         {
-            AirSlingNode target =
+            AirNode target =
                 _trackedTarget;
 
             if (target == null)
@@ -763,7 +854,7 @@ namespace AirflowPrototype
             FlowState.CompleteLaunch();
             _trackedTarget = null;
 
-            target.SetSelected(
+            target.SetSlingSelected(
                 false);
 
             target.SetInteractionActive(
@@ -983,14 +1074,14 @@ namespace AirflowPrototype
 
         public void CancelSling()
         {
-            AirSlingNode previous =
+            AirNode previous =
                 _trackedTarget;
 
             ForceIdleState();
 
             if (previous != null)
             {
-                previous.SetSelected(
+                previous.SetSlingSelected(
                     false);
 
                 previous.SetInteractionActive(
@@ -1006,6 +1097,8 @@ namespace AirflowPrototype
 
         private void ForceIdleState()
         {
+            if (Blades && FlowState.IsCharging) Blades.EndCharge();
+            pending = null;
             FlowState.Reset();
             _trackedTarget = null;
 

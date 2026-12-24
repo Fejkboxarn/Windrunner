@@ -139,11 +139,11 @@ namespace AirflowPrototype.Editor
             int mismatches = 0;
             int beforeQueries = targeter.LosQueries;
             int beforeFallbacks = targeter.LosFullBufferFallbacks;
-            IReadOnlyList<AirSlingNode> nodes = AirSlingNode.All;
+            IReadOnlyList<AirNode> nodes = AirNode.All;
 
             for (int i = 0; i < nodes.Count; i++)
             {
-                AirSlingNode node = nodes[i];
+                AirNode node = nodes[i];
                 if (node == null || !node.IsAvailable) continue;
                 bool oldVisible = LegacyLineOfSight(camera, settings, node);
                 bool newVisible = targeter.DebugHasLineOfSight(node);
@@ -248,7 +248,7 @@ namespace AirflowPrototype.Editor
         }
 
         private static bool LegacyLineOfSight(
-            Camera camera, AirSlingSettings settings, AirSlingNode node)
+            Camera camera, AirSlingSettings settings, AirNode node)
         {
             Vector3 origin = camera.transform.position;
             Vector3 direction = node.TargetPosition - origin;

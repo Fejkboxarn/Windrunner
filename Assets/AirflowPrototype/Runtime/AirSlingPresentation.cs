@@ -52,7 +52,7 @@ namespace AirflowPrototype
                 }
         }
 
-        public void DashStart(AirSlingNode _trackedTarget)
+        public void DashStart(AirNode _trackedTarget)
         {
             if (settings.enableSlingFovProfile &&
                 speedFeedback != null)
@@ -75,7 +75,7 @@ namespace AirflowPrototype
             }
         }
 
-        public void ImpactEffects(AirSlingNode target)
+        public void ImpactEffects(AirNode target)
         {
             target.PlayImpactVFX();
             target.PlayImpactAudio(
@@ -229,7 +229,7 @@ namespace AirflowPrototype
                 settings.impactCompressionFovResponse);
         }
 
-        public void UpdateTrackedNodeFacing(AirSlingNode _trackedTarget, Vector3 playerPosition, float unscaledDeltaTime)
+        public void UpdateTrackedNodeFacing(AirNode _trackedTarget, Vector3 playerPosition, float unscaledDeltaTime)
         {
             if (!settings.makeNodeVisualFacePlayerDuringSling ||
                 _trackedTarget == null)

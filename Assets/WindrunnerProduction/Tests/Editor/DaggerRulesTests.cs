@@ -2,6 +2,8 @@ using System;
 using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine.SceneManagement;
 using UnityEngine;
 using Windrunner.Production.Progression;
 using Object = UnityEngine.Object;
@@ -19,6 +21,58 @@ namespace Windrunner.Production.Tests
             var array=Array.CreateInstance(f.FieldType.GetElementType(),pairs.Length);
             for(int i=0;i<pairs.Length;i++)array.SetValue(pairs[i],i);
             f.SetValue(catalog,array);
+        }
+
+        [Test] public void SerializedZoneTargetsShareOneContractAndEquipValidBladeAssets()
+        {
+            var catalog = AssetDatabase.LoadMainAssetAtPath(Folder+"Arsenal.asset");
+            Assert.IsNull(Call(catalog,"ValidateSetup",false));
+            foreach (string id in new[]{"training","carnage","farseer"})
+            {
+                var definition = (Object)Call(catalog,"Find",id);
+                Assert.IsTrue(definition,id);
+                using var pair = new SerializedObject(definition);
+                Assert.AreEqual(id=="carnage"?1:0,pair.FindProperty("nodeAbility").intValue);
+                Assert.IsTrue(pair.FindProperty("icon").objectReferenceValue,id);
+                foreach (string field in new[]{"leftModel","rightModel"})
+                {
+                    var model = (GameObject)pair.FindProperty(field).objectReferenceValue;
+                    Assert.IsTrue(model,id+" "+field);
+                    var meshes = model.GetComponentsInChildren<MeshFilter>(true);
+                    Assert.IsNotEmpty(meshes,id);
+                    foreach(var mesh in meshes) Assert.IsTrue(mesh.sharedMesh,id);
+                    var renderers = model.GetComponentsInChildren<Renderer>(true);
+                    Assert.IsNotEmpty(renderers,id);
+                    foreach(var renderer in renderers)
+                        foreach(var material in renderer.sharedMaterials)
+                            Assert.IsTrue(material && material.shader,id);
+                }
+            }
+
+            const string path="Assets/WindrunnerProduction/World/Scenes/World_Zone01.unity";
+            var scene = SceneManager.GetSceneByPath(path);
+            bool opened = !scene.isLoaded;
+            if(opened) scene = EditorSceneManager.OpenScene(path,OpenSceneMode.Additive);
+            try
+            {
+                var nodeType = Runtime("AirflowPrototype.AirNode");
+                var adapter = Runtime("AirflowPrototype.AirSlingNode");
+                var nodes = scene.GetRootGameObjects().SelectMany(r=>r.GetComponentsInChildren(nodeType,true)).ToArray();
+                Assert.IsTrue(nodes.Any(n=>n.GetType()==nodeType));
+                Assert.IsTrue(nodes.Any(n=>n.GetType()==adapter));
+                foreach(var node in nodes)
+                {
+                    Assert.AreEqual(1,node.GetComponents(nodeType).Length,node.name);
+                    using var data = new SerializedObject(node);
+                    foreach(string property in new[]{"targetPoint","rewardMultiplier","landingPoint","health","impactVFX"})
+                        Assert.IsNotNull(data.FindProperty(property),node.name+" "+property);
+                    var field = data.GetIterator();
+                    while(field.Next(true))
+                        if(field.propertyType==SerializedPropertyType.ObjectReference && field.objectReferenceEntityIdValue!=default)
+                            Assert.IsTrue(field.objectReferenceValue,node.name+" "+field.propertyPath);
+                }
+            }
+            finally { if(opened)EditorSceneManager.CloseScene(scene,true); }
         }
 
         [Test] public void PairSaveMigratesOnceAndIndependentHandsKeepOneSharedReserve()
